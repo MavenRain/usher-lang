@@ -1,11 +1,15 @@
-# Working on usher-lang at S0
+# Working on usher-lang (S1 contract, S0 runnable kit)
 
-Only the arithmetic sample in [domain](domain/) runs. Start with
+S1 completed the [language contract](SPEC.md), the
+[2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
+[host probe](probe/CAPABILITY.md), [status](docs/STATUS.md) and
+[validation](docs/VALIDATION.md). Only the arithmetic sample in
+[domain](domain/) runs today. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S0
+## Commands (S0 runnable kit)
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -26,22 +30,22 @@ shows why the safety work is still needed. The examples under
 `examples/` belong to the kit. The terminal examples in the design
 describe future checks.
 
-## Planned slices
+## Slices
 
 These are milestones in [the plan](docs/PLAN.md), including commands
-that do not exist in S0.
+that do not exist in the S0 runnable kit.
 
-| Slice | Planned work |
+| Slice | Status / planned work |
 |---|---|
-| S1 | Settle the open questions, fill the specification and probe the host. |
-| S2 | Pin the cubical kernel with the ruled interval and reject unsafe programs. |
+| S1 | Done (2026-12-15): settled the open questions, wrote [SPEC.md](SPEC.md) and probed TinyCC, SQLite and twisted pairs. |
+| S2 | Resolve the interval obstruction in [SPEC.md](SPEC.md#2-equality-and-the-proof-kernel), pin the cubical kernel with graded/affine support for Q8 tickets and reject unsafe programs. |
 | S3 | Store checked definitions and update them in transactions. Query types, callers, dependents and matching signatures. |
 | S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. Check the four-class report quotient. |
-| S5 | Check targets, histories, samples and inventories against a simulated provider. |
+| S5 | Check targets, histories, samples and inventories with in-language provider code (Q3; simulator first is a proposal, order open). |
 | S6 | Check evidence, queries, the pairing law, verdicts and the laws of interactions. |
 | S7 | Check embedding spaces, valid vectors, scores, the union law, ranking and choice. |
 | S8 | Check tickets, gates, delivery and its obligations. Replay the worked request and its five intervening events. |
-| S9 | Produce a Wasm executable with provider imports. |
+| S9 | Produce a core Wasm executable exporting `run` with explicit host-operation imports for checked provider code. |
 | S10 | Emit native C11 source. |
 | S11 | Produce a WASI 0.2 component. |
 | S12 | Prove executions with a hash-based STARK and WHIR. |

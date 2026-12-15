@@ -10,9 +10,10 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
-**S0 seed.** Only the TinyCC Wasm kit's arithmetic sample runs today.
-It can trap on overflow. This checkout has no terminal provider, no
-query, no ticket, no database and no proof system.
+**S1 contract, S0 runnable kit.** S1 settled the specification and ran
+host, SQLite and interval probes. Only the TinyCC Wasm kit's arithmetic
+sample runs today. It can trap on overflow. This checkout has no
+terminal provider, no query, no ticket, no database and no proof system.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -50,10 +51,13 @@ that gate leaves the run-time safety requirement open.
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
-- [The plan](docs/PLAN.md) records requirements and questions for S1.
+- [The plan](docs/PLAN.md) records requirements and the 2026-12-15 S1
+  rulings.
 - [The design](design/DESIGN.md) gives the meanings, the laws and one
   worked request.
-- [SPEC.md](SPEC.md) and [the host probe](probe/CAPABILITY.md) are S1 templates.
+- [SPEC.md](SPEC.md) gives the S1 language contract and
+  [the host probe](probe/CAPABILITY.md) records the S1 TinyCC
+  capability results.
 - [The kit guide](docs/host/README.md), [type formers](formers/FORMERS.md)
   and [Wasm support](formers/tcc-wasm.md) describe the starting kit.
 - [Status](docs/STATUS.md) and [validation](docs/VALIDATION.md) record

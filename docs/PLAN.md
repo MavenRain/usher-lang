@@ -39,52 +39,96 @@ ends with the seed.
 
 ## 2. Readings for S1
 
-Section 12 lists the decisions needed to settle these proposals.
-Record the answers in [SPEC.md](../SPEC.md) before implementing them.
+The rulings of 2026-12-15 in sections 2 and 12 supersede the proposals
+and future tense elsewhere in this seed plan. [SPEC.md](../SPEC.md)
+gives the contract. [Validation](VALIDATION.md) separates measured
+results from work still due.
 
 ### 2.1 Interval
 
-R3 asks for a Dedekind architecture and for twisted intervals as the
-computational interval. The design (D1) uses the Dedekind interval:
-endpoints 0 and 1, meet and join, and no reversal operation. It uses
-path abstraction, `PathP`, `refl` and `ap`. It uses one meet connection
-(`prefix`, D7) and one transport along a path of tickets (`typeThere`,
-D8). It uses propositional truncation in `>>=` and propositional
-extensionality in a univalent universe (D6). It uses no join, no Glue
-term and no reversal.
-
-There are two readings. In the first, every dimension is a twisted
-pair, and a design path uses only the first coordinate. In the second,
-equality dimensions are Dedekind dimensions with inversion by filling,
-and twisted pairs carry only directed steps. A directed step is the
-extension of a history from `h` to `k` (D6) or a change of the focus
-epoch (D2). The plan proposes the second reading. It needs a ruling.
+Use a twisted pair for **every** dimension. Both coordinates are
+Dedekind elements. Order the second in the opposite direction. A
+design path uses the first coordinate. The proposed split between
+equality dimensions and directed pairs was declined.
 
 ```text
 zero               = (0, 1)
 one                = (1, 0)
-rev (p,n)          = (n,p)
+swap (p,n)         = (n,p)
 meet (p,n) (q,m)   = (meet p q, join n m)
 join (p,n) (q,m)   = (join p q, meet n m)
 ```
 
-Each coordinate is a Dedekind element. The second coordinate lives in
-the opposite order. Substitute the pair together. Swapping twice
-restores it. There is no complement law. Check mixed substitution,
-endpoints, composition, transport and Glue before relying on either
-reading.
+Substitute the whole pair. Swap twice to recover it. With a fixed
+first coordinate and different second coordinates, swapping gives
+different first coordinates. This cannot define reversal on a
+projected equality dimension, and it also means unrestricted `swap`
+substitution does not preserve first-coordinate invariance of paths.
+There is no swap complement law (`meet(x, swap(x))` need not equal
+`zero`).
 
-### 2.2 Other defaults
+D1 uses computational paths. D7 uses meet in `prefix`. D8 transports
+a ticket in `typeThere`. D6 uses local truncation in sequencing and
+propositional extensionality for its laws. The worked terms use no
+reversal, join or Glue term. R3 still requires Glue and univalence.
 
-| Decision | Proposed reading |
-|---|---|
-| 2. Minimum base | Stop at the needs of D1 to D8. Require a design section for every item in section 3. Allow text, naturals and lists as base data. Require finite observational quotients for user-defined type formers. |
-| 3. Providers | A provider is outside the language. It supplies the accessibility tree, captures, the input route and model calls. A program sees it as `Act` imports with the D6 obligations as contracts. Test against a simulated provider first. D9 is a note for a macOS provider, not part of the language. |
-| 4. Safety | All usher-lang programs are total. A failed read, a refused delivery and an uncertain outcome are values. S0 can trap and fails R1. |
-| 5. Executions | An execution is one run of a compiled program over a recorded history of provider responses. One machine trace format covers every run. The proof shows that the result follows from the recorded evidence. It does not show that the evidence is true about the desktop. |
-| 6. Database | Probe SQLite under TinyCC. Keep one portable file. The brief says "typed, resolved, checked TypeScript definitions". We propose storing checked usher-lang definitions. Question 11 asks whether TypeScript itself is required. |
-| 7. Contracts | In R8 a contract is a specification of a definition, for example the delivery obligations on a provider binding. |
-| 8. Agent use | S0 offers no endpoint, registry entry, price or payment. Consider USD 0.01 to 0.20 per use later. |
+S1 checked boundaries on nine pairs of the unrestricted finite product
+`3 x 3^op`, mixed substitution on 81 assignments and a particular box
+on 729 triples. An external checker also checked symbolic substitution
+and typed examples. Those checks expose two kernel obstructions that
+S2 must resolve before implementation (see [SPEC.md](../SPEC.md)
+section 2):
+
+- Unrestricted `D x D^op` has four 0-variable closed points including
+  lattice complements `(0,0)` and `(1,1)` off both boundary faces, so
+  S2 must restrict the interval carrier to the generated subalgebra
+  whose 0-variable closed carrier is strictly `{zero, one}`.
+- First-coordinate path invariance (`p(x,y) = p_bar(x)`) is provably
+  not closed under unrestricted `swap` or mixed substitution, while
+  dropping it turns `swap` into a De Morgan path reversal conflicting
+  with D1. Obtain an explicit owner ruling before S2 kernel coding on
+  the exact interval and substitution calculus, then justify faces,
+  uniform Kan composition and filling, transport, Glue and stability
+  under that chosen calculus. The finite examples do not settle these
+  obligations.
+
+### 2.2 Scope and evidence
+
+Section 3 sets a ceiling for base types and data primitives as
+superseded by Q2 (allowing text, naturals and lists as base data) and
+Q6 (replacing provisional `norm`, `cosine` and `quantize` with exact
+integer `similarity` and bounded multiword integers).
+[SPEC.md](../SPEC.md) sections 4 through 7 list the required D2 to D6
+core domain interface operations and types. Each user type former
+needs an R3 derivation. Keep the proof machinery separate. A design
+equation alone cannot justify admission. Supporting Q8's static affine
+`Ticket` rules also requires a graded or affine/unrestricted kernel
+typing discipline in S2 ([SPEC.md](../SPEC.md) sections 2 and 7).
+
+Provider code belongs in the language (Q3). Targets import or link
+only the external host operations needed by checked provider code,
+as reflected in sections 7 and 10.
+[SPEC.md](../SPEC.md) section 7 states the written scope of both a
+simulated provider and an optional D9 macOS binding. A simulator first
+in S5 and a later, optional macOS binding are proposals only.
+Simulator order, and the location, timing and whether to build a
+macOS binding at all, remain open. D6 requires an atomic gate and
+enqueue in every case.
+
+Local work must be total. Provider failures are values. A completed
+interaction carries no promise of progress. The kit still traps on
+overflow. The [host probe](../probe/CAPABILITY.md) measures that kit.
+
+SQLite holds checked usher-lang definitions. A live main-file copy
+missed a committed update. A consistent export preserved it. To
+reconcile R8 with R1 under dependent typing, same-type updates skip
+re-typechecking only for opaque dependents; transparent dependents
+that unfolded the callee's body must be re-checked ([SPEC.md](../SPEC.md)
+section 8). One execution proof concerns a run over recorded evidence.
+As reflected in section 8, private inputs include initial inputs,
+responses, samples, text, pixels and the result; public inputs are the
+program hash, the evidence commitment and the result commitment;
+concrete WHIR parameters are deferred to S12.
 
 ## 3. Minimum base types and operations (R4)
 
@@ -218,10 +262,12 @@ dependency edges, tests, contracts and proofs.
   hash of its target and every inferred type resolved.
 - A definition at a hash never changes. A rename updates one name row.
 - An update adds a definition and repoints its name in one
-  transaction. With the same type, dependents get new hashes without a
-  new type check. Affected tests, contracts and proofs run before the
-  commit. With a changed type, every affected dependent must be updated
-  and checked in the same transaction.
+  transaction. With the same type, opaque dependents (whose checks
+  used only the callee's resolved type) get new hashes without a new
+  type check, while transparent dependents whose checks unfolded the
+  body are re-checked to preserve R1. Affected tests, contracts and
+  proofs run before the commit. With a changed type, every affected
+  dependent must be updated and checked in the same transaction.
 - A reader sees the state before the transaction or the state after
   it.
 - A failure names the exact definition, contract or type constraint.
@@ -235,14 +281,16 @@ S1 chooses the hash function (question 10) and probes SQLite.
 
 TinyCC builds `langc`. The selected targets are these.
 
-- **Wasm executable.** The first target. Provider operations are
-  imports. The kit emits Wasm for the arithmetic sample today.
+- **Wasm executable.** The first target. Checked provider code runs in
+  the module (`run` export) and required external host operations are
+  explicit imports. The kit emits Wasm for the arithmetic sample today.
 - **Native C11 source.** `langc` emits C11 that TinyCC or another C
-  compiler builds. It links with a native provider. The macOS notes in
-  D9 name candidate interfaces.
-- **WASI 0.2 component.** A component with a WIT world. Provider
-  calls are typed imports, so a terminal or an agent host can embed
-  the program.
+  compiler builds. It links only the external host operations needed
+  by checked provider code. The macOS notes in D9 name candidate
+  interfaces.
+- **WASI 0.2 component.** A component wrapping the same core in a WIT
+  world. Required external host operations are typed imports, so a
+  terminal or an agent host can embed the program.
 
 Not selected: a RISC-V rv32im image and EVM verifier bytecode.
 
@@ -255,12 +303,14 @@ hash functions. There is no lattice assumption.
 Zero knowledge needs a masked trace and masked queries. State the
 exact property proved. Cite an analysis before any claim of soundness
 against a quantum adversary. WHIR is newer than FRI and has fewer
-reference implementations. Record the sources and parameters in S1.
+reference implementations. S1 records the sources and defers concrete
+WHIR protocol parameters to S12 (see [SPEC.md](../SPEC.md) section 9).
 
-The private inputs are samples, text and pixels. The public inputs
-are the program hash, commitments to the evidence and the result. A
-model call is an interaction (D5). Its recorded result is data in the
-trace. The inference is not in the trace.
+The private inputs include initial inputs, responses, samples, text,
+pixels and the result. The public inputs are the program hash, the
+evidence commitment and the result commitment. A model call is an
+interaction (D5). Its recorded result is data in the trace. The
+inference is not in the trace.
 
 ## 9. Agent adoption, discovery and funding (R9)
 
@@ -282,15 +332,15 @@ trace. The inference is not in the trace.
 
 | Slice | Work |
 |---|---|
-| S1 | Rulings, SPEC, host and SQLite probes. |
-| S2 | Cubical kernel with the ruled interval. Refuse unsafe programs. |
+| S1 | Done (2026-12-15): rulings, SPEC, host, SQLite and interval probes. |
+| S2 | Cubical kernel with the ruled interval (after resolving the section 2.1 obstruction), graded/affine support for Q8 tickets and refusal of unsafe programs. |
 | S3 | Codebase database, transactions and queries. |
 | S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. The report quotient (D7). |
-| S5 | Targets, places, routes, states, histories and behaviours (D2). Sources, samples, results and inventories against a simulated provider (D3). |
+| S5 | Targets, places, routes, states, histories and behaviours (D2). Sources, samples, results and inventories with in-language provider code (D3; simulator first is a proposal, order open). |
 | S6 | Intents, evidence, catalogs, queries, `locate`, the pairing law and verdicts (D4). `Act` with its laws (D6). |
 | S7 | Embedding spaces, valid vectors, scores, `best`, the union law, `rank` and `choose` (D5). |
 | S8 | Tickets, guards, gates, `deliver`, `type`, `submit` and the delivery obligations (D6). Reader exchange (D7). The worked request and its five intervening events (D8). |
-| S9 | Wasm executable with provider imports. |
+| S9 | Core Wasm executable exporting `run` with explicit host-operation imports for checked provider code. |
 | S10 | Native C11 source. |
 | S11 | WASI 0.2 component. |
 | S12 | Execution proofs with a hash-based STARK and WHIR. |
@@ -321,20 +371,29 @@ trace. The inference is not in the trace.
 
 ## 12. Questions for S1
 
-1. Interval: twisted pairs only, or Dedekind equality dimensions plus twisted pairs for directed steps (section 2.1)?
-2. Minimum base: accept the table in section 3 as the limit, with text, naturals and lists as base data?
-3. Providers: outside the language with a simulated provider first? Is a macOS provider (D9) in this repository, later or never?
-4. Safety: accept the reading that provider failures are values and every program is total?
-5. Executions: does a proof cover one run over recorded provider responses? Which values are public?
-6. Arithmetic: fixed-point integers with a stated rounding rule, or exact rationals with an integer square root? What is the largest dimension?
-7. Text: which characters does `PrintableSingleLine` admit: printable ASCII, or Unicode with a category rule?
-8. Tickets: how should static one-use checks and the provider gate divide the work? D6 always requires the gate at delivery.
-9. Model calls: recorded data outside the proof (D5)? Does a program need a budget for them?
-10. Hash: one function for definitions and traces, or separate functions?
-11. Database: SQLite in one file or a libSQL (Turso) file? Should the stored definitions be usher-lang or TypeScript (section 2.2)?
-12. Wasm executable: a WASI preview 1 command, or a core module with explicit host imports? How does it relate to the WASI 0.2 component?
-13. Native C11: which C profile, and which undefined-behaviour checks gate the output?
-14. Agent use: confirm that prices and endpoints wait for S14?
+The owner answered all fourteen questions on 2026-12-15. These are
+the decisions. Open parts and proposals are marked explicitly.
+
+| Question | Ruling |
+|---|---|
+| 1. Interval | Twisted pairs in all dimensions. Design paths use the first coordinate. Require Kan operations, transport and Glue for this choice. S1 exposed the closed-carrier and swap-substitution obstructions requiring a follow-up owner ruling before S2; see section 2.1 and [SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel). |
+| 2. Minimum base | Section 3 is the ceiling. Text, naturals and lists are base data. Require R3 derivations for user formers. Separate proof machinery. |
+| 3. Providers | Include provider code in the language. Specify simulator and macOS scope in writing (see [SPEC.md](../SPEC.md) section 7). Simulator order, and macOS binding location, timing and whether to build it at all, remain open. See section 2.2. |
+| 4. Safety | Require total local computation and exhaustive handling of failures as values. No provider liveness promise. |
+| 5. Executions | One trace format for one run at a time. Publish the program hash and commitments to evidence and result. Keep responses, samples, text, pixels and result private. |
+| 6. Arithmetic | Signed 16-bit coordinates with 15 fractional bits. Dimension 1 to 4096. Scale cosine by 10000 and round once to nearest, ties to even, by exact integer comparisons. |
+| 7. Text | Literal typing admits U+0020 through U+007E only, including space. |
+| 8. Tickets | Affine use. Dropping is allowed. Forbid duplication and reuse. Consume on every attempt. Check shared use and the live gate atomically with enqueue. |
+| 9. Model calls | Record requests and replies. Exclude inference from the proof. Check finite call and byte budgets before dispatch. Return a typed failure on exhaustion. |
+| 10. Hashes | SHA-256 for definitions. SHA3-384 for trace commitments. Separate the domains with tags. |
+| 11. Database | SQLite with a consistent single-file export. Store checked usher-lang definitions. No TypeScript requirement. |
+| 12. Wasm | Export `run` from a core module with explicit host imports. Wrap the same core in a WIT world for WASI 0.2. |
+| 13. Native | Portable hosted C11, exact-width integers, no variable length arrays or extensions. Check arithmetic, bounds, lifetimes and initialization statically. Require TinyCC, strict Clang, ASan, UBSan and comparison with Wasm and the evaluator. |
+| 14. Agent use | Defer pricing, endpoints and registry publication to S14. Obtain fresh approval before any public action. |
+
+S1 establishes the contract and records probes. It leaves kernel proofs,
+provider guarantees, code generation and proof parameters to later
+slices. The [specification](../SPEC.md) records the remaining gaps.
 
 ## 13. Sources
 
@@ -344,5 +403,7 @@ trace. The inference is not in the trace.
 - Section 1 records the project requirements and choices of 2026-12-15.
 - The [kit guide](host/README.md) and the
   [type former catalogue](../formers/FORMERS.md).
-- Section 8 proposes using [WHIR](https://eprint.iacr.org/2024/1586)
-  for execution proofs.
+- Section 1 records the fixed 2026-12-15 decision to use
+  [WHIR](https://eprint.iacr.org/2024/1586) for execution proofs;
+  Section 8 and [SPEC.md](../SPEC.md) section 9 describe its role and
+  defer concrete parameters to S12.

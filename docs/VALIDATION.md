@@ -1,10 +1,16 @@
-# S0 validation
+# S1 validation
 
-On 2026-12-15, `make check` exited with status 0 on AArch64 Darwin
-using the [versions in PIN](../PIN). TinyCC built `build/langc` and
-`build/fronttool`. Clang checked both with warnings treated as errors.
+On 2026-12-15 we checked the S0 kit and ran three separate probes.
+The probes used small untracked external fixtures kept outside this
+repository. They do not implement a kernel, a codebase store or a
+terminal provider.
 
-| Check | Result |
+## Kit gate
+
+`make check` exited 0 on AArch64 Darwin with the [pinned tools](../PIN).
+The S1 baseline and closing run gave the same counts.
+
+| Check | Result per run |
 |---|---|
 | Sample programs | 10 checked, 0 failures |
 | Expected parser refusals | 9 checked |
@@ -15,21 +21,122 @@ using the [versions in PIN](../PIN). TinyCC built `build/langc` and
 | Evaluator compared with Wasm | 813 cases, 0 mismatches |
 | Review and domain regressions | Both passed |
 
-The first five [README commands](../README.md#try-the-sample) exited
-with status 0 in this checkout. The checker printed `ok` and the
-compiler wrote `build/entries.wasm`. The evaluator and the Wasm export
-both printed `42` for `addPrice 19 23`.
+All six [sample commands](../README.md#try-the-sample) (including
+`make check`) also passed at S0. The checks below keep the overflow
+case in view.
 
-With inputs `18446744073709551615` and `1`, both reported `trap`.
-The evaluator also reported `EVAL_OVERFLOW`. Matching traps count as
-agreement in this gate. The sample still fails requirement R1. These
-tests cover the kit alone. They check no database, no terminal
-provider, no query, no ticket and no proof.
+## TinyCC host
+
+A fresh TinyCC build emitted 1366 bytes for `examples/entries.lang`.
+The evaluator and Wasm both returned 42 for `addPrice 19 23`.
+For `addPrice 18446744073709551615 1` both printed `trap`. The
+evaluator reported `EVAL_OVERFLOW`. Matching traps count as agreement.
+They still violate R1. The [capability report](../probe/CAPABILITY.md)
+gives the sizes, costs and limits. It records one wrong prediction.
+The checker accepted reconstruction of a dependent pair from its
+projections. It rejected the false constant reconstruction.
+
+## SQLite
+
+TinyCC 0.9.28rc compiled the SQLite 3.54.1 amalgamation with
+`-DSQLITE_THREADSAFE=0`, `-DSQLITE_OMIT_LOAD_EXTENSION`,
+`-DSQLITE_DQS=0`, `-DSQLITE_DEFAULT_MEMSTATUS=0` and
+`-DSQLITE_DISABLE_INTRINSIC`. Two connections shared one thread.
+This test says nothing about sharing a connection between threads.
+
+The fixture used version labels in place of hashes. One transaction
+added two definitions and changed both name mappings. The first
+reader held its snapshot across the commit. A new read saw both
+changes. A second update changed one name, then tried to insert a
+duplicate primary key. SQLite returned `SQLITE_CONSTRAINT` (19).
+Explicit rollback removed the new row and restored the mappings.
+
+| Observation | Left | Right | Stored definitions |
+|---|---|---|---|
+| Reader before, during and in the old snapshot after commit | a1 | b1 | 2 |
+| Writer partway through the first update | a2 | b1 | 3 |
+| Fresh read after commit | a2 | b2 | 4 |
+| Reader and writer after rollback | a2 | b2 | 4 |
+| Raw main file copied with a live WAL | a1 | b1 | 2 |
+| Single-file snapshot from the same live database | a2 | b2 | 4 |
+
+We checkpointed the base, disabled automatic checkpoints and kept
+the writer open. The write-ahead log (WAL) held 12392 bytes. We copied
+only the main file through its open file handle. For comparison we ran
+`VACUUM INTO`. Both copies opened alone and passed integrity and
+foreign key checks. Only the snapshot contained the latest commit.
+A separate SQLite 3.51.0 client read both new definitions from the
+20480-byte snapshot in a fresh directory. A second trial agreed.
+
+Q11 requires a complete single-file export. Finish and verify the
+snapshot before handing it off. The main file of a live WAL database
+is insufficient. See SQLite's [WAL notes](https://www.sqlite.org/wal.html)
+and [snapshot contract](https://www.sqlite.org/lang_vacuum.html).
+S3 still owes hash resolution, dependent updates and checked transactions.
+
+## Interval
+
+We used the errand-lang guest checker and runner for these tests.
+The usher-lang kit rejected the typed input at the reversal token in
+the auxiliary composition. Its checker does not implement these rules.
+
+Use the chain 0 < m < 1 in each coordinate, with the second order
+reversed. This finite probe exercises the unrestricted product
+`3 x 3^op` (all nine pairs, including `(0,0)` and `(1,1)`). The path
+view is the first coordinate. The test used the
+[pair equations](PLAN.md#21-interval).
+
+| Input | Check | Result |
+|---|---|---|
+| One pair | Endpoints, double swap and four meet faces | 9/9 |
+| Two pairs | Mixed substitution, swap on meet and projected meet | 81/81 |
+| Three pairs | A specified box, its cap and its interior | 729/729 |
+
+The pairs `(m,0)` and `(m,1)` project to `m`. After swap they project
+to `0` and `1`. This shows two things: swap does not induce a reversal
+on a projected equality coordinate, and first-coordinate invariance of
+paths is not closed under unrestricted `swap` substitution (so S2
+needs an explicit owner ruling on the substitution calculus; see
+[SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel)). Pair `(m,m)`
+meets its swap at `(m,m)`, so there is no swap complement law.
+However, in the unrestricted product carrier, `(0,0)` and `(1,1)` are
+extra closed points that are lattice complements of each other
+(`meet((0,0),(1,1)) = zero`, `join((0,0),(1,1)) = one`) and lie on
+neither boundary face `zero` nor `one`, so unrestricted `D x D^op` is
+not an admissible closed 1-interval carrier for S2.
+
+* Substitute `(join(x,y),swap(x))` for two variables in meet. For
+  `x=(p,n)` and `y=(q,m)` the scalar expansion is
+  `(min(max(p,q),n), max(min(n,m),p))`.
+  Substitute `(swap(y),x)` again. The result
+  is `meet(join(swap(y),x),y)`. A function path also checked these
+  equations for arbitrary pairs of integers.
+* Fill a box by `meet(i,join(u,j))`. At j=0 the base is `meet(i,u)`.
+  The sides at i=0 and i=1 are zero and `join(u,j)`. The cap at j=1
+  is i. The distributive expansion agreed throughout.
+* The external checker also checked the endpoints of a composition
+  by `hcomp`, D7's dependent `prefix` square and D8's transport from
+  `Ticket u` to `Ticket t` along a path from u to t. A sample indexed
+  family preserved a nonce. This did not check a real ticket or gate.
+
+Seven controls changed the second meet coordinate, a substituted
+coordinate, the fill, the D7 connection, the transport, a composition
+face or the second substitution. The checker rejected all seven.
+
+The external checker uses its own interval with reversal. The finite
+box is one example. Neither supplies a general Kan operation on pairs,
+and the 9-pair product carrier is not a valid 0-variable closed
+1-interval. Before S2 coding, obtain an owner ruling resolving the
+interval substitution obstruction in
+[SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel), then check
+substitution and faces in the ruled kernel, uniform filling, dependent
+transport, Glue and univalence.
 
 ## Design source
 
-The design in `design/DESIGN.md` has a copy of `terminal-tabs.md`. That
-file has 30562 bytes. Its SHA-256 is:
+The design in `design/DESIGN.md` has a copy of the owner-supplied
+external source file `terminal-tabs.md` (kept outside this repository).
+That file has 30562 bytes. Its SHA-256 is:
 `578afc43827dec318aecf9fddf833c288f5812dee5c24351493a7c4b7554714a`.
 
 The last 30562 bytes of `design/DESIGN.md` have the same SHA-256:
@@ -37,7 +144,8 @@ The last 30562 bytes of `design/DESIGN.md` have the same SHA-256:
 The 12 lines before the heading "Finding the right terminal" are the
 usher-lang preface. They are not part of the source.
 
-The file `terminal-tabs.pdf` has this SHA-256:
+The owner-supplied external source file `terminal-tabs.pdf` (also kept
+outside this repository) has this SHA-256:
 `62fb2a824ee6a917a1c65bea229f3dba2d88a0fe5d6f55406dc83e3ac44f490f`.
 S0 compared only the nine section headings between the PDF and the
 Markdown copy. It did not compare the body text.
