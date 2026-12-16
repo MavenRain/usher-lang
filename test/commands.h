@@ -1,0 +1,22 @@
+#ifndef USHER_TEST_COMMANDS_H
+#define USHER_TEST_COMMANDS_H
+
+#include <stdio.h>
+
+extern const char *compiler;
+extern FILE *trace;
+extern char out[524288], err[524288];
+extern unsigned failures;
+int fail(const char *format, ...);
+int write_file(const char *path, const char *data);
+int run(const char *input, const char **args, int status, const char *code);
+int expected(const char *what, const char *want);
+void store_tests(void);
+int store_refusal(const char *path, const char *code);
+int store_program(const char *path, int kernel);
+int store_eval(const char **args, const char *want);
+
+#define CALL(s,c,...) run(NULL, (const char *[]){__VA_ARGS__,NULL}, s, c)
+#define OK(...) CALL(0, NULL, __VA_ARGS__)
+
+#endif

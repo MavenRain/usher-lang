@@ -235,6 +235,7 @@ const Value *def_value(Machine *m, uint32_t index) {
   if (index >= m->def_count)
     return internal(m, "an unknown definition");
   d = &m->defs[index];
+  if (m->body_use) m->body_use(m->context, d->name);
   if (d->value == NULL)
     d->value = eval_core(m, NULL, d->body);
   return d->value;

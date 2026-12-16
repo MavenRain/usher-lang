@@ -9,8 +9,9 @@ refuse a ticket from an old focus epoch. It must report an uncertain
 delivery and inspect the target before any retry.
 
 **S0 was the seed.** [Status](STATUS.md) and [validation](VALIDATION.md)
-describe the S2 checker and scalar entries. Section 1 records the
-owner's requirements and choices. The implementation plan is a proposal.
+describe the S2 checker, scalar entries and [S3 storage](STORAGE.md).
+Section 1 records the owner's requirements and choices.
+The implementation plan is a proposal.
 The S numbers track usher-lang work. D with a number names a section
 of the design. D6 is section 6, "Interactions and their laws".
 

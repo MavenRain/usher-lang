@@ -1,10 +1,11 @@
-# Working on usher-lang (S2)
+# Working on usher-lang (S3)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
 [host probe](probe/CAPABILITY.md), [status](docs/STATUS.md) and
 [validation](docs/VALIDATION.md). Read the [kernel rules](docs/KERNEL.md)
-and [entry limits](docs/SAFETY.md) for S2. Start with
+and [entry limits](docs/SAFETY.md) for S2. Read [checked storage](docs/STORAGE.md)
+for S3. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -21,6 +22,8 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `build/langc check test/cube/ticket.lang` | The ticket transport laws check. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
+| `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
+| `build/langc --db build/prices.db query callers addPrice` | The callers are `dbl` and `shareArms`. |
 | `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
 | `node test/run-wasm.mjs build/entries.wasm addPrice 19 23` | The Wasm export prints `42`. |
 | `make check` | The full gate exits with status 0. Run it before handoff. |
@@ -39,7 +42,7 @@ that do not exist yet.
 |---|---|
 | S1 | Done (2026-12-15): settled the open questions, wrote [SPEC.md](SPEC.md) and probed TinyCC, SQLite and twisted pairs. |
 | S2 | Check the [ruled interval](SPEC.md#2-equality-and-the-proof-kernel), cubical proofs, affine ticket use and safe lowering. See [status](docs/STATUS.md) for limits. |
-| S3 | Store checked definitions and update them in transactions. Query types, callers, dependents and matching signatures. |
+| S3 | [Store checked definitions](docs/STORAGE.md) in SQLite. Update them in transactions. Query by name or hash and export a single file. |
 | S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. Check the four-class report quotient. |
 | S5 | Check targets, histories, samples and inventories with in-language provider code (Q3; simulator first is a proposal, order open). |
 | S6 | Check evidence, queries, the pairing law, verdicts and the laws of interactions. |

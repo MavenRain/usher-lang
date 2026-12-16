@@ -322,7 +322,10 @@ static Node *application(K *k, const Term *t, Node *hint) {
       }
     }
   }
-  if (!v) v = lookup(k->globals, s.name);
+  if (!v) {
+    v = lookup(k->globals, s.name);
+    if (v && k->m->body_use) k->m->body_use(k->m->context, s.name);
+  }
   if (!v) {
     unsigned take = named(&s, "fst") || named(&s, "snd") || named(&s, "truncProp") ? 1 :
                     named(&s, "at") ? 2 : named(&s, "ua") ? 3 : 0;

@@ -176,6 +176,7 @@ typedef struct {
   Origin origin;
   const Core *declared;
   const Core *body;
+  const Core *normal_type; /* Bounded, fully resolved signature from admission. */
   const Core *residual; /* Checked normal form in the entry parameters. */
   const struct Entry *entry;
   const Value *type;
@@ -202,6 +203,9 @@ typedef struct {
   unsigned quote_left;
   int bounding_quote;
   struct CubeKernel *cube;
+  /* Record a request for a global body, including a cached result. */
+  void (*body_use)(void *context, const char *name);
+  void *context;
 } Machine;
 
 /* Each function returns NULL (or 0) after a diagnostic. A NULL input gives a

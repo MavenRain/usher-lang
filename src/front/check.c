@@ -12,7 +12,6 @@
 #define SPINE_MAX 64u
 #define SHOW_MAX 512u
 #define NAMES_MAX 64u
-#define UNIVERSE_MAX 2u
 #define PRINT_MAX 65536u
 #define NO_FAMILY UINT32_MAX
 #define NO_DEF UINT32_MAX
@@ -141,9 +140,15 @@ static const Builtin BUILTINS[] = {
 /* Names that no declaration can take (rule R4). */
 static const char *const RESERVED[] = {"Bool", "Text"};
 
-int core_reserved(const char *name) {
+int core_builtin(const char *name) {
   uint32_t i;
   for (i = 0; i < BUILTIN_COUNT; i++) if (!strcmp(BUILTINS[i].name, name)) return 1;
+  return 0;
+}
+
+int core_reserved(const char *name) {
+  uint32_t i;
+  if (core_builtin(name)) return 1;
   for (i = 0; i < sizeof RESERVED / sizeof RESERVED[0]; i++)
     if (!strcmp(RESERVED[i], name)) return 1;
   return 0;
@@ -1503,12 +1508,36 @@ static int check_family(Checker *c, const Decl *d) {
   return 1;
 }
 
+static int core_universe_ok(const Core *t) {
+  uint32_t i;
+  if (!t) return 1;
+  if (t->kind == CORE_UNIV && t->nat >= UNIVERSE_MAX) return 0;
+  if (!core_universe_ok(t->a) || !core_universe_ok(t->b)) return 0;
+  for (i = 0; i < t->argc; i++)
+    if (!core_universe_ok(t->args[i])) return 0;
+  return 1;
+}
+
 static int check_def(Checker *c, const Decl *d) {
   Machine *m = c->m;
   uint64_t level = 0;
-  const Core *t = check_type(c, d->type, &level);
-  const Value *tv = here(c, t);
-  const Core *body = check(c, d->body, tv);
+  const Core *t, *body;
+  const Value *tv;
+  if (d->type) {
+    t = check_type(c, d->type, &level);
+    tv = here(c, t);
+    body = check(c, d->body, tv);
+  } else {
+    body = infer(c, d->body, &tv);
+    if (!body || !tv) return 0;
+    m->quote_left = MAX_NORMAL_NODES;
+    m->bounding_quote = 1;
+    t = quote_value(m, 0, tv);
+    m->bounding_quote = 0;
+    if (!t) return 0;
+    if (!core_universe_ok(t))
+      return FAIL(c, "TYPE_UNIVERSE", "the inferred type exceeds the source universe limit");
+  }
   DefInfo *info = &m->defs[m->def_count];
   if (body == NULL)
     return 0;
@@ -1536,8 +1565,7 @@ static int check_decl(Checker *c, const Decl *d) {
   return d->kind == DECL_FAMILY ? check_family(c, d) : check_def(c, d);
 }
 
-int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
-  Checker c;
+int check_start(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
   size_t ctors = 0;
   size_t i;
   memset(m, 0, sizeof *m);
@@ -1554,20 +1582,36 @@ int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
   m->def_cap = (uint32_t)decls->count;
   m->family_cap = (uint32_t)decls->count;
   m->ctor_cap = (uint32_t)ctors;
-  memset(&c, 0, sizeof c);
+  return 1;
+}
+
+int check_new_name(Machine *m, const char *name) {
+  Decl d = {0};
+  DeclList list = {&d, 1, 1};
+  Checker c = {0};
+  d.origin = ORIGIN_PROGRAM;
+  c.decls = &list;
+  c.m = m;
+  m->def = name;
+  return name_free(&c, name);
+}
+
+int check_one(Machine *m, const DeclList *decls, size_t index) {
+  Checker c = {0};
+  if (index >= decls->count)
+    return diag_fail(m->diag, "INTERNAL", NULL, "invalid declaration index");
   c.m = m;
   c.decls = decls;
-  for (i = 0; i < decls->count; i++) {
-    c.decl_index = i;
-    c.scope = NULL;
-    c.env = NULL;
-    c.level = 0;
-    c.depth = 0;
-    c.self = NO_FAMILY;
-    m->def = decls->items[i].name;
-    if (!check_decl(&c, &decls->items[i]))
-      return 0;
-  }
+  c.decl_index = index;
+  c.self = NO_FAMILY;
+  m->def = decls->items[index].name;
+  return check_decl(&c, &decls->items[index]);
+}
+
+int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
+  if (!check_start(arena, decls, m, diag)) return 0;
+  for (size_t i = 0; i < decls->count; i++)
+    if (!check_one(m, decls, i)) return 0;
   m->def = NULL;
   return admit_program(m);
 }

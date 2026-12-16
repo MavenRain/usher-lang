@@ -10,11 +10,12 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
-**S2 kernel and safe entries.** TinyCC builds the checker. It checks
-cubical proofs and rejects unsafe arithmetic before execution. The
-evaluator and Wasm run the admitted scalar entries. Ticket transport
-is a law about a family. No provider, query, live ticket, database or
-execution proof is available yet.
+**S3 checked storage.** TinyCC builds the checker and links SQLite.
+The checker verifies cubical proofs and rejects unsafe arithmetic
+before execution. Store checked definitions by hash, rename them and
+update their callers in one transaction. The evaluator and Wasm run
+the admitted scalar entries. Terminal search, providers, live tickets
+and execution proofs remain future work.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -51,6 +52,26 @@ and the sample handles the failure by returning zero. The companion
 export `added` gives zero on failure and one on success. The original
 unchecked version in `test/safety/add.lang` fails to check. Any trap
 fails the gate.
+
+## Try checked storage
+
+Use fresh paths under `build/`. Each call opens the store again.
+
+```text
+build/langc --db build/prices.db add examples/entries.lang
+build/langc --db build/prices.db query type addPrice
+build/langc --db build/prices.db query callers addPrice
+build/langc --db build/prices.db query dependents addPrice
+build/langc --db build/prices.db query hash addPrice
+build/langc --db build/prices.db export build/snapshot.db
+build/langc --db build/snapshot.db eval addPrice 19 23
+```
+
+`addPrice` has type `Nat -> Nat -> Nat`. Its callers are `dbl` and
+`shareArms`. The dependents also include `shareTwice` through `dbl`.
+The snapshot returns `42`. Save the hash and use it in place of the
+name to evaluate that version after an update. See [checked storage](docs/STORAGE.md)
+for replacements, obligations, diagnostics and portable exports.
 
 ## Files
 

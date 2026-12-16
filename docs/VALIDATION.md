@@ -1,6 +1,6 @@
 # Validation
 
-## S2 gate
+## Current gate
 
 Run `make check` from the repository root with the [pinned tools](../PIN).
 TinyCC builds the compiler and the C tests. Clang checks the sources
@@ -8,7 +8,7 @@ with warnings as errors. The C driver records calls, results and
 diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
 inputs and expected answers beside that file.
 
-| Check | S2 result |
+| Check | S2 controls retained in S3 |
 |---|---|
 | Parser and original checker refusals | 9 and 19 |
 | Former lowering examples now refused | 5 |
@@ -43,6 +43,48 @@ returns zero and reports failure through `added`. On `0 0` it returns
 zero and reports success. The product of 4294967295 and 4294967297
 fits exactly. Squaring 4294967296 selects the failure arm. Both
 controls run in the evaluator and Wasm.
+
+## S3 checked storage
+
+`make check` runs seven SHA-256 vectors. It runs the C storage tests
+in fresh directories under `build/check/`. See [the format](STORAGE.md)
+and [the tests](../test/store.c). Use `build/gate --store` after the
+full gate to run just the focused transaction cases. This writes
+`build/check/storage.txt`. The full gate uses `build/check/commands.txt`.
+
+| Check | Result |
+|---|---|
+| Accepted through SQLite | 50 files, including 34 kernel files |
+| Stored refusal controls | 146 matching error codes and empty definition graphs |
+| Adding fresh callers | 121 definitions reloaded across 16 executable files |
+| Stored evaluation | 88 results and 145 proof erasure checks |
+| Focused checks | 302 passed |
+
+The original checker runs first on each refusal. The store must reject
+the same input with the same code and a detail ID. The two higher-order
+stored evaluations use canonical binder names. The file and Wasm
+comparisons keep their original inputs and answers.
+
+The focused cases compare hashes across files, binder names and
+renames. Two fixed digests cover a literal and a reference. An
+independent SHA-256 calculation checks the 106 and 154 input bytes.
+The tests force a conflict at a digest and check the old bytes.
+They cover equal-content aliases, types, proof references, a diamond
+of callers, removed edges and a late rollback. They check opaque reuse,
+transparent rechecking, inferred type changes, `Fin` and division by
+zero. A type alias can change a caller's inferred type even when the
+alias keeps type `Type 0`. Tests, contracts and proofs can each block
+an update. A SQLite trigger counts one changed row on rename. Another
+aborts the last dependent write to test rollback after earlier writes.
+
+One reader pins an old version while another process updates two
+linked definitions. A main-file copy misses that commit. Reopening
+that checkpoint without either side file gives the old value. The test
+exports while the WAL still holds it. It moves only the closed file,
+checks it through a separate read-only connection, looks up both new
+hashes and evaluates both the new and old caller. A second export
+cannot replace it. The same cases run with the system SQLite and a
+compiler linked with the TinyCC amalgamation described below.
 
 ## S1 validation
 
@@ -118,7 +160,7 @@ Q11 requires a complete single-file export. Finish and verify the
 snapshot before handing it off. The main file of a live WAL database
 is insufficient. See SQLite's [WAL notes](https://www.sqlite.org/wal.html)
 and [snapshot contract](https://www.sqlite.org/lang_vacuum.html).
-S3 still owes hash resolution, dependent updates and checked transactions.
+The [S3 tests](#s3-checked-storage) use real checked definitions.
 
 ## Interval
 

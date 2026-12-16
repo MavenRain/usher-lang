@@ -19,7 +19,9 @@ check the terms.
 ## 1. Programs and safety
 
 TinyCC builds the compiler (R2). A source file supplies definitions
-of the form `def name : type := term`. Text is input to a checked
+of the form `def name : type := term`. An executable definition may
+use `def name := term` when the checker can infer its type. Kernel
+proofs require an explicit `Proof` type. Text is input to a checked
 transaction. A program selects an entry and its resolved dependencies.
 The compiler owns code generation. Only the data and operations justified
 below are in scope. The kit catalogue grants no extra forms.
@@ -528,9 +530,9 @@ consistent snapshot, close it and verify it on its own before release.
 Use SHA-256 on a canonical encoding of the resolved syntax tree and
 its resolved types. Replace references by target hashes. Include inferred
 types. Use separate domain tags and unambiguous field boundaries.
-Specify encoding versions, binder representation and ordering before
-S3. Check content on a hash hit. Never overwrite a different definition
-at an existing hash.
+The [version 1 encoding](docs/STORAGE.md#definition-encoding-version-1)
+fixes the binder representation and order. Compare content on a hash hit.
+Never overwrite a different definition at an existing hash.
 
 Namespace names are metadata. Rename by changing one mapping with
 constant work in the number of callers. Keep dependency edges, tests,
@@ -640,9 +642,9 @@ as trace binding. No security conclusion follows from the hash names.
 
 ## 10. Delivery plan
 
-[Validation](docs/VALIDATION.md) covers the kit, three S1 probes and
-the S2 kernel and safety rules. S3 covers checked
-transactions. S4 to S8 must check the formers and domain laws above.
+[Validation](docs/VALIDATION.md) covers the kit, three S1 probes,
+the S2 kernel and safety rules, and S3 checked transactions.
+S4 to S8 must check the formers and domain laws above.
 S9 to S12 cover the three targets and execution proofs in order.
 
 R9 tooling belongs to S13. Q14 defers prices, endpoints and registry

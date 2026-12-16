@@ -2,7 +2,8 @@
 
 S1 defines the [language contract](../SPEC.md) and records the
 [decisions](PLAN.md#12-questions-for-s1) of 2026-12-15. S2 implements
-a bounded proof checker and entry checker in TinyCC. Try the
+a bounded proof checker and entry checker in TinyCC. S3 adds
+[checked storage](STORAGE.md) in SQLite. Try the
 [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -19,6 +20,14 @@ or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
 definition fails to check. The [gate](VALIDATION.md) treats every trap
 as a failure.
+
+The store keeps resolved syntax, types and checked core terms.
+Use `--db` to add or replace definitions, rename a binding, query
+the graph, evaluate by name or SHA-256 hash and export one portable
+file. Readers see complete versions. An update must satisfy the
+affected tests, contracts and proofs. See [replacement rules](STORAGE.md#replacement-rules)
+for when to supply all callers. See [validation](VALIDATION.md)
+for the rollback, replay and live WAL checks.
 
 ## What S1 tested
 
@@ -39,10 +48,10 @@ does not supply a general canonicity theorem. User type formers still
 need the R3 derivations. D6 still needs a choice of return rule for
 interactions. The kernel checks laws with their stated hypotheses.
 
-The transaction engine, checked provider code, queries, tickets and
-worked terminal request remain future work. [SPEC.md](../SPEC.md#7-completed-interactions-d6)
+Checked provider code, terminal queries, live tickets and the worked
+terminal request remain future work. [SPEC.md](../SPEC.md#7-completed-interactions-d6)
 gives the written scope for a simulated provider and an optional D9
-macOS binding; simulator order, and the location, timing and whether
+macOS binding. Simulator order, and the location, timing and whether
 to build a macOS binding at all, remain open. No desktop operation has
 been tested. See the [design](../design/DESIGN.md).
 

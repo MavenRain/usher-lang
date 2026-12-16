@@ -216,39 +216,55 @@ static int allowed_type(Machine *m, const Value *type) {
   return 1;
 }
 
-int admit_program(Machine *m) {
-  uint32_t i, k, exports = 0;
-  for (i = 0; i < m->def_count; i++) {
-    DefInfo *def = &m->defs[i];
-    Entry sig;
-    const Value *v;
-    const Core *term;
-    int entry;
-    if (def->origin != ORIGIN_PROGRAM) continue;
-    m->def = def->name;
-    m->fuel = EVAL_FUEL_STEPS;
-    if (!vocabulary(m, def->declared, 0) || !vocabulary(m, def->body, 0) ||
-        !allowed_type(m, def->type) || !normal(m, 0, def->type, 0)) return 0;
-    entry = entry_of(m, def->type, &sig);
-    if (m->diag->set) return 0;
-    if (entry && ++exports > MAX_EXPORTS)
-      return refuse(m, "SAFETY_BOUND", "too many entry points");
-    v = def_value(m, i);
-    if (entry) {
-      for (k = 0; k < sig.param_count && v; k++)
-        v = apply_value(m, v, val_var(m, k));
-    }
-    if (!v) return 0;
-    term = normal(m, entry ? sig.param_count : 0, v, entry);
-    if (!term || m->diag->set) return 0;
-    if (entry) {
-      Entry *saved = arena_alloc(m->arena, sizeof *saved);
-      if (!saved) return refuse(m, "OOM", "no room for the entry signature");
-      *saved = sig;
-      def->entry = saved;
-      def->residual = term;
+int admit_one(Machine *m, uint32_t i, unsigned *exports) {
+  Entry sig;
+  if (i >= m->def_count) return refuse(m, "INTERNAL", "invalid admission index");
+  DefInfo *def = &m->defs[i];
+  if (def->origin != ORIGIN_PROGRAM) return 1;
+  m->def = def->name;
+  m->fuel = EVAL_FUEL_STEPS;
+  if (!vocabulary(m, def->declared, 0) || !vocabulary(m, def->body, 0) ||
+      !allowed_type(m, def->type)) return 0;
+  def->normal_type = normal(m, 0, def->type, 0);
+  if (!def->normal_type) return 0;
+  int entry = entry_of(m, def->type, &sig);
+  if (m->diag->set) return 0;
+  if (entry && ++*exports > MAX_EXPORTS)
+    return refuse(m, "SAFETY_BOUND", "too many entry points");
+  /* A direct forwarding definition has no computation of its own. Its
+     type was checked against the earlier definition. Share the earlier
+     admission and lower the same residual under the new export name. */
+  if (m->body_use && def->body->kind == CORE_GLOBAL && def->body->index < i) {
+    const DefInfo *prior = &m->defs[def->body->index];
+    if (prior->normal_type && prior->value && entry == (prior->entry != NULL)) {
+      def->entry = prior->entry;
+      def->residual = prior->residual;
+      def->value = prior->value;
+      return 1;
     }
   }
+  const Value *v = def_value(m, i);
+  if (entry) {
+    for (uint32_t k = 0; k < sig.param_count && v; k++)
+      v = apply_value(m, v, val_var(m, k));
+  }
+  if (!v) return 0;
+  const Core *term = normal(m, entry ? sig.param_count : 0, v, entry);
+  if (!term || m->diag->set) return 0;
+  if (entry) {
+    Entry *saved = arena_alloc(m->arena, sizeof *saved);
+    if (!saved) return refuse(m, "OOM", "no room for the entry signature");
+    *saved = sig;
+    def->entry = saved;
+    def->residual = term;
+  }
+  return 1;
+}
+
+int admit_program(Machine *m) {
+  unsigned exports = 0;
+  for (uint32_t i = 0; i < m->def_count; i++)
+    if (!admit_one(m, i, &exports)) return 0;
   m->def = NULL;
   return 1;
 }

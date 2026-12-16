@@ -10,15 +10,17 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "commands.h"
 
 extern char **environ;
-static const char *compiler = "build/langc";
-static FILE *trace;
-static char out[524288], err[524288];
-static unsigned failures, compared, mismatches, evals, lowered, modules, entries;
+const char *compiler = "build/langc";
+FILE *trace;
+char out[524288], err[524288];
+unsigned failures;
+static unsigned compared, mismatches, evals, lowered, modules, entries;
 static const char scratch[] = "build/check/";
 
-static int fail(const char *format, ...) {
+int fail(const char *format, ...) {
   va_list args;
   va_start(args, format);
   fputs("FAIL ", stderr);
@@ -39,7 +41,7 @@ static int read_file(const char *path, char *data, size_t cap) {
   return 1;
 }
 
-static int write_file(const char *path, const char *data) {
+int write_file(const char *path, const char *data) {
   fprintf(trace, "\nfile %s\n%s\n", path, data);
   FILE *f = fopen(path, "wb");
   if (!f) return fail("cannot create %s", path);
@@ -49,7 +51,7 @@ static int write_file(const char *path, const char *data) {
 }
 
 /* Run one command, without a shell. A signal is always a failure. */
-static int run(const char *input, const char **args, int status, const char *code) {
+int run(const char *input, const char **args, int status, const char *code) {
   posix_spawn_file_actions_t files;
   pid_t child;
   int rc, w;
@@ -69,10 +71,11 @@ static int run(const char *input, const char **args, int status, const char *cod
   for (int i = 0; args[i]; i++) fprintf(trace, " %s", args[i]);
   if (input) fprintf(trace, "\ninput %s", input);
   fprintf(trace, "\nexpected %d %s\nexit %d\nstdout\n%sstderr\n%s", status, code ? code : "", got, out, err);
-  char prefix[256] = "";
-  if (code && (!strcmp(code, "EVAL_ARGS") || !strcmp(code, "EVAL_ENTRY")))
-    snprintf(prefix, sizeof prefix, "langc: %s: %s: ", code, args[3]);
-  else if (code) snprintf(prefix, sizeof prefix, "langc: %s: ", code);
+  char prefix[384] = "";
+  if (code && (!strcmp(code, "EVAL_ARGS") || !strcmp(code, "EVAL_ENTRY"))) {
+    int name = !strcmp(args[1], "--db") ? (!strcmp(args[3], "--namespace") ? 6 : 4) : 3;
+    snprintf(prefix, sizeof prefix, "langc: %s: %s: ", code, args[name]);
+  } else if (code) snprintf(prefix, sizeof prefix, "langc: %s: ", code);
   if (got != status || (code && (strncmp(err, prefix, strlen(prefix)) || out[0])) ||
       (status == 0 && err[0])) {
     fprintf(stderr, "command");
@@ -83,10 +86,7 @@ static int run(const char *input, const char **args, int status, const char *cod
   return 1;
 }
 
-#define CALL(s,c,...) run(NULL, (const char *[]){__VA_ARGS__,NULL}, s, c)
-#define OK(...) CALL(0, NULL, __VA_ARGS__)
-
-static int expected(const char *what, const char *want) {
+int expected(const char *what, const char *want) {
   if (strcmp(out, want)) return fail("%s expected '%s', got '%.200s'", what, want, out);
   return 1;
 }
@@ -177,6 +177,7 @@ static void refused(const char *dir, unsigned min) {
     if (!strcmp(file, "bad-refl.lang") &&
         !strstr(err, "the left side normalizes to 1201, the right side normalizes to 1200"))
       fail("missing normal forms in %s", err);
+    store_refusal(path, code);
     if (!strcmp(dir, "ir") || !strcmp(dir, "safety")) {
       const char *guard = "build/check/unchanged.wasm";
       CALL(1, code, compiler, "ir", path);
@@ -217,6 +218,7 @@ static int evaluate(Grid *g, const char *call, const char *want, int compare) {
   if (want) {
     evals++;
     if (!expected(call, want)) return 0;
+    store_eval(args + 3, want);
   }
   if (!compare) return 1;
   if (!scalar(out)) return fail("%s %s returned %s", g->source, call, out);
@@ -420,6 +422,7 @@ static void suite(const char *root, const char *tests, unsigned min) {
     name[n - 5] = 0;
     if (!OK(compiler, "check", path) || !expected(path, "ok\n")) continue;
     count++;
+    store_program(path, !tests);
     if (tests) {
       const char *slash = strrchr(root, '/');
       module(slash ? slash + 1 : root, path, name, tests);
@@ -608,10 +611,17 @@ static void review(void) {
 }
 
 int main(int argc, char **argv) {
-  if (argc == 2) compiler = argv[1];
-  if (argc > 2) return 2;
-  trace = fopen("build/check/commands.txt", "w");
+  int focused = argc >= 2 && !strcmp(argv[1], "--store");
+  if (argc == 2 + focused) compiler = argv[1 + focused];
+  if (argc > 2 + focused) return 2;
+  trace = fopen(focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
+  if (focused) {
+    store_tests();
+    if (ferror(trace)) fail("write trace");
+    if (fclose(trace)) fail("close trace");
+    return failures != 0;
+  }
   if (ascii_byte(128) || ascii_byte(0) || !ascii_byte('x') || !ascii_byte('\n'))
     fail("bad source character check");
   if (!unsafe_wasm_op("0000dd: 03 40 | loop\n") ||
@@ -630,6 +640,7 @@ int main(int argc, char **argv) {
   bad_inputs();
   limits();
   review();
+  store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");
   if (ferror(trace)) fail("write trace");
