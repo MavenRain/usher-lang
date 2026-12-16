@@ -1,0 +1,4 @@
+def flip : Proof (Unit -> Dim -> Dim) := fun u j => swap j
+def keep : Proof (Unit -> Dim -> Dim) := fun u j => j
+def bad : Proof ((A : Type 0) -> Sum Unit Unit -> ((Dim -> Dim) -> A) -> A) :=
+  fun A s g => g (either flip keep s)

@@ -1,0 +1,6 @@
+def betaConstant : Proof ((A : Type 0) -> (f : A -> A) ->
+  Path (A -> A) (transport (fun i => at (refl A) i -> at (refl A) i) f) f) :=
+  fun A f => refl f
+def emptyCap : Proof ((A : Type 0) -> (x : A) -> (j : Dim) ->
+  Path A (hcomp A x (tube (at0 j) (fun i => x) closed)) x) :=
+  fun A x j => refl x

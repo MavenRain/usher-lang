@@ -1,0 +1,5 @@
+def precompose : Proof ((A : Type 0) -> (Dim -> A) -> Dim -> Dim -> A) :=
+  fun A f k i => f (meet k i)
+def bad : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  Dim -> Dim -> A) :=
+  fun A a b p j => precompose A (fun i => at p i) (swap j)

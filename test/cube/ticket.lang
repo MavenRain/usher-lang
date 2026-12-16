@@ -1,0 +1,33 @@
+-- Abstract indices and opaque arguments only. There is no ticket issuer.
+def move : Proof ((u t : Target) -> Path Target u t -> Ticket u -> Ticket t) :=
+  fun u t p w => transport (fun i => Ticket (at p i)) w
+def preserve : Proof ((u t : Target) -> (p : Path Target u t) -> (w : Ticket u) ->
+  Path (Prod UseId TicketData)
+    (pair (useId (move u t p w)) (ticketData (move u t p w)))
+    (pair (useId w) (ticketData w))) :=
+  fun u t p w => refl (pair (useId w) (ticketData w))
+def guarded : Proof ((t : Target) -> (g : Guard t) -> (w : Ticket t) ->
+  Path UseId (useId (require g w)) (useId w)) :=
+  fun t g w => refl (useId w)
+def withSpec : Proof ((t : Target) -> (attempt : Ticket t -> Unit) ->
+  (w : Ticket t) -> Prod Unit (Path UseId (useId w) (useId w))) :=
+  fun t attempt w => pair (attempt w) (refl (useId w))
+def drop : Proof ((t : Target) -> Ticket t -> Unit) := fun t w => unit
+def branch : Proof ((t : Target) -> Flag -> Ticket t -> Ticket t) :=
+  fun t b w => flagIf b w w
+def once : Proof ((t : Target) -> Ticket t -> Once Unit (Ticket t)) :=
+  fun t w => fun x => w
+def consumeOne : Proof ((t : Target) -> Once Unit (Ticket t) -> Ticket t) :=
+  fun t f => f unit
+def splitOne : Proof ((t : Target) -> Prod Unit (Ticket t) -> Ticket t) :=
+  fun t s => split s (fun x w => w)
+def dependent : Proof ((use : (t : Target) -> Ticket t -> Unit) ->
+  (Sigma (t : Target) (Ticket t)) -> Unit) :=
+  fun use s => split s (fun t w => use t w)
+def poly : Proof ((A : Aff 0) -> A -> A) := fun A x => x
+def through : Proof ((u t : Target) -> (p : Path Target u t) -> Ticket u -> Ticket t) :=
+  fun u t p w => poly (Ticket t) (move u t p w)
+def withResult : Proof ((t : Target) -> Result (Ticket t) -> Unit) :=
+  fun t r => either (fun fail => unit) (fun w => unit) r
+def abstractAct : Proof ((t : Target) -> Act (Result (Ticket t)) -> Act (Result (Ticket t))) :=
+  fun t x => x

@@ -1,0 +1,10 @@
+def badCapture : Proof ((A : Type 0) -> (B : Dim -> Type 0) ->
+  (q : (i : Dim) -> Path (Type 0) A (B i)) ->
+  (P : (i : Dim) -> at (q i) i -> Type 0) ->
+  (C : (i : Dim) -> (a : at (q i) i) -> Path (Type 0) (P i a) Nat) ->
+  (x : A) -> (y : P zero x) ->
+  Path Nat
+    (snd (transport (fun i => Sigma (a : at (q i) i) (at (C i a) i)) (pack x y)))
+    (transport (fun i => at (C i (coe (fun j => at (q i) j) zero i x)) i) y)) :=
+  fun A B q P C x y =>
+    refl (snd (transport (fun i => Sigma (a : at (q i) i) (at (C i a) i)) (pack x y)))

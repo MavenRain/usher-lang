@@ -1,0 +1,2 @@
+def bad : Proof (Equiv Nat Nat) :=
+  pack (fun n => 0) (fun y => pack (pack 0 (refl 0)) (fun z => refl z))

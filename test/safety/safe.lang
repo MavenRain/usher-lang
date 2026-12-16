@@ -1,0 +1,16 @@
+-- Both dynamic operands are bounded before multiplication.
+def pick : Flag -> Nat -> Nat -> Nat := fun f x y => flagIf f x y
+def identity : Nat -> Nat := fun n => natAdd n 0
+def byOne : Nat -> Nat := fun n => natMul n 1
+def byZero : Nat -> Nat := fun n => natMul 0 n
+def minus : Nat -> Nat -> Nat := fun x y => natSub x y
+def safeAdd : Flag -> Nat := fun f => natAdd (flagIf f 9 4) 18446744073709551606
+def safeMul : Flag -> Nat := fun f => natMul (flagIf f 4294967295 0) 4294967297
+def nontrivial : Flag -> Flag -> Nat := fun x y =>
+  natMul (flagIf x 12 9) (flagIf y 13 8)
+def bounded : Flag -> Nat := fun f =>
+  fold (fun (n : Nat) => natAdd n 2) (flagIf f 7 9) 4
+def full : Sum Nat Flag -> Nat := fun s =>
+  either (fun (n : Nat) => n) (fun (f : Flag) => flagIf f 1 0) s
+def right : Nat := full (inr flagYes)
+def left : Nat := full (inl 11)

@@ -1,0 +1,3 @@
+def bad : Proof ((A : Type 0) -> (x y : A) -> (q : Path A x y) ->
+  (j : Dim) -> Path A (hcomp A x (tube (at1 j) (fun i => at q i) closed)) x) :=
+  fun A x y q j => refl x

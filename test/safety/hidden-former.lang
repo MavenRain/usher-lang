@@ -1,0 +1,2 @@
+def hidden : Prod (Nat -> Type 0) Nat := pair (fun n => Fin n) 0
+def Projected : Type 0 := (first hidden) 3

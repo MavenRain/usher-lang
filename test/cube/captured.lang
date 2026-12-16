@@ -1,0 +1,3 @@
+def keep : Proof ((A : Type 0) -> A -> A -> A) := fun A x y => x
+def wrong : Proof ((A : Type 0) -> (x y : A) ->
+  Path A (keep A (keep A y x) x) x) := fun A x y => refl x

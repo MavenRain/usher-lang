@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> Guard t -> Ticket t -> Prod (Ticket t) (Ticket t)) :=
+  fun t g w => pair (require g w) w

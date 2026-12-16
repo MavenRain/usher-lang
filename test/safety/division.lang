@@ -1,0 +1,1 @@
+def divide : Nat -> Nat -> Nat := fun a b => natDiv a b

@@ -1,5 +1,10 @@
 # Domain slot
 
+This is the S0 record. In S2, program references to `domain/domain.lang`
+families fail with `REFUSE_FORMER` until R3 derivations exist, and
+`test/gate.c` replaces `test/gate.sh`. See [entry safety](../docs/SAFETY.md)
+and [validation](../docs/VALIDATION.md).
+
 Replace the sample domain with the design of your language.
 `domain/domain.lang` holds the domain. At build time, `tcc -run
 gen/embed.c` copies it into `build/domain.c`, so the domain is part of

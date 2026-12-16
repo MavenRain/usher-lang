@@ -1,0 +1,9 @@
+def bad : Proof ((A : Type 0) -> (b : Flag) -> (g : (Dim -> Dim) -> A) ->
+  Path A
+    (g ((fun (h : Unit -> Dim -> Dim) => h unit)
+        (flagIf b (fun (u : Unit) (j : Dim) => one) (fun (u : Unit) (j : Dim) => zero))))
+    (g ((fun (h : Unit -> Dim -> Dim) => h unit)
+        (flagIf b (fun (u : Unit) (j : Dim) => zero) (fun (u : Unit) (j : Dim) => zero))))) :=
+  fun A b g => line (fun i =>
+    g ((fun (h : Unit -> Dim -> Dim) => h unit)
+        (flagIf b (fun (u : Unit) (j : Dim) => swap i) (fun (u : Unit) (j : Dim) => zero))))

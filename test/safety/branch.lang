@@ -1,0 +1,2 @@
+def unsafe : Flag -> Nat := fun f =>
+  natAdd (flagIf f 18446744073709551615 2) 1

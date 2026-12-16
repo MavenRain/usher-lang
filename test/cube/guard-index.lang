@@ -1,0 +1,2 @@
+def wrongGuard : Proof ((t u : Target) -> Guard t -> Ticket u -> Ticket u) :=
+  fun t u g w => require g w

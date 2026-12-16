@@ -1,16 +1,24 @@
 # usher-lang status
 
 S1 defines the [language contract](../SPEC.md) and records the
-[decisions](PLAN.md#12-questions-for-s1) of 2026-12-15. The runnable
-compiler is still the S0 TinyCC arithmetic kit. Try the
+[decisions](PLAN.md#12-questions-for-s1) of 2026-12-15. S2 implements
+a bounded proof checker and entry checker in TinyCC. Try the
 [sample](../README.md#try-the-sample).
 
 ## What runs
 
-The front end parses, checks and evaluates kit examples. It lowers
-eligible entries to a first-order representation. The Wasm writer
-exports arithmetic functions. Node runs them. Both paths can trap on
-overflow. This still fails R1.
+The [kernel](KERNEL.md) checks proof declarations with the same parser
+as executable definitions. It checks pair substitution, paths, dependent
+transport, tubes, filling, Glue, univalence and local truncation. The
+Q1 ruling keeps swap on pairs. A path can read only first coordinates.
+The tests include general D7 consumers, D6 proposition laws and D8
+transport with affine use. Proof declarations have no run-time exports.
+
+The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
+or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
+and indexing give results the program can handle. The old overflowing
+definition fails to check. The [gate](VALIDATION.md) treats every trap
+as a failure.
 
 ## What S1 tested
 
@@ -25,15 +33,11 @@ overflow. This still fails R1.
 
 ## What remains
 
-Before S2 kernel coding, obtain an explicit owner ruling resolving the
-interval substitution obstruction in [SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel)
-(first-coordinate path invariance is not closed under unrestricted
-`swap` substitution, and the kernel carrier must exclude the extra
-closed points `(0,0)` and `(1,1)` of unrestricted `D x D^op`). S2 must
-then establish the cubical kernel (Kan operations, transport, Glue and
-univalence), add graded or affine typing support for Q8 tickets and
-reject unsafe entries. The proof machinery gives no automatic
-admission to user type formers.
+Some open compositions remain as typed terms until a face or family
+computes. See [the kernel limits](KERNEL.md#limits). The checker
+does not supply a general canonicity theorem. User type formers still
+need the R3 derivations. D6 still needs a choice of return rule for
+interactions. The kernel checks laws with their stated hypotheses.
 
 The transaction engine, checked provider code, queries, tickets and
 worked terminal request remain future work. [SPEC.md](../SPEC.md#7-completed-interactions-d6)

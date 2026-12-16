@@ -1,0 +1,2 @@
+def complement : Proof ((i : Dim) -> DimEq (meet i (swap i)) zero) :=
+  fun i => same

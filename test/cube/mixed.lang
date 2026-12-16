@@ -1,0 +1,4 @@
+def under : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  Dim -> Dim -> A) := fun A a b p k i => at p (meet i k)
+def bad : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  Dim -> Dim -> A) := fun A a b p i => under A a b p (swap i)

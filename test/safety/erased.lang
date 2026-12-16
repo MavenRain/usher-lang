@@ -1,0 +1,2 @@
+def proof : Nat -> Eq Nat 0 0 := fun n => flagIf (natEq (natAdd n 1) 0) refl refl
+def result : Nat -> Nat := fun n => transport (fun (k : Nat) => Nat) (proof n) 7

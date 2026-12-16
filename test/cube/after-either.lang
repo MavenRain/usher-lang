@@ -1,0 +1,3 @@
+def bad : Proof ((t : Target) -> Sum Unit Unit -> Ticket t ->
+  Prod (Ticket t) (Ticket t)) :=
+  fun t s w => pair (either (fun a => w) (fun b => w) s) w

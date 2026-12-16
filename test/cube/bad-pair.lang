@@ -1,0 +1,1 @@
+def bad : Proof (Sigma (n : Nat) (Path Nat n 0)) := pack 1 (refl 0)

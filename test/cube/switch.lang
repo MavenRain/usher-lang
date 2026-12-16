@@ -1,0 +1,12 @@
+def flipPair : Proof (Prod Nat Nat -> Prod Nat Nat) :=
+  fun p => pair (snd p) (fst p)
+def exchangePair : Proof (Equiv (Prod Nat Nat) (Prod Nat Nat)) :=
+  pack flipPair (fun y =>
+    pack (pack (flipPair y) (refl y)) (fun z =>
+      line (fun i => pack (flipPair (at (snd z) i))
+        (line (fun j => at (snd z) (meet i j))))))
+def start : Proof (Prod Nat Nat) := pair 3 5
+def finish : Proof (Prod Nat Nat) := pair 5 3
+def computed : Proof (Path (Prod Nat Nat)
+  (transport (fun i => at (ua (Prod Nat Nat) (Prod Nat Nat) exchangePair) i) start)
+  finish) := refl finish

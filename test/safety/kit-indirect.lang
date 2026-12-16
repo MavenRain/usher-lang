@@ -1,0 +1,1 @@
+def useTotal : Nat := total (cons (makeItem red 3 10) nil)

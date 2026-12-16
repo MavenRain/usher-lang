@@ -1,0 +1,2 @@
+def wrongBinder : Proof (PathP ((x : Nat) -> Unit) unit unit) :=
+  line (fun i => unit)

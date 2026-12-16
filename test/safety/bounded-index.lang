@@ -1,0 +1,8 @@
+-- The strict index proof makes this raw addition safe.
+def successor : Nat -> Nat := fun i =>
+  option 0 (fun (j : Fin 18446744073709551615) => natAdd (indexOf j) 1)
+    (checkedFin 18446744073709551615 i)
+def nestedIndex : Nat -> Nat -> Nat := fun i x =>
+  option 0 (fun (j : Fin 5) =>
+    option 1 (fun (k : Fin 3) => natAdd (natMul (indexOf j) 3) (indexOf k)) (checkedFin 3 x))
+    (checkedFin 5 i)

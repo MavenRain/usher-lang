@@ -1,0 +1,2 @@
+def unsafe : Nat -> Nat -> Nat := fun a b =>
+  option 0 (fun (n : Nat) => natAdd n 1) (checkedAdd a b)

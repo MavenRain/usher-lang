@@ -1,0 +1,1 @@
+def large : Proof (Type 0) := Type 0

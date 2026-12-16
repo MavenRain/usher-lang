@@ -1,0 +1,18 @@
+def flipPair : Proof (Prod Flag Flag -> Prod Flag Flag) :=
+  fun p => pair (snd p) (fst p)
+def exchangePair : Proof (Equiv (Prod Flag Flag) (Prod Flag Flag)) :=
+  pack flipPair (fun y =>
+    pack (pack (flipPair y) (refl y)) (fun z =>
+      line (fun i => pack (flipPair (at (snd z) i))
+        (line (fun j => at (snd z) (meet i j))))))
+def f0 : Proof (Prod Flag Flag -> Type 0) :=
+  fun p => Path (Unit -> Flag) (fun (u : Unit) => fst p) (fun (u : Unit) => flagYes)
+def z0 : Proof (Sigma (f : Prod Flag Flag -> Type 0) (f (pair flagYes flagNo))) :=
+  pack f0 (refl (fun (u : Unit) => flagYes))
+def z1 : Proof (Sigma (f : Prod Flag Flag -> Type 0) (f (pair flagNo flagYes))) :=
+  transport (fun i =>
+    Sigma (f : Glue (Prod Flag Flag) (at0 i) (Prod Flag Flag) exchangePair -> Type 0)
+      (f (glue (Glue (Prod Flag Flag) (at0 i) (Prod Flag Flag) exchangePair)
+               (pair flagNo flagYes) (pair flagYes flagNo)))) z0
+def boom : Proof (Path Flag flagNo flagYes) :=
+  line (fun j => at (snd z1) j unit)

@@ -1,0 +1,4 @@
+def along : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (i : Dim) -> at p i -> at p i) := fun A B p i x => x
+def bad : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (i : Dim) -> A -> A) := fun A B p i => along A B p (swap i)

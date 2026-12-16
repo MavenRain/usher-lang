@@ -1,0 +1,2 @@
+def optionAt : Flag -> Option Nat := fun f => flagIf f (some 5) none
+def noLayout : Flag -> Nat := fun f => option 0 (fun x => x) (optionAt f)

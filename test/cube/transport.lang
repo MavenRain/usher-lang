@@ -1,0 +1,2 @@
+def wrong : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (P : A -> Type 0) -> P a -> P b) := fun A a b p P x => x

@@ -1,0 +1,3 @@
+def bad : Proof ((A B : Type 0) -> (e : Equiv A B) ->
+  (a : A) -> (b : B) -> (i : Dim) -> Glue B (at0 i) A e) :=
+  fun A B e a b i => glue (Glue B (at0 i) A e) b a

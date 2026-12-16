@@ -1,0 +1,3 @@
+def atFunction : Proof ((A B : Type 0) -> (f g : A -> B) ->
+  (p : Path (A -> B) f g) -> (x : A) -> Path B (f x) (g x)) :=
+  fun A B f g p x => line (fun i => (at p i) x)

@@ -1,0 +1,1 @@
+def addPrice : Nat -> Nat -> Nat := fun a b => natAdd a b

@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> Ticket t -> Trunc (Ticket t)) :=
+  fun t w => inc w

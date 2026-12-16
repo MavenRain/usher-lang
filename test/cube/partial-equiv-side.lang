@@ -1,0 +1,6 @@
+def wrong : Proof ((A B X : Type 0) -> (e : Equiv A B) ->
+  (R : Path (Type 0) (Equiv A B) X) -> (x : X) ->
+  (p : PathP (fun i => at R i) e x) -> (j : Dim) -> (a : A) ->
+  Glue B (at1 j) A (at p j)) :=
+  fun A B X e R x p j a =>
+    glue (Glue B (at1 j) A (at p j)) (fst e a) a

@@ -2,11 +2,8 @@
 
    The checker (front/check.c) writes core terms. Evaluation is normalization
    by evaluation: each value is a normal form. A neutral value (VAL_VAR,
-   VAL_APP, VAL_STUCK) is stuck on a variable. A trap (a Nat overflow) is a
-   value too. It goes up through each strict position (a Nat operation, the
-   scrutinee of an eliminator, the function of an application) and nowhere
-   else. So the evaluator and the residual program agree: a trap that no
-   strict position reads does not stop the program. */
+   VAL_APP, VAL_STUCK) is stuck on a variable. Raw arithmetic must be
+   safe. Checked operations return an Option instead. */
 #ifndef LANG_FRONT_CORE_H
 #define LANG_FRONT_CORE_H
 
@@ -15,6 +12,7 @@
 
 #define EVAL_DEPTH_LIMIT 2000u
 #define EVAL_FUEL_STEPS 20000000u
+#define STATIC_STEPS_MAX 4096u
 
 /* The core names: type formers, constructors and operations. */
 typedef enum {
@@ -61,6 +59,14 @@ typedef enum {
   OP_NAT_ADD,
   OP_NAT_SUB,
   OP_NAT_MUL,
+  OP_NAT_DIV,
+  OP_CHECK_ADD,
+  OP_CHECK_MUL,
+  OP_CHECK_DIV,
+  OP_CHECK_FIN,
+  OP_FIN,
+  OP_FIN_VAL,
+  OP_INDEX,
   OP_NAT_EQ,
   OP_NAT_LE,
   OP_FLAG_IF,
@@ -80,7 +86,7 @@ typedef enum {
   CORE_NAT,    /* nat */
   CORE_TRAP,   /* an overflow; only quote writes it */
   CORE_UNIV,   /* Type nat */
-  CORE_LAM,    /* fun name => b */
+  CORE_LAM,    /* fun name => b. Keep any written annotation in a for admission. */
   CORE_PI,     /* (name : a) -> b */
   CORE_SIGMA,  /* Sigma (name : a) b */
   CORE_APP,    /* a b */
@@ -168,7 +174,10 @@ typedef struct {
 typedef struct {
   const char *name;
   Origin origin;
+  const Core *declared;
   const Core *body;
+  const Core *residual; /* Checked normal form in the entry parameters. */
+  const struct Entry *entry;
   const Value *type;
   const Value *value; /* computed when first used */
 } DefInfo;
@@ -190,7 +199,9 @@ typedef struct {
   uint32_t ctor_cap;
   unsigned depth;
   uint64_t fuel;
-  int overflowed;
+  unsigned quote_left;
+  int bounding_quote;
+  struct CubeKernel *cube;
 } Machine;
 
 /* Each function returns NULL (or 0) after a diagnostic. A NULL input gives a

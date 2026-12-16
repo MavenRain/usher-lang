@@ -1,0 +1,3 @@
+def bad : Proof ((t : Target) -> (attempt : Ticket t -> Unit) ->
+  (w : Ticket t) -> Path Unit unit unit) :=
+  fun t attempt w => refl (attempt w)

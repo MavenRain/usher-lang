@@ -1,0 +1,2 @@
+def wrong : Proof ((A : Type 0) -> (a b : A) -> (j : Dim) -> A) :=
+  fun A a b j => comp (fun i => A) a (tube (at0 j) (fun i => b) closed)

@@ -1,0 +1,1 @@
+def walk : Nat -> Nat := fun n => fold (fun (k : Nat) => k) 1 n

@@ -1,0 +1,49 @@
+-- Neither A nor the path p is fixed by the checker.
+def box : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) -> Dim -> Dim -> A) :=
+  fun A a b p j r =>
+    fill (fun i => A) a
+      (tube (at0 j) (fun i => a)
+      (tube (at1 j) (fun i => at p i) closed)) r
+def base : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j : Dim) -> Path A (box A a b p j zero) a) := fun A a b p j => refl a
+def firstSide : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (r : Dim) -> Path A (box A a b p zero r) a) := fun A a b p r => refl a
+def otherSide : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (r : Dim) -> Path A (box A a b p one r) (at p r)) :=
+  fun A a b p r => refl (at p r)
+def lid : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j : Dim) -> Path A (box A a b p j one)
+    (comp (fun i => A) a
+      (tube (at0 j) (fun i => a)
+      (tube (at1 j) (fun i => at p i) closed)))) :=
+  fun A a b p j => refl (box A a b p j one)
+def reindex : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (x y r : Dim) -> Path A (box A a b p (meet x y) r)
+    (fill (fun i => A) a
+      (tube (cup (at0 x) (at0 y)) (fun i => a)
+      (tube (cap (at1 x) (at1 y)) (fun i => at p i) closed)) r)) :=
+  fun A a b p x y r => refl (box A a b p (meet x y) r)
+def dependentBox : Proof ((A B : Type 0) -> (e : Path (Type 0) A B) ->
+  (a : A) -> (b : B) -> (p : PathP (fun i => at e i) a b) ->
+  (j : Dim) -> PathP (fun i => at e i) a
+    (comp (fun i => at e i) a (tube (at1 j) (fun i => at p i) closed))) :=
+  fun A B e a b p j => line (fun r =>
+    fill (fun i => at e i) a (tube (at1 j) (fun i => at p i) closed) r)
+def compatible : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j k : Dim) -> A) :=
+  fun A a b p j k => comp (fun i => A) a
+    (tube (at0 j) (fun i => at p (meet k i))
+    (tube (at1 k) (fun i => at p i) closed))
+def partialType : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j : Dim) -> Path A a (at p j)) :=
+  fun A a b p j =>
+    comp (fun i => Path A a (at p j)) (line (fun r => at p (meet r j)))
+      (tube (at0 j) (fun i => refl a) closed)
+def regular : Proof ((A : Type 0) -> (x : A) -> Path A (transport (fun i => A) x) x) :=
+  fun A x => refl x
+def arbitrary : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (s t : Dim) -> at p s -> at p t) :=
+  fun A B p s t x => coe (fun i => at p i) s t x
+def alongFamily : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (P : A -> Type 0) -> P a -> P b) :=
+  fun A a b p P x => transport (fun i => P (at p i)) x

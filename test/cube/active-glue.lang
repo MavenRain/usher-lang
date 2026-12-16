@@ -1,0 +1,4 @@
+def active : Proof ((A B : Type 0) -> (e f : Equiv A B) -> (x : A) ->
+  Path B (unglue (Glue B top A f)
+    (glue (Glue B top A e) (fst e x) x)) (fst f x)) :=
+  fun A B e f x => refl (fst f x)

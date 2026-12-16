@@ -1,0 +1,2 @@
+def bad : Proof (Trunc Nat -> Nat) :=
+  fun t => recTrunc Nat (fun x y => refl x) (fun x => x) t

@@ -1,0 +1,13 @@
+def hProp : Proof (Type 1) := Sigma (P : Type 0) (isProp P)
+def forgetWitness : Proof ((P : Type 0) -> isProp (isProp P)) :=
+  fun P p q => line (fun i => fun x y => line (fun j =>
+    hcomp P x
+      (tube (at0 i) (fun t => at (p x (at (p x y) j)) t)
+      (tube (at1 i) (fun t => at (p x (at (q x y) j)) t)
+      (tube (at0 j) (fun t => at (p x x) t)
+      (tube (at1 j) (fun t => at (p x y) t) closed))))))
+def sameProp : Proof ((p q : hProp) -> Path (Type 0) (fst p) (fst q) -> Path hProp p q) :=
+  fun p q e => line (fun i => pack (at e i)
+    (at (transport (fun k => PathP (fun j => isProp (at e j)) (snd p)
+      (at (forgetWitness (fst q) (transport (fun t => isProp (at e t)) (snd p)) (snd q)) k))
+      (line (fun j => coe (fun t => isProp (at e t)) zero j (snd p)))) i))

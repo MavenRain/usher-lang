@@ -1,0 +1,14 @@
+-- Unit eta over unreduced types and transitive eta across Unit containers.
+def unitAtZero : Proof ((p : Path (Type 0) Unit Nat) -> (x : at p zero) ->
+  Path Unit x unit) :=
+  fun p x => refl unit
+def unitFn : Proof ((f g : Unit -> Unit) -> Path (Unit -> Unit) f g) :=
+  fun f g => refl f
+def unitPair : Proof ((p q : Prod Unit Unit) -> Path (Prod Unit Unit) p q) :=
+  fun p q => refl p
+def unitPath : Proof ((p q : Path Unit unit unit) ->
+  Path (Path Unit unit unit) p q) :=
+  fun p q => refl p
+def onceEta : Proof ((f : Once Unit Unit) ->
+  Path Unit (f unit) ((fun (x : Unit) => unit) unit)) :=
+  fun f => refl unit

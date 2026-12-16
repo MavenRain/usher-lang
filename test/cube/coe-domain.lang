@@ -1,0 +1,5 @@
+def pushFunction : Proof ((A B X : Type 0) -> (e : Equiv A B) -> (f : A -> X) -> B -> X) :=
+  fun A B X e f => transport (fun i => at (ua A B e) i -> X) f
+def precompose : Proof ((A B X : Type 0) -> (e : Equiv A B) -> (f : A -> X) -> (y : B) ->
+  Path X (pushFunction A B X e f y) (f (fst (fst (snd e y))))) :=
+  fun A B X e f y => refl (f (fst (fst (snd e y))))

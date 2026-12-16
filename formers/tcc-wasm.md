@@ -1,5 +1,10 @@
 # TinyCC Wasm realization
 
+This is the S0 record. It describes the original kit lowering and trap
+behavior. See [entry safety](../docs/SAFETY.md) and
+[validation](../docs/VALIDATION.md) for S2 vocabulary refusal
+(`REFUSE_FORMER`), current lowering and `test/gate.c`.
+
 Paths below are relative to this host kit, or to the root of a generated
 language. The template's `formers/FORMERS.md` gives the host-neutral laws.
 `src/front/check.c` lines are rows of the builtin table. `src/front/lower.c`

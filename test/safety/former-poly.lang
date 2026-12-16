@@ -1,0 +1,6 @@
+def branch : (A : Type 1) -> A -> A -> Nat -> A :=
+  fun A x y n => flagIf (natEq n 0) x y
+def hidden : Prod (Nat -> Type 0) Nat :=
+  pair (branch (Type 0) Nat Flag) 0
+def Projected0 : Type 0 := (first hidden) 0
+def v0 : Projected0 := 42

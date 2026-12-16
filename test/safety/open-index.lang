@@ -1,0 +1,1 @@
+def ix : Nat -> Fin 5 := fun n => fin 5 n

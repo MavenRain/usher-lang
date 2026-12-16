@@ -1,5 +1,8 @@
 # TinyCC Wasm host capability
 
+This is the S0 record. See [validation](../VALIDATION.md) for the current
+compiler, entry limits and gate.
+
 This file holds host facts only. Put the facts of your domain in the
 `probe/CAPABILITY.md` of your language. Paths are relative to the host
 kit, or to the root of a generated language. The numbers were measured

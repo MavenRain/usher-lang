@@ -8,8 +8,8 @@ A fresh checker must return B as the only supported match. It must
 refuse a ticket from an old focus epoch. It must report an uncertain
 delivery and inspect the target before any retry.
 
-**S0 is a seed.** Only the arithmetic kit runs. [Status](STATUS.md)
-and [validation](VALIDATION.md) describe it. Section 1 records the
+**S0 was the seed.** [Status](STATUS.md) and [validation](VALIDATION.md)
+describe the S2 checker and scalar entries. Section 1 records the
 owner's requirements and choices. The implementation plan is a proposal.
 The S numbers track usher-lang work. D with a number names a section
 of the design. D6 is section 6, "Interactions and their laws".
@@ -75,9 +75,8 @@ reversal, join or Glue term. R3 still requires Glue and univalence.
 S1 checked boundaries on nine pairs of the unrestricted finite product
 `3 x 3^op`, mixed substitution on 81 assignments and a particular box
 on 729 triples. An external checker also checked symbolic substitution
-and typed examples. Those checks expose two kernel obstructions that
-S2 must resolve before implementation (see [SPEC.md](../SPEC.md)
-section 2):
+and typed examples. [SPEC.md](../SPEC.md) section 2 explains the two
+obstructions and the Q1 follow-up ruling of 2026-12-15.
 
 - Unrestricted `D x D^op` has four 0-variable closed points including
   lattice complements `(0,0)` and `(1,1)` off both boundary faces, so
@@ -86,11 +85,10 @@ section 2):
 - First-coordinate path invariance (`p(x,y) = p_bar(x)`) is provably
   not closed under unrestricted `swap` or mixed substitution, while
   dropping it turns `swap` into a De Morgan path reversal conflicting
-  with D1. Obtain an explicit owner ruling before S2 kernel coding on
-  the exact interval and substitution calculus, then justify faces,
-  uniform Kan composition and filling, transport, Glue and stability
-  under that chosen calculus. The finite examples do not settle these
-  obligations.
+  with D1. Keep swap on pairs. Permit only first-coordinate-preserving
+  substitutions in path positions, including under binders. Reject
+  unsafe mixed substitutions. See [the kernel rules](KERNEL.md) for
+  faces, uniform composition and filling, transport, Glue and stability.
 
 ### 2.2 Scope and evidence
 
@@ -116,8 +114,8 @@ macOS binding at all, remain open. D6 requires an atomic gate and
 enqueue in every case.
 
 Local work must be total. Provider failures are values. A completed
-interaction carries no promise of progress. The kit still traps on
-overflow. The [host probe](../probe/CAPABILITY.md) measures that kit.
+interaction carries no promise of progress. The [host probe](../probe/CAPABILITY.md)
+records the S0 overflow trap. See [entry safety](SAFETY.md) for S2.
 
 SQLite holds checked usher-lang definitions. A live main-file copy
 missed a committed update. A consistent export preserved it. To
@@ -333,7 +331,7 @@ inference is not in the trace.
 | Slice | Work |
 |---|---|
 | S1 | Done (2026-12-15): rulings, SPEC, host, SQLite and interval probes. |
-| S2 | Cubical kernel with the ruled interval (after resolving the section 2.1 obstruction), graded/affine support for Q8 tickets and refusal of unsafe programs. |
+| S2 | Cubical kernel with the ruled interval, affine support for Q8 tickets and refusal of unsafe programs. |
 | S3 | Codebase database, transactions and queries. |
 | S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. The report quotient (D7). |
 | S5 | Targets, places, routes, states, histories and behaviours (D2). Sources, samples, results and inventories with in-language provider code (D3; simulator first is a proposal, order open). |
@@ -376,7 +374,7 @@ the decisions. Open parts and proposals are marked explicitly.
 
 | Question | Ruling |
 |---|---|
-| 1. Interval | Twisted pairs in all dimensions. Design paths use the first coordinate. Require Kan operations, transport and Glue for this choice. S1 exposed the closed-carrier and swap-substitution obstructions requiring a follow-up owner ruling before S2; see section 2.1 and [SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel). |
+| 1. Interval | Twisted pairs in all dimensions. Design paths use the first coordinate. Retain swap on pairs. In path positions preserve first coordinates under substitution, even under binders. Reject unsafe mixtures. Require Kan operations, transport and Glue. See section 2.1 and [SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel). |
 | 2. Minimum base | Section 3 is the ceiling. Text, naturals and lists are base data. Require R3 derivations for user formers. Separate proof machinery. |
 | 3. Providers | Include provider code in the language. Specify simulator and macOS scope in writing (see [SPEC.md](../SPEC.md) section 7). Simulator order, and macOS binding location, timing and whether to build it at all, remain open. See section 2.2. |
 | 4. Safety | Require total local computation and exhaustive handling of failures as values. No provider liveness promise. |

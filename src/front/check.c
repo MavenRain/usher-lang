@@ -4,6 +4,7 @@
    hint) or its type is inferred. Two types are equal when their normal forms
    are equal (front/eval.c). The checker writes core terms (front/core.h). */
 #include "front/check.h"
+#include "cube/kernel.h"
 
 #include <string.h>
 
@@ -37,6 +38,7 @@ typedef struct {
   uint32_t eta_count;
   uint32_t self;      /* the family whose fields are checked, or NO_FAMILY */
   uint32_t self_uses; /* the uses of that family in the current field */
+  const Term *motive; /* only the family argument of the current transport */
 } Checker;
 
 typedef enum {
@@ -67,6 +69,8 @@ typedef enum {
   RULE_CONG,
   RULE_TRANSPORT,
   RULE_NAT2,
+  RULE_FIN,
+  RULE_INDEX,
   RULE_FLAG_IF
 } Rule;
 
@@ -119,6 +123,14 @@ static const Builtin BUILTINS[] = {
   {"natAdd", 2, RULE_NAT2, OP_NAT_ADD, OP_NAT, 0},
   {"natSub", 2, RULE_NAT2, OP_NAT_SUB, OP_NAT, 0},
   {"natMul", 2, RULE_NAT2, OP_NAT_MUL, OP_NAT, 0},
+  {"natDiv", 2, RULE_NAT2, OP_NAT_DIV, OP_NAT, 0},
+  {"checkedAdd", 2, RULE_NAT2, OP_CHECK_ADD, OP_OPTION, 0},
+  {"checkedMul", 2, RULE_NAT2, OP_CHECK_MUL, OP_OPTION, 0},
+  {"checkedDiv", 2, RULE_NAT2, OP_CHECK_DIV, OP_OPTION, 0},
+  {"checkedFin", 2, RULE_FIN, OP_CHECK_FIN, OP_OPTION, 0},
+  {"Fin", 1, RULE_FIN, OP_FIN, OP_NAT, 0},
+  {"fin", 2, RULE_FIN, OP_FIN_VAL, OP_FIN, 0},
+  {"indexOf", 1, RULE_INDEX, OP_INDEX, OP_NAT, 0},
   {"natEq", 2, RULE_NAT2, OP_NAT_EQ, OP_FLAG, 0},
   {"natLe", 2, RULE_NAT2, OP_NAT_LE, OP_FLAG, 0},
   {"flagIf", 3, RULE_FLAG_IF, OP_FLAG_IF, OP_FLAG, 0}
@@ -128,6 +140,14 @@ static const Builtin BUILTINS[] = {
 
 /* Names that no declaration can take (rule R4). */
 static const char *const RESERVED[] = {"Bool", "Text"};
+
+int core_reserved(const char *name) {
+  uint32_t i;
+  for (i = 0; i < BUILTIN_COUNT; i++) if (!strcmp(BUILTINS[i].name, name)) return 1;
+  for (i = 0; i < sizeof RESERVED / sizeof RESERVED[0]; i++)
+    if (!strcmp(RESERVED[i], name)) return 1;
+  return 0;
+}
 
 typedef enum {
   HEAD_TERM, /* a local, a definition or another term: plain application */
@@ -274,6 +294,9 @@ static const char *show(Checker *c, const Value *v) {
 }
 
 static int push(Checker *c, const char *name, const Value *type) {
+  if (name && c->decls->items[c->decl_index].origin == ORIGIN_PROGRAM &&
+      (core_reserved(name) || cube_reserved(name)))
+    return FAIL(c, "REFUSE_NAME", "a binder shadows the core name %s", name);
   Scope *s = arena_alloc(c->m->arena, sizeof *s);
   const Env *e = env_push(c->m, c->env, val_var(c->m, c->level));
   if (type == NULL || s == NULL || e == NULL)
@@ -832,8 +855,12 @@ static const Core *rule_transport(Call *k) {
   const Value *cod;
   const Value *pv;
   const Core *e = infer_eq(k, 1, &et);
-  const Core *p = e == NULL ? NULL : infer(c, k->args[0], &pt);
+  const Term *outer = c->motive;
+  const Core *p;
   const Core *u;
+  c->motive = k->args[0];
+  p = e == NULL ? NULL : infer(c, k->args[0], &pt);
+  c->motive = outer;
   if (p == NULL)
     return NULL;
   cod = pt != NULL && pt->kind == VAL_PI ? closure_apply(c->m, pt, val_var(c->m, c->level)) : NULL;
@@ -849,8 +876,48 @@ static const Core *rule_nat2(Call *k) {
   Checker *c = k->c;
   const Core *x = check(c, k->args[0], nat_type(c));
   const Core *y = x == NULL ? NULL : check(c, k->args[1], nat_type(c));
-  k->type = tyop(c, k->b->result, 0, NULL, NULL, NULL);
+  k->type = k->b->result == OP_OPTION
+      ? tyop(c, OP_OPTION, 1, nat_type(c), NULL, NULL)
+      : tyop(c, k->b->result, 0, NULL, NULL, NULL);
   return op3(c, k->b->op, 0, 2, x, y, NULL);
+}
+
+/* Fin n is a type even at n = 0. Construction needs a strict bound. */
+static const Core *rule_fin(Call *k) {
+  Checker *c = k->c;
+  const Core *n = check(c, k->args[0], nat_type(c));
+  const Core *i;
+  const Value *size;
+  const Value *index;
+  if (n == NULL) return NULL;
+  if (k->b->op == OP_FIN) {
+    k->type = val_univ(c->m, 0);
+    return op3(c, OP_FIN, 0, 1, n, NULL, NULL);
+  }
+  i = check(c, k->args[1], nat_type(c));
+  if (i == NULL) return NULL;
+  size = here(c, n);
+  if (k->b->op == OP_CHECK_FIN && size) {
+    const Value *element = tyop(c, OP_FIN, 1, size, NULL, NULL);
+    k->type = tyop(c, OP_OPTION, 1, element, NULL, NULL);
+    return op3(c, OP_CHECK_FIN, 0, 2, n, i, NULL);
+  }
+  index = here(c, i);
+  if (size == NULL || index == NULL) return NULL;
+  if (index->kind != VAL_NAT || size->kind != VAL_NAT || index->nat >= size->nat)
+    return nul(FAIL(c, "SAFETY_INDEX", "fin needs a proof that the index is below the bound"));
+  k->type = tyop(c, OP_FIN, 1, size, NULL, NULL);
+  return op3(c, OP_FIN_VAL, 0, 2, n, i, NULL);
+}
+
+static const Core *rule_index(Call *k) {
+  const Value *t = NULL;
+  const Core *i = infer(k->c, k->args[0], &t);
+  if (i == NULL) return NULL;
+  if (!val_is(t, OP_FIN))
+    return nul(FAIL(k->c, "TYPE_MISMATCH", "indexOf needs a finite index"));
+  k->type = nat_type(k->c);
+  return op3(k->c, OP_INDEX, 0, 1, i, NULL, NULL);
 }
 
 /* flagIf b yes no */
@@ -922,6 +989,10 @@ static const Core *rule(Call *k) {
     return rule_transport(k);
   case RULE_NAT2:
     return rule_nat2(k);
+  case RULE_FIN:
+    return rule_fin(k);
+  case RULE_INDEX:
+    return rule_index(k);
   case RULE_FLAG_IF:
     return rule_flag_if(k);
   }
@@ -1049,6 +1120,8 @@ static int resolve_head(Checker *c, const Term *head, Head *h) {
   h->kind = HEAD_TERM;
   if (head->kind != TERM_VAR || find_local(c, head->name) != NULL || find_def(c->m, head->name) != NO_DEF)
     return 1;
+  if (cube_name(c->m, head->name))
+    return FAIL(c, "REFUSE_ERASURE", "a proof cannot be an entry operand");
   return find_known(c, head->name, h) ? 1 : unknown_name(c, head->name);
 }
 
@@ -1124,7 +1197,7 @@ static const Core *eta(Checker *c, const Term *whole, const Value *hint, const V
 }
 
 /* Applies K of type TY to ARGS, one by one. */
-static const Core *apply_rest(Checker *c, const Core *k, const Value *ty, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
+static const Core *apply_rest(Checker *c, const Term *whole, const Core *k, const Value *ty, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
   uint32_t i;
   for (i = 0; i < argc && k != NULL; i++) {
     const Core *a;
@@ -1133,6 +1206,10 @@ static const Core *apply_rest(Checker *c, const Core *k, const Value *ty, const 
     a = check(c, args[i], ty->dom);
     ty = closure_apply(c->m, ty, here(c, a));
     k = core_app(c, k, a);
+    if (k != NULL && ty != NULL && c->motive != whole &&
+        c->decls->items[c->decl_index].origin == ORIGIN_PROGRAM &&
+        has_type_family(c->m, ty, c->level, 0))
+      return nul(FAIL(c, "REFUSE_FORMER", "a type family needs an R3 derivation"));
   }
   *type = ty;
   return finish(c, k, hint, type);
@@ -1152,10 +1229,10 @@ static const Core *var_core(Checker *c, const char *name, const Value **type) {
   return nul(FAIL(c, "NAME_UNKNOWN", "unknown name %s", name));
 }
 
-static const Core *apply_term(Checker *c, const Term *head, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
+static const Core *apply_term(Checker *c, const Term *whole, const Term *head, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
   const Value *ty = NULL;
   const Core *k = head->kind == TERM_VAR ? var_core(c, head->name, &ty) : infer(c, head, &ty);
-  return apply_rest(c, k, ty, args, argc, hint, type);
+  return apply_rest(c, whole, k, ty, args, argc, hint, type);
 }
 
 static const Core *apply_known(Checker *c, const Term *whole, const Head *h, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
@@ -1164,6 +1241,9 @@ static const Core *apply_known(Checker *c, const Term *whole, const Head *h, con
   const Core *core;
   if (argc < arity && hint != NULL && hint->kind == VAL_PI)
     return eta(c, whole, hint, type);
+  if (argc < arity && h->builtin != NULL &&
+      (h->builtin->rule == RULE_EITHER || h->builtin->rule == RULE_OPTION))
+    return nul(FAIL(c, "REFUSE_PARTIAL", "%s needs both cases and a scrutinee", known_name(c, h)));
   if (argc < arity)
     return nul(FAIL(c, "TYPE_ARITY", "%s needs %u arguments, found %u", known_name(c, h), arity, argc));
   memset(&k, 0, sizeof k);
@@ -1175,7 +1255,7 @@ static const Core *apply_known(Checker *c, const Term *whole, const Head *h, con
   k.outer = hint;
   k.used = arity;
   core = known_core(&k, h);
-  return apply_rest(c, core, k.type, args + k.used, argc - k.used, hint, type);
+  return apply_rest(c, whole, core, k.type, args + k.used, argc - k.used, hint, type);
 }
 
 static const Core *elab_spine(Checker *c, const Term *t, const Value *hint, const Value **type) {
@@ -1197,47 +1277,60 @@ static const Core *elab_spine(Checker *c, const Term *t, const Value *hint, cons
     args[--i] = head->right;
   if (!resolve_head(c, head, &h))
     return NULL;
-  return h.kind == HEAD_TERM ? apply_term(c, head, args, argc, hint, type) : apply_known(c, t, &h, args, argc, hint, type);
+  return h.kind == HEAD_TERM ? apply_term(c, t, head, args, argc, hint, type) : apply_known(c, t, &h, args, argc, hint, type);
 }
 
-static int annotation_ok(Checker *c, const Term *ann, const Value *dom) {
-  uint64_t level = 0;
-  const Value *v = here(c, check_type(c, ann, &level));
-  if (v == NULL)
-    return 0;
-  return conv_values(c->m, c->level, v, dom) ? 1 : FAIL(c, "TYPE_MISMATCH", "the binder type %s differs from the expected type %s", show(c, v), show(c, dom));
+/* Only a checked transport motive may introduce a type family here.
+   Check at the binder so packaging or dropping it cannot hide it. */
+static const Core *function_body(Checker *c, const Term *t, const Core *annotation,
+                                 const Core *body, const Value *result) {
+  if (body && result && result->kind == VAL_UNIV && c->motive != t &&
+      c->decls->items[c->decl_index].origin == ORIGIN_PROGRAM)
+    return nul(FAIL(c, "REFUSE_FORMER", "a type family needs an R3 derivation"));
+  return core_bind(c, CORE_LAM, t->name, annotation, body);
 }
 
 static const Core *check_lam(Checker *c, const Term *t, const Value *hint, const Value **type) {
-  const Core *body;
+  const Core *body, *annotation = NULL;
+  const Value *result;
   if (hint->kind != VAL_PI)
     return nul(FAIL(c, "TYPE_MISMATCH", "a function is not a term of type %s", show(c, hint)));
-  if (t->left != NULL && !annotation_ok(c, t->left, hint->dom))
-    return NULL;
+  if (t->left != NULL) {
+    uint64_t level = 0;
+    annotation = check_type(c, t->left, &level);
+    const Value *v = here(c, annotation);
+    if (!v) return NULL;
+    if (!conv_values(c->m, c->level, v, hint->dom))
+      return nul(FAIL(c, "TYPE_MISMATCH", "the binder type %s differs from the expected type %s",
+                      show(c, v), show(c, hint->dom)));
+  }
   if (!push(c, t->name, hint->dom))
     return NULL;
-  body = check(c, t->right, closure_apply(c->m, hint, c->env->value));
+  result = closure_apply(c->m, hint, c->env->value);
+  body = check(c, t->right, result);
   pop(c);
   *type = hint;
-  return core_bind(c, CORE_LAM, t->name, NULL, body);
+  return function_body(c, t, annotation, body, result);
 }
 
 static const Core *infer_lam(Checker *c, const Term *t, const Value **type) {
   uint64_t level = 0;
+  const Core *annotation;
   const Value *dom;
   const Value *bt = NULL;
   const Core *body;
   const Core *quoted;
   if (t->left == NULL)
     return nul(FAIL(c, "TYPE_INFER", "fun %s => ... needs a binder type here", t->name));
-  dom = here(c, check_type(c, t->left, &level));
+  annotation = check_type(c, t->left, &level);
+  dom = here(c, annotation);
   if (!push(c, t->name, dom))
     return NULL;
   body = infer(c, t->right, &bt);
   quoted = body == NULL ? NULL : quote_value(c->m, c->level, bt);
   pop(c);
   *type = val_closure(c->m, VAL_PI, t->name, dom, c->env, quoted);
-  return core_bind(c, CORE_LAM, t->name, NULL, body);
+  return function_body(c, t, annotation, body, bt);
 }
 
 /* (x : A) -> B and Sigma (x : A) B. */
@@ -1284,6 +1377,10 @@ static const Core *elab(Checker *c, const Term *t, const Value *hint, const Valu
   c->depth++;
   k = elab_inner(c, t, hint, type);
   c->depth--;
+  if (k != NULL && *type != NULL && t->kind != TERM_VAR && c->motive != t &&
+      c->decls->items[c->decl_index].origin == ORIGIN_PROGRAM &&
+      has_type_family(c->m, *type, c->level, 0))
+    return nul(FAIL(c, "REFUSE_FORMER", "a type family needs an R3 derivation"));
   return k;
 }
 
@@ -1292,6 +1389,9 @@ static const char *name_owner(const Checker *c, const char *name) {
   const Machine *m = c->m;
   uint32_t i;
   uint32_t j;
+  if (cube_name(m, name)) return "already defined";
+  if (c->decls->items[c->decl_index].origin == ORIGIN_PROGRAM && cube_reserved(name))
+    return "a proof primitive";
   for (i = 0; i < sizeof RESERVED / sizeof RESERVED[0]; i++) {
     if (strcmp(RESERVED[i], name) == 0)
       return "a reserved name";
@@ -1414,6 +1514,7 @@ static int check_def(Checker *c, const Decl *d) {
     return 0;
   info->name = d->name;
   info->origin = d->origin;
+  info->declared = t;
   info->body = body;
   info->type = tv;
   info->value = NULL;
@@ -1430,6 +1531,8 @@ static int check_decl(Checker *c, const Decl *d) {
     return FAIL(c, "REFUSE_REC", "def rec is refused (rule R3); use fold or unfold");
   if (!name_free(c, d->name))
     return 0;
+  if (d->kind == DECL_DEF && d->origin == ORIGIN_PROGRAM && cube_marker(d->type))
+    return cube_check(c->m, d);
   return d->kind == DECL_FAMILY ? check_family(c, d) : check_def(c, d);
 }
 
@@ -1466,7 +1569,7 @@ int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
       return 0;
   }
   m->def = NULL;
-  return 1;
+  return admit_program(m);
 }
 
 int entry_of(Machine *m, const Value *type, Entry *out) {
@@ -1490,7 +1593,7 @@ static int parse_u64(const char *s, uint64_t *out) {
     return 0;
   for (i = 0; s[i] != '\0'; i++) {
     unsigned d = (unsigned)(unsigned char)s[i] - (unsigned)'0';
-    if (d > 9u || n > (UINT64_MAX - d) / 10u)
+    if (i >= 20 || d > 9u || n > (UINT64_MAX - d) / 10u)
       return 0;
     n = n * 10u + d;
   }
@@ -1502,21 +1605,20 @@ static int parse_u64(const char *s, uint64_t *out) {
 static const Value *entry_arg(Machine *m, const char *text, int is_flag) {
   uint64_t n = 0;
   if (!parse_u64(text, &n) || (is_flag && n > 1u)) {
-    diag_fail(m->diag, "EVAL_ARGS", m->def, "'%s' is not a %s", text, is_flag ? "Flag (0 or 1)" : "Nat (0 to 2^64-1)");
+    diag_fail(m->diag, "EVAL_ARGS", m->def, "expected %s in at most 20 decimal digits", is_flag ? "Flag (0 or 1)" : "Nat (0 to 2^64-1)");
     return NULL;
   }
   return is_flag ? val_make(m, n == 1u ? OP_FLAG_YES : OP_FLAG_NO, 0, 0, NULL, NULL, NULL) : val_nat(m, n);
 }
 
 static int print_result(Machine *m, const char *name, const Value *v, FILE *out, FILE *err) {
+  (void)err;
   switch (v->kind) {
   case VAL_NAT:
     fprintf(out, "%llu\n", (unsigned long long)v->nat);
     return 0;
   case VAL_TRAP:
-    fputs("trap\n", out);
-    fprintf(err, "langc: EVAL_OVERFLOW: %s: a Nat operation overflowed past 2^64-1\n", name);
-    return 0;
+    return diag_fail(m->diag, "SAFETY_OVERFLOW", name, "a Nat operation overflowed") + 1;
   case VAL_OP:
     if (val_is(v, OP_FLAG_YES) || val_is(v, OP_FLAG_NO)) {
       fprintf(out, "%d\n", val_is(v, OP_FLAG_YES));
@@ -1538,23 +1640,26 @@ static int print_result(Machine *m, const char *name, const Value *v, FILE *out,
 
 int eval_command(Machine *m, const char *name, char *const *args, int arg_count, FILE *out, FILE *err) {
   uint32_t d = find_def(m, name);
-  Entry entry;
+  const Env *env = NULL;
+  const Entry *entry;
   const Value *v;
   char *buf;
   uint32_t i;
   m->def = name;
-  if (d == NO_DEF) {
+  m->fuel = EVAL_FUEL_STEPS;
+  if (d == NO_DEF || m->defs[d].origin != ORIGIN_PROGRAM) {
     diag_fail(m->diag, "EVAL_ENTRY", name, "no definition has this name");
     return 1;
   }
   v = def_value(m, d);
   if (v == NULL)
     return 1;
-  if (!entry_of(m, m->defs[d].type, &entry) && arg_count != 0) {
+  entry = m->defs[d].entry;
+  if (!entry && arg_count != 0) {
     diag_fail(m->diag, "EVAL_ARGS", name, "the definition is not an entry, so it takes no arguments");
     return 2;
   }
-  if (!entry_of(m, m->defs[d].type, &entry)) {
+  if (!entry) {
     buf = arena_alloc(m->arena, PRINT_MAX);
     if (buf == NULL)
       return diag_fail(m->diag, "OOM", name, "out of memory") + 1;
@@ -1565,14 +1670,19 @@ int eval_command(Machine *m, const char *name, char *const *args, int arg_count,
     fprintf(out, "%s\n", buf);
     return 0;
   }
-  if ((uint32_t)arg_count != entry.param_count) {
-    diag_fail(m->diag, "EVAL_ARGS", name, "the entry takes %u arguments, found %d", entry.param_count, arg_count);
+  if ((uint32_t)arg_count != entry->param_count) {
+    diag_fail(m->diag, "EVAL_ARGS", name, "the entry takes %u arguments, found %d", entry->param_count, arg_count);
     return 2;
   }
-  for (i = 0; i < entry.param_count && v != NULL; i++) {
-    const Value *arg = entry_arg(m, args[i], entry.param_flag[i]);
-    v = arg == NULL ? NULL : apply_value(m, v, arg);
+  if (m->defs[d].residual == NULL)
+    return diag_fail(m->diag, "SAFETY_LOWER", name, "missing entry bound") + 1;
+  for (i = 0; i < entry->param_count; i++) {
+    const Value *arg = entry_arg(m, args[i], entry->param_flag[i]);
+    if (arg == NULL) return m->diag->code != NULL && strcmp(m->diag->code, "EVAL_ARGS") == 0 ? 2 : 1;
+    env = env_push(m, env, arg);
+    if (env == NULL) return 1;
   }
+  v = eval_core(m, env, m->defs[d].residual);
   if (v == NULL)
     return strcmp(m->diag->code != NULL ? m->diag->code : "", "EVAL_ARGS") == 0 ? 2 : 1;
   return print_result(m, name, v, out, err);

@@ -1,0 +1,1 @@
+def shadow : Nat -> Nat := fun natAdd => natAdd

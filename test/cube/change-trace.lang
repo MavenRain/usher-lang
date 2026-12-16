@@ -1,0 +1,2 @@
+def bad : Proof ((X : Type 0) -> (t u : X) -> Path X t u) :=
+  fun X t u => truncProp X (inc t) (inc u)

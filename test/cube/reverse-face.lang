@@ -1,0 +1,2 @@
+def wrong : Proof ((i : Dim) -> FaceEq (at1 (swap i)) (at0 i)) :=
+  fun i => same

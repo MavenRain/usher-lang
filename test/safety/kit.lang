@@ -1,0 +1,2 @@
+def phantom : Lot 3 := makeLot 3 19
+def raw : Nat := lotPrice phantom

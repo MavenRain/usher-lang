@@ -1,0 +1,3 @@
+def move : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (a : A) -> (j : Dim) -> at p j) :=
+  fun A B p a j => fill (fun i => at p i) a closed (swap j)

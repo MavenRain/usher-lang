@@ -1,0 +1,6 @@
+def extend : Proof ((A B : Type 0) -> (f g : A -> B) ->
+  (p : Path (A -> B) f g) -> (j : Dim) ->
+  Path (A -> B)
+    (hcomp (A -> B) f (tube (at1 j) (fun i => at p i) closed))
+    (fun a => hcomp B (f a) (tube (at1 j) (fun i => (at p i) a) closed))) :=
+  fun A B f g p j => refl (hcomp (A -> B) f (tube (at1 j) (fun i => at p i) closed))

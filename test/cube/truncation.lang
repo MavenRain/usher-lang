@@ -1,0 +1,105 @@
+def local : Proof ((X : Type 0) -> isProp (Trunc X)) := fun X => truncProp X
+def eliminate : Proof ((X P : Type 0) -> isProp P ->
+  (X -> P) -> Trunc X -> P) := fun X P pr f t => recTrunc P pr f t
+def beta : Proof ((X P : Type 0) -> (pr : isProp P) ->
+  (f : X -> P) -> (x : X) -> Path P (recTrunc P pr f (inc x)) (f x)) :=
+  fun X P pr f x => refl (f x)
+def coherent : Proof ((X P : Type 0) -> (pr : isProp P) ->
+  (f : X -> P) -> (t u : Trunc X) -> (i : Dim) ->
+  Path P (recTrunc P pr f (at (truncProp X t u) i))
+    (at (pr (recTrunc P pr f t) (recTrunc P pr f u)) i)) :=
+  fun X P pr f t u i => refl (at (pr (recTrunc P pr f t) (recTrunc P pr f u)) i)
+
+-- Use the contraction of P twice to fill a square from its boundary.
+def propEquiv : Proof ((P Q : Type 0) -> isProp P -> isProp Q ->
+  (P -> Q) -> (Q -> P) -> Equiv P Q) :=
+  fun P Q p q f g => pack f (fun y =>
+    pack (pack (g y) (q y (f (g y))))
+      (fun z => line (fun i => pack (at (p (g y) (fst z)) i)
+        (line (fun j => hcomp Q y
+          (tube (at0 i) (fun r => at (q y (at (q y (f (g y))) j)) r)
+          (tube (at1 i) (fun r => at (q y (at (snd z) j)) r)
+          (tube (at0 j) (fun r => at (q y y) r)
+          (tube (at1 j) (fun r => at (q y (f (at (p (g y) (fst z)) i))) r)
+          closed)))))))))
+def propExt : Proof ((P Q : Type 0) -> isProp P -> isProp Q ->
+  (P -> Q) -> (Q -> P) -> Path (Type 0) P Q) :=
+  fun P Q p q f g => ua P Q (propEquiv P Q p q f g)
+
+-- Reassociate a local pair of hidden witnesses in both directions.
+def regroup : Proof ((X Y Z : Type 0) ->
+  Path (Type 0) (Trunc (Prod (Trunc (Prod X Y)) Z))
+                (Trunc (Prod X (Trunc (Prod Y Z))))) :=
+  fun X Y Z => propExt (Trunc (Prod (Trunc (Prod X Y)) Z))
+                       (Trunc (Prod X (Trunc (Prod Y Z))))
+    (truncProp (Prod (Trunc (Prod X Y)) Z))
+    (truncProp (Prod X (Trunc (Prod Y Z))))
+    (fun t => recTrunc (Trunc (Prod X (Trunc (Prod Y Z))))
+      (truncProp (Prod X (Trunc (Prod Y Z))))
+      (fun s => recTrunc (Trunc (Prod X (Trunc (Prod Y Z))))
+        (truncProp (Prod X (Trunc (Prod Y Z))))
+        (fun a => inc (pair (fst a) (inc (pair (snd a) (snd s))))) (fst s)) t)
+    (fun t => recTrunc (Trunc (Prod (Trunc (Prod X Y)) Z))
+      (truncProp (Prod (Trunc (Prod X Y)) Z))
+      (fun s => recTrunc (Trunc (Prod (Trunc (Prod X Y)) Z))
+        (truncProp (Prod (Trunc (Prod X Y)) Z))
+        (fun a => inc (pair (inc (pair (fst s) (fst a))) (snd a))) (snd s)) t)
+
+-- A cut fixes both a result and a history. P holds the other indices fixed.
+def units : Proof ((A H : Type 0) -> (a : Prod A H) ->
+  (P : Prod A H -> Type 0) -> isProp (P a) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (Trunc (Sigma (x : Prod A H) (Prod (Path (Prod A H) a x) (P x))))
+          (Trunc (Sigma (x : Prod A H) (Prod (P x) (Path (Prod A H) x a)))))
+    (pair (P a) (P a))) :=
+  fun A H a P pr => line (fun i => pair
+    (at (propExt (Trunc (Sigma (x : Prod A H) (Prod (Path (Prod A H) a x) (P x))))
+      (P a) (truncProp (Sigma (x : Prod A H) (Prod (Path (Prod A H) a x) (P x)))) pr
+      (fun t => recTrunc (P a) pr (fun s =>
+        coe (fun j => P (at (fst (snd s)) j)) one zero (snd (snd s))) t)
+      (fun p => inc (pack a (pair (refl a) p)))) i)
+    (at (propExt (Trunc (Sigma (x : Prod A H) (Prod (P x) (Path (Prod A H) x a))))
+      (P a) (truncProp (Sigma (x : Prod A H) (Prod (P x) (Path (Prod A H) x a)))) pr
+      (fun t => recTrunc (P a) pr (fun s =>
+        transport (fun j => P (at (snd (snd s)) j)) (fst (snd s))) t)
+      (fun p => inc (pack a (pair p (refl a))))) i))
+
+def witnesses : Proof ((C : Type 0) -> (C -> Type 0) -> (C -> Type 0) -> Type 0) :=
+  fun C p q => Sigma (c : C) (Prod (p c) (q c))
+def hideCut : Proof ((C : Type 0) -> (C -> Type 0) -> (C -> Type 0) -> Type 0) :=
+  fun C p q => Trunc (witnesses C p q)
+def reassociate : Proof ((C D : Type 0) -> (p : C -> Type 0) ->
+  (q : C -> D -> Type 0) -> (r : D -> Type 0) ->
+  Path (Type 0)
+    (hideCut D (fun d => hideCut C p (fun c => q c d)) r)
+    (hideCut C p (fun c => hideCut D (q c) r))) :=
+  fun C D p q r => propExt
+    (hideCut D (fun d => hideCut C p (fun c => q c d)) r)
+    (hideCut C p (fun c => hideCut D (q c) r))
+    (truncProp (witnesses D (fun d => hideCut C p (fun c => q c d)) r))
+    (truncProp (witnesses C p (fun c => hideCut D (q c) r)))
+    (fun t => recTrunc (hideCut C p (fun c => hideCut D (q c) r))
+      (truncProp (witnesses C p (fun c => hideCut D (q c) r)))
+      (fun d => recTrunc (hideCut C p (fun c => hideCut D (q c) r))
+        (truncProp (witnesses C p (fun c => hideCut D (q c) r)))
+        (fun c => inc (pack (fst c) (pair (fst (snd c))
+          (inc (pack (fst d) (pair (snd (snd c)) (snd (snd d)))))))) (fst (snd d))) t)
+    (fun t => recTrunc (hideCut D (fun d => hideCut C p (fun c => q c d)) r)
+      (truncProp (witnesses D (fun d => hideCut C p (fun c => q c d)) r))
+      (fun c => recTrunc (hideCut D (fun d => hideCut C p (fun a => q a d)) r)
+        (truncProp (witnesses D (fun d => hideCut C p (fun a => q a d)) r))
+        (fun d => inc (pack (fst d)
+          (pair (inc (pack (fst c) (pair (fst (snd c)) (fst (snd d)))))
+                (snd (snd d))))) (snd (snd c))) t)
+
+-- Instantiate both cuts. The result y and final history k stay outside.
+def cuts : Proof ((A B Y H : Type 0) ->
+  (p : H -> Prod A H -> Type 0) ->
+  (q : Prod A H -> Prod B H -> Type 0) ->
+  (r : Prod B H -> Y -> H -> Type 0) -> (h : H) -> (y : Y) -> (k : H) ->
+  Path (Type 0)
+    (hideCut (Prod B H) (fun d => hideCut (Prod A H) (p h) (fun c => q c d))
+      (fun d => r d y k))
+    (hideCut (Prod A H) (p h) (fun c => hideCut (Prod B H) (q c) (fun d => r d y k)))) :=
+  fun A B Y H p q r h y k =>
+    reassociate (Prod A H) (Prod B H) (p h) q (fun d => r d y k)

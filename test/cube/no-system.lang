@@ -1,0 +1,2 @@
+def bad : Proof ((A : Type 0) -> (x : A) -> A) :=
+  fun A x => comp (fun i => A) x (tube top (fun i => x) top)

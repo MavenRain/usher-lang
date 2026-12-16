@@ -1,0 +1,8 @@
+def pushed : Proof ((A : Type 0) -> (x y z : A) -> (q : Path A y z) ->
+  (p : Path A x y) -> Path A x z) :=
+  fun A x y z q p => transport (fun i => Path A x (at q i)) p
+def computation : Proof ((A : Type 0) -> (x y z : A) -> (q : Path A y z) ->
+  (p : Path A x y) -> (j : Dim) -> Path A (at (pushed A x y z q p) j)
+    (hcomp A (at p j) (tube (at0 j) (fun i => x)
+      (tube (at1 j) (fun i => at q i) closed)))) :=
+  fun A x y z q p j => refl (at (pushed A x y z q p) j)

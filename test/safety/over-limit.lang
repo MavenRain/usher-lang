@@ -1,0 +1,1 @@
+def excessive : Nat := fold (fun (n : Nat) => n) 0 100000

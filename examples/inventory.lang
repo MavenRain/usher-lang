@@ -1,10 +1,12 @@
--- The sample domain in use, with the indexed family Lot (former F15).
-def bolt : Item := makeItem red 3 10
-def nut : Item := makeItem blue 1 40
-def stock : List Item := cons bolt (cons nut nil)
-def stockTotal : Nat := total stock
-def stockRed : Nat := redTotal stock
-def pile : Stack := push 1 (push 2 bottom)
-def pileDepth : Nat := depth pile
-def lot : Lot 3 := makeLot 3 250
-def lotCost : Nat := lotPrice lot
+-- Closed data. No declaration extends the vocabulary.
+def bolt : Prod Flag Nat := pair flagYes (natMul 3 10)
+def nut : Prod Flag Nat := pair flagNo (natMul 1 40)
+def stock : List (Prod Flag Nat) := cons bolt (cons nut nil)
+def stockTotal : Nat := fold (fun (p : Prod Flag Nat) (s : Nat) => natAdd (second p) s) 0 stock
+def stockRed : Nat := fold (fun (p : Prod Flag Nat) (s : Nat) =>
+  flagIf (first p) (natAdd (second p) s) s) 0 stock
+def pile : List Nat := cons 1 (cons 2 nil)
+def pileDepth : Nat := fold (fun (n s : Nat) => natAdd 1 s) 0 pile
+def lot : Prod (Fin 4) Nat := pair (fin 4 3) 250
+def lotCost : Nat := second lot
+def lotIndex : Eq Nat (indexOf (first lot)) 3 := refl

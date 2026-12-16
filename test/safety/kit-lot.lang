@@ -1,0 +1,1 @@
+def lotLaw : Eq Nat (lotPrice (makeLot 3 250)) 250 := refl

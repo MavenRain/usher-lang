@@ -1,0 +1,29 @@
+-- Equality here compares both coordinates of a generated pair term.
+def doubleSwap : Proof ((i : Dim) -> DimEq (swap (swap i)) i) :=
+  fun i => same
+def meetSwap : Proof ((i j : Dim) ->
+  DimEq (swap (meet i j)) (join (swap i) (swap j))) :=
+  fun i j => same
+def joinSwap : Proof ((i j : Dim) ->
+  DimEq (swap (join i j)) (meet (swap i) (swap j))) :=
+  fun i j => same
+def distributive : Proof ((i j k : Dim) ->
+  DimEq (meet i (join j k)) (join (meet i j) (meet k i))) :=
+  fun i j k => same
+def replace : Proof (Dim -> Dim -> Dim -> Dim) :=
+  fun i j k => join (meet i j) k
+def mix : Proof ((i j k : Dim) ->
+  DimEq (replace (join i j) (swap i) k) (join k (meet (swap i) (join i j)))) :=
+  fun i j k => same
+def twice : Proof ((x y z : Dim) ->
+  DimEq (replace (join (swap y) x) (swap (swap y)) z)
+        (join (meet (join (swap y) x) y) z)) :=
+  fun x y z => same
+def faces : Proof ((i j : Dim) ->
+  FaceEq (at0 (meet i j)) (cup (at0 i) (at0 j))) :=
+  fun i j => same
+def sides : Proof ((i j : Dim) ->
+  FaceEq (at0 (join i j)) (cap (at0 i) (at0 j))) :=
+  fun i j => same
+def opposite : Proof ((i : Dim) -> FaceEq (cap (at0 i) (at1 i)) bot) :=
+  fun i => same

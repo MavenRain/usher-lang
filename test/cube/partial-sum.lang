@@ -1,0 +1,1 @@
+def bad : Proof (Sum Nat Flag -> Nat) := fun s => either (fun x => x) s

@@ -1,0 +1,3 @@
+def wrong : Proof ((A X : Type 0) -> (e : Equiv A A) -> (f : A -> X) ->
+  Path (A -> X) (transport (fun i => at (ua A A e) i -> X) f) f) :=
+  fun A X e f => refl f

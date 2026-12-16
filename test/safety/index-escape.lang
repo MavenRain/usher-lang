@@ -1,0 +1,2 @@
+def wrong : Nat -> Nat := fun i =>
+  option 0 (fun (j : Fin 3) => j) (checkedFin 3 i)

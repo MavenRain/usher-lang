@@ -1,0 +1,2 @@
+def hidden : Proof Nat := 4
+def exposed : Nat := hidden

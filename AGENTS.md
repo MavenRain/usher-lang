@@ -1,15 +1,15 @@
-# Working on usher-lang (S1 contract, S0 runnable kit)
+# Working on usher-lang (S2)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
 [host probe](probe/CAPABILITY.md), [status](docs/STATUS.md) and
-[validation](docs/VALIDATION.md). Only the arithmetic sample in
-[domain](domain/) runs today. Start with
+[validation](docs/VALIDATION.md). Read the [kernel rules](docs/KERNEL.md)
+and [entry limits](docs/SAFETY.md) for S2. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands (S0 runnable kit)
+## Commands
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -18,27 +18,27 @@ versions and the [kit guide](docs/host/README.md) for background.
 | Command | Expected result |
 |---|---|
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
+| `build/langc check test/cube/ticket.lang` | The ticket transport laws check. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
 | `node test/run-wasm.mjs build/entries.wasm addPrice 19 23` | The Wasm export prints `42`. |
-| `make check` | The full kit gate exits with status 0. Run it before handoff. |
+| `make check` | The full gate exits with status 0. Run it before handoff. |
 
-Keep the trap cases in the comparison. Report any mismatch with the
-input, expected result and actual result. A matching overflow trap
-shows why the safety work is still needed. The examples under
-`examples/` belong to the kit. The terminal examples in the design
-describe future checks.
+Keep the overflow inputs. Report any mismatch with the input, expected
+result and actual result. A trap on either side fails the comparison.
+Keep proof declarations out of the ABI. The terminal examples in the
+design describe future checks.
 
 ## Slices
 
 These are milestones in [the plan](docs/PLAN.md), including commands
-that do not exist in the S0 runnable kit.
+that do not exist yet.
 
 | Slice | Status / planned work |
 |---|---|
 | S1 | Done (2026-12-15): settled the open questions, wrote [SPEC.md](SPEC.md) and probed TinyCC, SQLite and twisted pairs. |
-| S2 | Resolve the interval obstruction in [SPEC.md](SPEC.md#2-equality-and-the-proof-kernel), pin the cubical kernel with graded/affine support for Q8 tickets and reject unsafe programs. |
+| S2 | Check the [ruled interval](SPEC.md#2-equality-and-the-proof-kernel), cubical proofs, affine ticket use and safe lowering. See [status](docs/STATUS.md) for limits. |
 | S3 | Store checked definitions and update them in transactions. Query types, callers, dependents and matching signatures. |
 | S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. Check the four-class report quotient. |
 | S5 | Check targets, histories, samples and inventories with in-language provider code (Q3; simulator first is a proposal, order open). |

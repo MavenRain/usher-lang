@@ -1,0 +1,5 @@
+def wrong : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j : Dim) -> Path A a (at p j)) :=
+  fun A a b p j =>
+    comp (fun i => Path A a (at p j)) (line (fun r => at p (meet r j)))
+      (tube (at1 j) (fun i => refl a) closed)

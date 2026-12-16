@@ -1,0 +1,4 @@
+def through : Proof ((A : Type 0) -> (Dim -> A) -> Dim -> A) :=
+  fun A f i => f i
+def bad : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) -> Dim -> A) :=
+  fun A a b p j => through A (fun i => at p i) (swap j)

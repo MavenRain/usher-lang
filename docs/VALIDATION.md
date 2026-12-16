@@ -1,4 +1,50 @@
-# S1 validation
+# Validation
+
+## S2 gate
+
+Run `make check` from the repository root with the [pinned tools](../PIN).
+TinyCC builds the compiler and the C tests. Clang checks the sources
+with warnings as errors. The C driver records calls, results and
+diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
+inputs and expected answers beside that file.
+
+| Check | S2 result |
+|---|---|
+| Parser and original checker refusals | 9 and 19 |
+| Former lowering examples now refused | 5 |
+| Safety and kernel refusals | 38 and 75 |
+| Accepted kernel files | 34, no exports |
+| Executable test files | 10 examples and 6 safety files |
+| Explicit evaluations | 88 |
+| Lowering | 16 files, 56 entries |
+| Wasm | 16 modules validated |
+| Evaluator compared with Wasm | 3079 calls, 0 mismatches, 0 traps |
+| Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
+
+Read [the kernel rules](KERNEL.md) and [entry safety](SAFETY.md) with
+the tests. Run `build/langc check test/cube/univalence.lang` to check
+the equivalence proof. The negative controls in `test/cube/expect.txt`
+and `test/safety/expect.txt` require the named errors. Safety and IR
+refusals also go through `ir`, `abi` and `build`. A failed build must
+leave an existing output intact.
+
+The S0 entry set changed. The old closure, lazy application, proof
+overflow, list spine and tree files are refusal cases. Three extra
+Wasm modules from the kit left the comparison. Six safety modules
+joined it. The gate uses the full product of ten Nat inputs and two
+Flag inputs at the corresponding argument types. It also repeats the
+scalar fixtures on both sides. A missing result, trap or diagnostic
+on a successful call fails the test. The old grid allowed two traps
+to agree. Its count measures a different set of calls.
+
+The old `addPrice 18446744073709551615 1` input remains. The raw sum
+in `test/safety/add.lang` gets `SAFETY_OVERFLOW`. The checked sample
+returns zero and reports failure through `added`. On `0 0` it returns
+zero and reports success. The product of 4294967295 and 4294967297
+fits exactly. Squaring 4294967296 selects the failure arm. Both
+controls run in the evaluator and Wasm.
+
+## S1 validation
 
 On 2026-12-15 we checked the S0 kit and ran three separate probes.
 The probes used small untracked external fixtures kept outside this
@@ -21,7 +67,7 @@ The S1 baseline and closing run gave the same counts.
 | Evaluator compared with Wasm | 813 cases, 0 mismatches |
 | Review and domain regressions | Both passed |
 
-All six [sample commands](../README.md#try-the-sample) (including
+All six original sample commands (including
 `make check`) also passed at S0. The checks below keep the overflow
 case in view.
 
@@ -30,8 +76,8 @@ case in view.
 A fresh TinyCC build emitted 1366 bytes for `examples/entries.lang`.
 The evaluator and Wasm both returned 42 for `addPrice 19 23`.
 For `addPrice 18446744073709551615 1` both printed `trap`. The
-evaluator reported `EVAL_OVERFLOW`. Matching traps count as agreement.
-They still violate R1. The [capability report](../probe/CAPABILITY.md)
+evaluator reported `EVAL_OVERFLOW`. S0 counted matching traps as
+agreement. They violate R1. The [capability report](../probe/CAPABILITY.md)
 gives the sizes, costs and limits. It records one wrong prediction.
 The checker accepted reconstruction of a dependent pair from its
 projections. It rejected the false constant reconstruction.
@@ -78,7 +124,7 @@ S3 still owes hash resolution, dependent updates and checked transactions.
 
 We used the errand-lang guest checker and runner for these tests.
 The usher-lang kit rejected the typed input at the reversal token in
-the auxiliary composition. Its checker does not implement these rules.
+the auxiliary composition. The kit lacked these rules.
 
 Use the chain 0 < m < 1 in each coordinate, with the second order
 reversed. This finite probe exercises the unrestricted product
@@ -95,9 +141,8 @@ view is the first coordinate. The test used the
 The pairs `(m,0)` and `(m,1)` project to `m`. After swap they project
 to `0` and `1`. This shows two things: swap does not induce a reversal
 on a projected equality coordinate, and first-coordinate invariance of
-paths is not closed under unrestricted `swap` substitution (so S2
-needs an explicit owner ruling on the substitution calculus; see
-[SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel)). Pair `(m,m)`
+paths is not closed under unrestricted `swap` substitution. See the
+[Q1 ruling](../SPEC.md#2-equality-and-the-proof-kernel). Pair `(m,m)`
 meets its swap at `(m,m)`, so there is no swap complement law.
 However, in the unrestricted product carrier, `(0,0)` and `(1,1)` are
 extra closed points that are lattice complements of each other
@@ -126,11 +171,8 @@ face or the second substitution. The checker rejected all seven.
 The external checker uses its own interval with reversal. The finite
 box is one example. Neither supplies a general Kan operation on pairs,
 and the 9-pair product carrier is not a valid 0-variable closed
-1-interval. Before S2 coding, obtain an owner ruling resolving the
-interval substitution obstruction in
-[SPEC.md](../SPEC.md#2-equality-and-the-proof-kernel), then check
-substitution and faces in the ruled kernel, uniform filling, dependent
-transport, Glue and univalence.
+1-interval. S2 uses the generated algebra and checks admissible
+substitutions inside usher-lang.
 
 ## Design source
 

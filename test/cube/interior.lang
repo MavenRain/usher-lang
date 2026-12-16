@@ -1,0 +1,3 @@
+def clash : Proof ((A : Type 0) -> (a : A) -> (p : Path A a a) -> A) :=
+  fun A a p => comp (fun i => A) a
+    (tube top (fun i => a) (tube top (fun i => at p i) closed))

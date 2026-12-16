@@ -1,0 +1,6 @@
+def mixed : Nat -> Nat -> Nat -> Nat := fun a b c =>
+  option 41 (fun (n : Nat) =>
+    option 42 (fun (m : Nat) => natSub m a) (checkedMul n c))
+    (checkedAdd a b)
+def guarded : Flag -> Nat -> Nat := fun f x =>
+  natDiv x (flagIf f 7 2)

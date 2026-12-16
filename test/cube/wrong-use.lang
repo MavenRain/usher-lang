@@ -1,0 +1,4 @@
+def bad : Proof ((u t : Target) -> (p : Path Target u t) ->
+  (w : Ticket u) -> (v : Ticket t) ->
+  Path UseId (useId (transport (fun i => Ticket (at p i)) w)) (useId v)) :=
+  fun u t p w v => refl (useId v)

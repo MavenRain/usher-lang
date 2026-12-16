@@ -1,0 +1,2 @@
+-- The ignored function still mentions a family outside the language.
+def dropped : Nat := (fun (f : Color -> Color) => 1) (fun x => x)

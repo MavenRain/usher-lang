@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> (w : Ticket t) -> Path (Ticket t) w w) :=
+  fun t w => refl w

@@ -1,0 +1,1 @@
+def wrapped : Option Nat := some (natAdd 18446744073709551615 1)

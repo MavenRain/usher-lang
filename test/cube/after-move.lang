@@ -1,0 +1,2 @@
+def bad : Proof ((u t : Target) -> Path Target u t -> Ticket u -> Prod (Ticket t) (Ticket u)) :=
+  fun u t p w => pair (transport (fun i => Ticket (at p i)) w) w

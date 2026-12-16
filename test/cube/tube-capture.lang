@@ -1,0 +1,3 @@
+def repeatAttempt : Proof ((t : Target) -> (attempt : Ticket t -> Unit) ->
+  (j : Dim) -> (w : Ticket t) -> Unit) :=
+  fun t attempt j w => hcomp Unit unit (tube (at0 j) (fun i => attempt w) closed)

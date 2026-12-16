@@ -1,0 +1,3 @@
+def notIdentity : Proof ((A : Type 0) -> (e : Equiv A A) -> (y : A) ->
+  Path A (coe (fun i => at (ua A A e) i) one zero y) y) :=
+  fun A e y => refl y

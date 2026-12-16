@@ -10,10 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
-**S1 contract, S0 runnable kit.** S1 settled the specification and ran
-host, SQLite and interval probes. Only the TinyCC Wasm kit's arithmetic
-sample runs today. It can trap on overflow. This checkout has no
-terminal provider, no query, no ticket, no database and no proof system.
+**S2 kernel and safe entries.** TinyCC builds the checker. It checks
+cubical proofs and rejects unsafe arithmetic before execution. The
+evaluator and Wasm run the admitted scalar entries. Ticket transport
+is a law about a family. No provider, query, live ticket, database or
+execution proof is available yet.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -26,17 +27,17 @@ without lattice assumptions.
 
 | Task | Use | Example |
 |---|---|---|
-| Try the kit today | This checkout | Compare `addPrice` in the evaluator and Wasm. |
+| Try the checker today | This checkout | Check univalence or compare `addPrice` in the evaluator and Wasm. |
 | Find, read or type into a terminal with checked delivery | Read the design now. The first checked delivery is planned for S8. | Answer the tab that asks a question in `orchard`, and refuse if the focus moved. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
 
-From the repository root, use the tools in [PIN](PIN). The existing
-test scripts also use ripgrep and awk.
+From the repository root, use the tools in [PIN](PIN).
 
 ```text
 make build
+build/langc check test/cube/univalence.lang
 build/langc check examples/entries.lang
 build/langc eval examples/entries.lang addPrice 19 23
 build/langc build examples/entries.lang -o build/entries.wasm
@@ -45,8 +46,11 @@ make check
 ```
 
 The checker prints `ok`. The evaluator and the Wasm export each print
-`42`. The full gate also counts matching traps as agreement. Passing
-that gate leaves the run-time safety requirement open.
+`42`. Try `18446744073709551615 1` in place of `19 23`. Addition fails
+and the sample handles the failure by returning zero. The companion
+export `added` gives zero on failure and one on success. The original
+unchecked version in `test/safety/add.lang` fails to check. Any trap
+fails the gate.
 
 ## Files
 
@@ -55,7 +59,9 @@ that gate leaves the run-time safety requirement open.
   rulings.
 - [The design](design/DESIGN.md) gives the meanings, the laws and one
   worked request.
-- [SPEC.md](SPEC.md) gives the S1 language contract and
+- [The kernel](docs/KERNEL.md) explains the proof rules. [Entry safety](docs/SAFETY.md)
+  describes the accepted programs and their bounds.
+- [SPEC.md](SPEC.md) gives the language contract and
   [the host probe](probe/CAPABILITY.md) records the S1 TinyCC
   capability results.
 - [The kit guide](docs/host/README.md), [type formers](formers/FORMERS.md)

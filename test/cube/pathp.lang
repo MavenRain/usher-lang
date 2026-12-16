@@ -1,0 +1,3 @@
+def wrong : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (a : A) -> PathP (fun i => at p i) a a) :=
+  fun A B p a => line (fun i => a)

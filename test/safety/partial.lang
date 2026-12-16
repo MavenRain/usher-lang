@@ -1,0 +1,2 @@
+def choice : Sum Nat Nat := inr 4
+def partial : Nat := either (fun (x : Nat) => x) choice

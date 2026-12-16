@@ -108,13 +108,10 @@ static int read_source(Arena *arena, const char *path, char **out, size_t *len, 
   return 1;
 }
 
-/* Lowers the entries, then runs the ir, abi or build command. */
-static int run_target(const Options *opt, Machine *machine, Diag *diag) {
-  IrProgram prog;
+static int run_target(const Options *opt, IrProgram prog, Diag *diag) {
   FILE *out;
   size_t i;
   int ok = 1;
-  if (!lower_program(machine, &prog)) return 1;
   switch (opt->command) {
     case CMD_IR:
       ir_print(&prog, stdout);
@@ -128,9 +125,21 @@ static int run_target(const Options *opt, Machine *machine, Diag *diag) {
       break;
   }
   out = fopen(opt->out_path, "wb");
-  if (out == NULL) return diag_fail(diag, "IO", NULL, "cannot write '%s'", opt->out_path) + 1;
+  if (out == NULL) {
+    diag_fail(diag, "IO", NULL, "cannot write '%s'", opt->out_path);
+    return 2;
+  }
   ok = target_write(&prog, opt->runtime ? TARGET_PART_RUNTIME : TARGET_PART_MAIN, out, stderr);
-  return fclose(out) == 0 && ok ? 0 : 1;
+  {
+    int io_err = ferror(out);
+    int closed = fclose(out) == 0;
+    if (ok && !closed) {
+      diag_fail(diag, "IO", NULL, "cannot close '%s'", opt->out_path);
+      return 2;
+    }
+    if (!ok) return io_err || !closed ? 2 : 1;
+  }
+  return 0;
 }
 
 static int run(const Options *opt, Arena *arena, Diag *diag) {
@@ -140,7 +149,11 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
   DeclList decls;
   if (!front_load(arena, opt->prog_path, text, len, &decls, diag)) return 1;
   Machine machine;
+  IrProgram prog;
   if (!check_program(arena, &decls, &machine, diag)) return 1;
+  if (!lower_program(&machine, &prog)) return 1;
+  if (arena->limit_bytes - arena->used_bytes < ((size_t)16 << 20))
+    return diag_fail(diag, "SAFETY_BOUND", NULL, "insufficient evaluation space") + 1;
   switch (opt->command) {
     case CMD_CHECK:
       puts("ok");
@@ -152,7 +165,7 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
     case CMD_BUILD:
       break;
   }
-  return run_target(opt, &machine, diag);
+  return run_target(opt, prog, diag);
 }
 
 int main(int argc, char **argv) {

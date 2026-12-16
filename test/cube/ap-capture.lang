@@ -1,0 +1,3 @@
+def bad : Proof ((t : Target) -> (f : Ticket t -> Nat -> Nat) ->
+  (p : Path Nat 0 1) -> (w : Ticket t) -> Path Nat (f w 0) (f w 1)) :=
+  fun t f p w => ap (f w) p

@@ -1,0 +1,5 @@
+def bad : Proof ((t : Target) -> (mk : Ticket t -> Equiv Unit Nat) ->
+  Ticket t -> Prod Nat Nat) :=
+  fun t mk w =>
+    pair (unglue (Glue Nat top Unit (mk w)) unit)
+         (unglue (Glue Nat top Unit (mk w)) unit)

@@ -1,0 +1,8 @@
+def refine : Proof ((A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (j k r : Dim) ->
+  Path A
+    (fill (fun i => A) x (tube (cup (at0 j) (at1 k)) (fun i => at p i) closed) r)
+    (fill (fun i => A) x (tube (at1 k) (fun i => at p i)
+      (tube (at0 j) (fun i => at p i) closed)) r)) :=
+  fun A x y p j k r => refl (fill (fun i => A) x
+    (tube (cup (at0 j) (at1 k)) (fun i => at p i) closed) r)

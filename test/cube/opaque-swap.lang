@@ -1,0 +1,3 @@
+def bad : Proof ((A : Type 0) -> (g : (Dim -> Dim) -> A) ->
+  Path A (g (fun j => j)) (g (fun j => zero))) :=
+  fun A g => line (fun i => g (fun j => meet (swap i) j))

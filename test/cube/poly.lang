@@ -1,0 +1,3 @@
+def copy : Proof ((A : Type 0) -> A -> Prod A A) := fun A x => pair x x
+def bad : Proof ((t : Target) -> Ticket t -> Prod (Ticket t) (Ticket t)) :=
+  fun t w => copy (Ticket t) w

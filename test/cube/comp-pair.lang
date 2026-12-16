@@ -1,0 +1,6 @@
+def projectBox : Proof ((A B : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (x : B) -> (j : Dim) ->
+  Path (Prod A B)
+    (hcomp (Prod A B) (pair a x) (tube (at0 j) (fun i => pair (at p i) x) closed))
+    (pair (hcomp A a (tube (at0 j) (fun i => at p i) closed)) x)) :=
+  fun A B a b p x j => refl (pair (hcomp A a (tube (at0 j) (fun i => at p i) closed)) x)

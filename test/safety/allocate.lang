@@ -1,0 +1,4 @@
+def empty : List Nat := nil
+def size : Nat -> Nat := fun n =>
+  fold (fun (x : Nat) (k : Nat) => x) 0
+    (fold (fun (xs : List Nat) => cons 0 xs) empty n)

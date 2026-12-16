@@ -1,0 +1,1 @@
+def oneShot : Proof (Once Unit Unit) := fun u => u

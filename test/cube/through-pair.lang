@@ -1,0 +1,3 @@
+def through : Proof ((Dim -> Dim) -> Dim -> Dim) := fun f i => f i
+def keeps : Proof ((j : Dim) -> DimEq (through (fun i => swap i) (swap j)) j) :=
+  fun j => same

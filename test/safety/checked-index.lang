@@ -1,0 +1,11 @@
+def position : Nat -> Nat -> Nat := fun size i =>
+  option 37 (fun (j : Fin size) => indexOf j) (checkedFin size i)
+def valid : Nat -> Nat -> Flag := fun size i =>
+  option flagNo (fun (j : Fin size) => flagYes) (checkedFin size i)
+def last : Eq (Option (Fin 5)) (checkedFin 5 4) (some (fin 5 4)) := refl
+def past : Eq (Option (Fin 5)) (checkedFin 5 5) none := refl
+def empty : Eq (Option (Fin 0)) (checkedFin 0 0) none := refl
+def shift : Nat -> Nat -> Nat := fun n i =>
+  option 0 (fun (j : Fin n) =>
+    option 1 (fun (x : Nat) => natSub x (indexOf j)) (checkedAdd (indexOf j) 7))
+    (checkedFin n i)

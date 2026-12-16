@@ -1,0 +1,20 @@
+def rebuild : Proof ((A : Type 0) -> (B : A -> Type 0) ->
+  (p : Sigma (a : A) (B a)) ->
+  Path (Sigma (a : A) (B a)) (pack (fst p) (snd p)) p) :=
+  fun A B p => refl p
+def choose : Proof (Sum Nat Unit -> Nat) :=
+  fun s => either (fun x => x) (fun u => 0) s
+def sample : Proof (Sum Nat Unit) := inl 9
+def beta : Proof (Path Nat (choose sample) 9) := refl 9
+def flip : Proof (Flag -> Flag) := fun b => flagIf b flagNo flagYes
+def checkFlip : Proof (Path Flag (flip flagYes) flagNo) := refl flagNo
+def center : Proof (isContr Unit) :=
+  pack unit (fun x => refl x)
+def isTrivial : Proof (isProp Unit) := fun x y => refl x
+def eta : Proof ((A B : Type 0) -> (f : A -> B) ->
+  Path (A -> B) (fun x => f x) f) := fun A B f => refl f
+def based : Proof ((A : Type 0) -> (x : A) ->
+  isContr (Sigma (y : A) (Path A x y))) :=
+  fun A x => pack (pack x (refl x))
+    (fun z => line (fun i =>
+      pack (at (snd z) i) (line (fun j => at (snd z) (meet i j)))))

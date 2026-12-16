@@ -1,0 +1,2 @@
+def choose : Proof ((t : Target) -> Sum Unit Unit -> Ticket t -> Ticket t) :=
+  fun t s w => either (fun a => w) (fun b => w) s

@@ -1,0 +1,4 @@
+def bad : Proof ((X P : Type 0) -> (pr : isProp P) -> (f : X -> P) ->
+  (t u : Trunc X) -> (i : Dim) ->
+  Path P (recTrunc P pr f (at (truncProp X t u) i)) (recTrunc P pr f t)) :=
+  fun X P pr f t u i => refl (recTrunc P pr f t)

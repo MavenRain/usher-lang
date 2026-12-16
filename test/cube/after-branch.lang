@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> Flag -> Ticket t -> Prod Unit (Ticket t)) :=
+  fun t b w => pair (flagIf b ((fun (x : Ticket t) => unit) w) unit) w

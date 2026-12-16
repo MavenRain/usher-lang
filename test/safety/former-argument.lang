@@ -1,0 +1,2 @@
+def useBad : Nat :=
+  (fun (f : Nat -> Type 0) => 0) (fun n => Prod Nat (Fin n))

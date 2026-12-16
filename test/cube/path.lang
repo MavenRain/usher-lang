@@ -1,0 +1,17 @@
+def constant : Proof ((A : Type 0) -> (a : A) -> Path A a a) :=
+  fun A a => refl a
+def endpoints : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  Path (Prod A A) (pair (at p zero) (at p one)) (pair a b)) :=
+  fun A a b p => refl (pair a b)
+def d7 : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) -> (p : Path F a b) ->
+  PathP (fun i => Path A (q a) (q (at p i))) (refl (q a)) (ap q p)) :=
+  fun F A a b q p => line (fun i => line (fun j => q (at p (meet i j))))
+def nested : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (i j : Dim) -> Path A (at p (join i j)) b) :=
+  fun A a b p i j => line (fun k => at p (join k (join i j)))
+def mixed : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (i j : Dim) -> Path A (at p (join (meet j i) j)) b) :=
+  fun A a b p i j => nested A a b p (meet i j) (swap (swap j))
+def dependent : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (x : A) -> (y : B) -> (q : PathP (fun i => at p i) x y) ->
+  Path B (at q one) y) := fun A B p x y q => refl y

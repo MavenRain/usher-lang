@@ -1,0 +1,11 @@
+-- Opening the same closed function twice must freshen its inner scope.
+def keep : Proof ((A : Type 0) -> A -> A -> A) := fun A x y => x
+def preserve : Proof ((A : Type 0) -> (x y : A) ->
+  Path A (keep A (keep A y x) x) y) := fun A x y => refl y
+def pathBody : Proof ((A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (i : Dim) -> Path A x (at p i)) :=
+  fun A x y p i => line (fun j => at p (meet i j))
+def substituted : Proof ((A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (j : Dim) -> Path (Path A x (at p j)) (pathBody A x y p j)
+    (line (fun k => at p (meet k j)))) :=
+  fun A x y p j => refl (pathBody A x y p j)

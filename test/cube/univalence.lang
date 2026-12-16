@@ -1,0 +1,104 @@
+-- The fibers use paths from y to f x. The contraction runs from
+-- the center to the given point. No dimension is reversed.
+def centerPath : Proof ((X : Type 0) -> (c d : isContr X) ->
+  Path (isContr X) c d) :=
+  fun X c d => line (fun i =>
+    pack (at (snd c (fst d)) i)
+      (fun x => line (fun j =>
+        hcomp X (fst c)
+          (tube (at0 i) (fun r => at (snd c (at (snd c x) j)) r)
+          (tube (at1 i) (fun r => at (snd c (at (snd d x) j)) r)
+          (tube (at0 j) (fun r => at (snd c (at (snd c (fst d)) i)) r)
+          (tube (at1 j) (fun r => at (snd c x) r) closed)))))))
+
+def idProof : Proof ((A : Type 0) -> (y : A) ->
+  isContr (Sigma (x : A) (Path A y x))) :=
+  fun A y => pack (pack y (refl y))
+    (fun z => line (fun i =>
+      pack (at (snd z) i) (line (fun j => at (snd z) (meet i j)))))
+
+def pathEquiv : Proof ((A B : Type 0) -> Path (Type 0) A B -> Equiv A B) :=
+  fun A B p =>
+    pack (fun x => transport (fun i => at p i) x)
+      (transport (fun j => (y : at p j) ->
+        isContr (Sigma (x : A)
+          (Path (at p j) y (coe (fun i => at p i) zero j x))))
+        (idProof A))
+
+def uaLeft : Proof ((A B : Type 0) -> (e : Equiv A B) ->
+  Path (Equiv A B) (pathEquiv A B (ua A B e)) e) :=
+  fun A B e => line (fun i =>
+    pack (fst e) (fun y =>
+      at (centerPath (Sigma (x : A) (Path B y (fst e x)))
+        (snd (pathEquiv A B (ua A B e)) y) (snd e y)) i))
+
+def initial : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  (j : Dim) -> Path (Type 0) A (at p j)) :=
+  fun A B p j => line (fun i => at p (meet i j))
+
+def uaRight : Proof ((A B : Type 0) -> (p : Path (Type 0) A B) ->
+  Path (Path (Type 0) A B) (ua A B (pathEquiv A B p)) p) :=
+  fun A B p =>
+    transport (fun j =>
+      Path (Path (Type 0) A (at p j))
+        (ua A (at p j) (pathEquiv A (at p j) (initial A B p j)))
+        (initial A B p j))
+      (refl (refl A))
+
+-- A two-sided inverse to ua. Both laws use the same map back.
+def univalence : Proof ((A B : Type 0) ->
+  Sigma (g : Path (Type 0) A B -> Equiv A B)
+    (Prod ((e : Equiv A B) -> Path (Equiv A B) (g (ua A B e)) e)
+          ((p : Path (Type 0) A B) -> Path (Path (Type 0) A B) (ua A B (g p)) p))) :=
+  fun A B => pack (pathEquiv A B) (pair (uaLeft A B) (uaRight A B))
+
+-- Retract the fiber of f from the fiber of g after f. This needs
+-- both inverse laws. It avoids assuming that either homotopy is strict.
+def concat : Proof ((A : Type 1) -> (a b c : A) ->
+  Path A a b -> Path A b c -> Path A a c) :=
+  fun A a b c p q => line (fun j =>
+    hcomp A (at p j) (tube (at0 j) (fun i => a)
+      (tube (at1 j) (fun i => at q i) closed)))
+def retract : Proof ((X Y : Type 1) -> (f : X -> Y) -> (g : Y -> X) ->
+  ((x : X) -> Path X (g (f x)) x) -> isContr Y -> isContr X) :=
+  fun X Y f g h c => pack (g (fst c)) (fun x =>
+    concat X (g (fst c)) (g (f x)) x (ap g (snd c (f x))) (h x))
+def fiber : Proof ((X : Type 1) -> (Y : Type 0) -> (X -> Y) -> Y -> Type 1) :=
+  fun X Y f y => Sigma (x : X) (Path Y y (f x))
+def larger : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (X -> Y) -> (Y -> X) -> Y -> Type 1) :=
+  fun X Y f g y => Sigma (x : X) (Path X (g y) (g (f x)))
+def forward : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (f : X -> Y) -> (g : Y -> X) -> (y : Y) -> fiber X Y f y -> larger X Y f g y) :=
+  fun X Y f g y z => pack (fst z) (ap g (snd z))
+def backward : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (f : X -> Y) -> (g : Y -> X) -> ((y : Y) -> Path Y (f (g y)) y) ->
+  (y : Y) -> larger X Y f g y -> fiber X Y f y) :=
+  fun X Y f g h y z => pack (fst z)
+    (transport (fun i => Path Y (at (h y) i) (at (h (f (fst z))) i)) (ap f (snd z)))
+def section : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (f : X -> Y) -> (g : Y -> X) -> (h : (y : Y) -> Path Y (f (g y)) y) ->
+  (y : Y) -> (z : fiber X Y f y) ->
+  Path (fiber X Y f y) (backward X Y f g h y (forward X Y f g y z)) z) :=
+  fun X Y f g h y z => line (fun j => pack (fst z)
+    (coe (fun i => Path Y (at (h y) i) (at (h (f (fst z))) i)) j one
+      (line (fun k => at (h (at (snd z) k)) j))))
+def contractLarge : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (f : X -> Y) -> (g : Y -> X) -> ((x : X) -> Path X (g (f x)) x) ->
+  (y : Y) -> isContr (larger X Y f g y)) :=
+  fun X Y f g h y =>
+    coe (fun i => isContr (Sigma (x : X) (Path X (g y) (at (h x) i)))) one zero
+      (pack (pack (g y) (refl (g y))) (fun z => line (fun i =>
+        pack (at (snd z) i) (line (fun j => at (snd z) (meet i j))))))
+def equivalence : Proof ((X : Type 1) -> (Y : Type 0) ->
+  (f : X -> Y) -> (g : Y -> X) -> ((y : Y) -> Path Y (f (g y)) y) ->
+  ((x : X) -> Path X (g (f x)) x) -> Equiv X Y) :=
+  fun X Y f g h k => pack f (fun y =>
+    retract (fiber X Y f y) (larger X Y f g y) (forward X Y f g y)
+      (backward X Y f g h y) (section X Y f g h y) (contractLarge X Y f g k y))
+
+-- Require the equivalence itself with contractible fibers.
+def pathToEquiv : Proof ((A B : Type 0) ->
+  Equiv (Path (Type 0) A B) (Equiv A B)) :=
+  fun A B => equivalence (Path (Type 0) A B) (Equiv A B) (pathEquiv A B)
+    (fun e => ua A B e) (uaLeft A B) (uaRight A B)

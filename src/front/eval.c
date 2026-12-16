@@ -22,6 +22,10 @@ static const char *const OP_NAMES[] = {
   [OP_SYMM] = "symm", [OP_TRANS] = "trans", [OP_TRANSPORT] = "transport",
   [OP_CONG] = "cong", [OP_NAT_ADD] = "natAdd", [OP_NAT_SUB] = "natSub",
   [OP_NAT_MUL] = "natMul", [OP_NAT_EQ] = "natEq", [OP_NAT_LE] = "natLe",
+  [OP_NAT_DIV] = "natDiv", [OP_CHECK_ADD] = "checkedAdd",
+  [OP_CHECK_MUL] = "checkedMul", [OP_CHECK_DIV] = "checkedDiv",
+  [OP_CHECK_FIN] = "checkedFin",
+  [OP_FIN] = "Fin", [OP_FIN_VAL] = "fin", [OP_INDEX] = "indexOf",
   [OP_FLAG_IF] = "flagIf", [OP_PROJ] = "?"
 };
 
@@ -38,6 +42,9 @@ static const unsigned char OP_ARITY[] = {
   [OP_FOLD_FAMILY] = VARIES, [OP_UNFOLD] = 3, [OP_FILTER] = 2, [OP_WITNESS] = 1,
   [OP_PAYLOAD] = 1, [OP_SYMM] = 1, [OP_TRANS] = 2, [OP_TRANSPORT] = 3,
   [OP_CONG] = 2, [OP_NAT_ADD] = 2, [OP_NAT_SUB] = 2, [OP_NAT_MUL] = 2,
+  [OP_NAT_DIV] = 2, [OP_CHECK_ADD] = 2, [OP_CHECK_MUL] = 2,
+  [OP_CHECK_DIV] = 2, [OP_FIN] = 1, [OP_FIN_VAL] = 2, [OP_INDEX] = 1,
+  [OP_CHECK_FIN] = 2,
   [OP_NAT_EQ] = 2, [OP_NAT_LE] = 2, [OP_FLAG_IF] = 3, [OP_PROJ] = 1
 };
 
@@ -109,8 +116,8 @@ static const Value *val_trap(Machine *m) {
 }
 
 static const Value *overflow(Machine *m) {
-  m->overflowed = 1;
-  return val_trap(m);
+  diag_fail(m->diag, "SAFETY_OVERFLOW", m->def, "a Nat operation exceeds 2^64-1");
+  return NULL;
 }
 
 const Value *val_var(Machine *m, uint32_t level) {
@@ -502,6 +509,10 @@ static const Value *reduce_fold_nat(Machine *m, const Value *const *a, uint32_t 
     return out;
   if (a[2]->kind != VAL_NAT)
     return internal(m, "a fold of a value that is not a Nat");
+  if (a[2]->nat > STATIC_STEPS_MAX) {
+    diag_fail(m->diag, "SAFETY_BOUND", m->def, "fold exceeds %u steps", STATIC_STEPS_MAX);
+    return NULL;
+  }
   for (k = 0; k < a[2]->nat && acc != NULL; k++)
     acc = spend(m, 1) ? apply_value(m, a[0], acc) : NULL;
   return acc;
@@ -611,6 +622,10 @@ static const Value *reduce_unfold(Machine *m, const Value *const *a, uint32_t n)
     return out;
   if (a[1]->kind != VAL_NAT)
     return internal(m, "an unfold limit that is not a Nat");
+  if (a[1]->nat > STATIC_STEPS_MAX) {
+    diag_fail(m->diag, "SAFETY_BOUND", m->def, "unfold exceeds %u steps", STATIC_STEPS_MAX);
+    return NULL;
+  }
   buf_init(&items);
   for (i = 0; i < a[1]->nat; i++) {
     r = spend(m, 1) ? apply_value(m, a[0], seed) : NULL;
@@ -733,6 +748,33 @@ static const Value *nat_mul(Machine *m, const Value *const *a, uint32_t n) {
   return y != 0 && x > UINT64_MAX / y ? overflow(m) : val_nat(m, x * y);
 }
 
+static const Value *checked_nat(Machine *m, Op op, const Value *const *a, uint32_t n) {
+  const Value *out;
+  uint64_t x = 0, y = 0, result;
+  if (!nat_args(m, op, a, n, &x, &y, &out)) return out;
+  if (op == OP_CHECK_FIN) {
+    if (y >= x) return constant(m, OP_NONE);
+    const Value *i = val_make(m, OP_FIN_VAL, 0, 2, a[0], a[1], NULL);
+    return i ? val_make(m, OP_SOME, 0, 1, i, NULL, NULL) : NULL;
+  }
+  if (op == OP_NAT_DIV) {
+    if (y != 0) return val_nat(m, x / y);
+    diag_fail(m->diag, "SAFETY_DIVISOR", m->def, "natDiv needs a positive divisor");
+    return NULL;
+  }
+  if (op == OP_CHECK_ADD) {
+    if (x > UINT64_MAX - y) return constant(m, OP_NONE);
+    result = x + y;
+  } else if (op == OP_CHECK_MUL) {
+    if (y != 0 && x > UINT64_MAX / y) return constant(m, OP_NONE);
+    result = x * y;
+  } else {
+    if (y == 0) return constant(m, OP_NONE);
+    result = x / y;
+  }
+  return val_make(m, OP_SOME, 0, 1, val_nat(m, result), NULL, NULL);
+}
+
 static const Value *nat_test(Machine *m, Op op, const Value *const *a, uint32_t n) {
   const Value *out;
   uint64_t x = 0;
@@ -811,7 +853,11 @@ static const Value *reduce_op(Machine *m, Op op, uint32_t inst, uint32_t field, 
   case OP_PACK:
   case OP_REFL:
   case OP_CTOR:
+  case OP_FIN:
+  case OP_FIN_VAL:
     return val_op(m, VAL_OP, op, inst, field, a, n);
+  case OP_INDEX:
+    return reduce_part(m, op, a, n, OP_FIN_VAL, 1);
   case OP_FIRST:
     return reduce_part(m, op, a, n, OP_PAIR, 0);
   case OP_SECOND:
@@ -854,6 +900,12 @@ static const Value *reduce_op(Machine *m, Op op, uint32_t inst, uint32_t field, 
     return nat_sub(m, a, n);
   case OP_NAT_MUL:
     return nat_mul(m, a, n);
+  case OP_NAT_DIV:
+  case OP_CHECK_ADD:
+  case OP_CHECK_MUL:
+  case OP_CHECK_DIV:
+  case OP_CHECK_FIN:
+    return checked_nat(m, op, a, n);
   case OP_NAT_EQ:
   case OP_NAT_LE:
     return nat_test(m, op, a, n);
@@ -1103,6 +1155,13 @@ static const Core *quote_inner(Machine *m, uint32_t level, const Value *v) {
 
 const Core *quote_value(Machine *m, uint32_t level, const Value *v) {
   const Core *c;
+  if (m->bounding_quote) {
+    if (m->quote_left == 0) {
+      diag_fail(m->diag, "SAFETY_BOUND", m->def, "the expanded normal form is too large");
+      return NULL;
+    }
+    m->quote_left--;
+  }
   if (v == NULL || !enter(m))
     return NULL;
   c = quote_inner(m, level, v);

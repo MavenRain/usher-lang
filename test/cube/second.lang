@@ -1,0 +1,3 @@
+def wrong : Proof ((i j : Dim) ->
+  DimEq (swap (meet i j)) (meet (swap i) (swap j))) :=
+  fun i j => same

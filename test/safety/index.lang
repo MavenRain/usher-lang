@@ -1,0 +1,1 @@
+def lot : Lot 2 := makeLot 3 19

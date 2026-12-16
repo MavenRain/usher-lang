@@ -1,18 +1,10 @@
-/* The first-order IR between the front end and a target. SHARED by the tcc
-   kits.
+/* Each admitted value is a Nat or Flag in one unsigned 64-bit word.
+   Parameters occupy the first locals, numbered from zero.
 
-   Each value is one unsigned 64-bit word: a Nat, a Flag (0 or 1), a
-   constructor tag, or a heap address. Locals are numbered from 0. The
-   parameters of an entry are locals 0 to param_count - 1. A heap block is a
-   run of words. A target sets its own word width in memory (Wasm: 8 bytes,
-   EVM: 32 bytes) and resets its bump allocator at each call.
-
-   Traps are lazy (the H3 ruling, see the kit README): no expression traps.
-   The lowering gives each value a word and a trap flag (0 or 1). ADD and MUL
-   wrap; ADD_CARRY and MUL_CARRY give the flag of an overflow. A heap block
-   is word 0 = the tag, then for field K the word at 1 + 2K and its flag at
-   2 + 2K. Only an entry result is a strict position at run time: when its
-   flag is 1, the entry runs TRAP. */
+   The S2 admission check allows scalar expressions and structured
+   alternatives only. The carry of a checked operation selects its
+   failure arm. The writer refuses the kit's heap operations, loops,
+   switches and traps even if presented directly. */
 #ifndef LANG_IR_H
 #define LANG_IR_H
 
@@ -28,6 +20,7 @@ typedef enum {
   IR_OP_ADD,       /* the sum modulo 2^64 */
   IR_OP_SUB,       /* truncates at 0 */
   IR_OP_MUL,       /* the product modulo 2^64 */
+  IR_OP_DIV,       /* divide by the right operand, or 1 if it is zero */
   IR_OP_EQ,        /* 1 when equal, else 0 */
   IR_OP_LE,        /* 1 when left <= right, else 0 */
   IR_OP_ADD_CARRY, /* 1 when the sum is larger than 2^64 - 1, else 0 */
@@ -85,7 +78,7 @@ struct IrStmt {
   size_t arm_count;
 };
 
-/* One exported entry. The body block ends in RETURN or TRAP on each path. */
+/* One exported entry. Only the outer block returns, in its last statement. */
 typedef struct {
   const char *name;
   const IrScalar *params;
@@ -99,5 +92,7 @@ typedef struct {
   const IrFunc *funcs;
   size_t func_count;
 } IrProgram;
+
+int ir_valid(const IrProgram *program);
 
 #endif

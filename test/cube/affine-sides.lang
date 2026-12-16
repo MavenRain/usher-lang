@@ -1,0 +1,5 @@
+def bad : Proof ((t : Target) -> (f g : Unit -> Ticket t) ->
+  (q : Path (Unit -> Ticket t) f g) -> (j : Dim) -> Ticket t) :=
+  fun t f g q j =>
+    (fun (h : Unit -> Ticket t) => h unit)
+      (hcomp (Unit -> Ticket t) f (tube (at1 j) (fun i => at q i) closed))

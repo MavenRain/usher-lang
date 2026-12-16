@@ -1,0 +1,14 @@
+-- Partial Glue types whose partial type or equivalence is typed only on its face.
+def partialType : Proof ((A B : Type 0) -> (X : Type 1) -> (e : Equiv A B) ->
+  (U : Path (Type 1) (Type 0) X) -> (x : X) ->
+  (p : PathP (fun i => at U i) A x) -> (j : Dim) -> Type 0) :=
+  fun A B X e U x p j => Glue B (at0 j) (at p j) e
+def partialGlueInTube : Proof ((X : Type 0) -> (e : Equiv (Prod Nat Nat) (Prod Nat Nat)) ->
+  (R : Path (Type 0) (Equiv (Prod Nat Nat) (Prod Nat Nat)) X) -> (x : X) ->
+  (p : PathP (fun i => at R i) e x) -> (j : Dim) -> Unit) :=
+  fun X e R x p j =>
+    hcomp Unit unit
+      (tube (at0 j) (fun i =>
+        (fun (v : Glue (Prod Nat Nat) (at1 j) (Prod Nat Nat) (at p j)) => unit)
+        (glue (Glue (Prod Nat Nat) (at1 j) (Prod Nat Nat) (at p j))
+              (pair 0 0) (pair 0 0))) closed)

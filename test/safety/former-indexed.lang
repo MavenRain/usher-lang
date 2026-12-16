@@ -1,0 +1,1 @@
+def AdHoc : Nat -> Type 0 := fun n => Eq Nat n n

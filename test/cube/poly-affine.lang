@@ -1,0 +1,1 @@
+def bad : Proof ((A : Aff 0) -> A -> Prod A A) := fun A x => pair x x

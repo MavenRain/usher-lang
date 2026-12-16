@@ -1,0 +1,36 @@
+-- Contravariant function transport inside a dependent Sigma fiber.
+def flipPair : Proof (Prod Nat Nat -> Prod Nat Nat) :=
+  fun p => pair (snd p) (fst p)
+def exchangePair : Proof (Equiv (Prod Nat Nat) (Prod Nat Nat)) :=
+  pack flipPair (fun y =>
+    pack (pack (flipPair y) (refl y)) (fun z =>
+      line (fun i => pack (flipPair (at (snd z) i))
+        (line (fun j => at (snd z) (meet i j))))))
+def U : Proof (Path (Type 0) (Prod Nat Nat) (Prod Nat Nat)) :=
+  ua (Prod Nat Nat) (Prod Nat Nat) exchangePair
+def moved : Proof (Path Nat 3 3) :=
+  snd (transport (fun i =>
+    Sigma (h : at U i -> Type 0)
+          (h (coe (fun k => at U k) zero i (pair 3 5))))
+    (pack (fun p => Path Nat (fst p) 3) (refl 3)))
+def movedEnds : Proof (Prod (Path Nat (at moved zero) 3)
+                            (Path Nat (at moved one) 3)) :=
+  pair (refl 3) (refl 3)
+def flipFlags : Proof (Prod Flag Flag -> Prod Flag Flag) :=
+  fun p => pair (snd p) (fst p)
+def exchangeFlags : Proof (Equiv (Prod Flag Flag) (Prod Flag Flag)) :=
+  pack flipFlags (fun y =>
+    pack (pack (flipFlags y) (refl y)) (fun z =>
+      line (fun i => pack (flipFlags (at (snd z) i))
+        (line (fun j => at (snd z) (meet i j))))))
+def f0 : Proof (Prod Flag Flag -> Type 0) :=
+  fun p => Path (Unit -> Flag) (fun (u : Unit) => fst p) (fun (u : Unit) => flagYes)
+def z0 : Proof (Sigma (f : Prod Flag Flag -> Type 0) (f (pair flagYes flagNo))) :=
+  pack f0 (refl (fun (u : Unit) => flagYes))
+def z1 : Proof (Sigma (f : Prod Flag Flag -> Type 0) (f (pair flagNo flagYes))) :=
+  transport (fun i =>
+    Sigma (f : Glue (Prod Flag Flag) (at0 i) (Prod Flag Flag) exchangeFlags -> Type 0)
+      (f (glue (Glue (Prod Flag Flag) (at0 i) (Prod Flag Flag) exchangeFlags)
+               (pair flagNo flagYes) (pair flagYes flagNo)))) z0
+def keptYes : Proof (Path Flag (at (snd z1) zero unit) flagYes) :=
+  refl flagYes

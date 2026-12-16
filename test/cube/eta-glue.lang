@@ -1,0 +1,4 @@
+def expand : Proof ((A B : Type 0) -> (e : Equiv A B) -> (i : Dim) ->
+  (x : Glue B (at0 i) A e) -> Path (Glue B (at0 i) A e)
+    (glue (Glue B (at0 i) A e) (unglue (Glue B (at0 i) A e) x) x) x) :=
+  fun A B e i x => refl x

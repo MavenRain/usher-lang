@@ -1,0 +1,30 @@
+def point : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  (i : Dim) -> Glue B (at0 i) A e) :=
+  fun A B e a i => glue (Glue B (at0 i) A e) (fst e a) a
+def dropGlue : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  (i : Dim) -> Path B
+    (unglue (Glue B (at0 i) A e) (point A B e a i)) (fst e a)) :=
+  fun A B e a i => refl (fst e a)
+def boundaries : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  Path (Prod A B) (pair (point A B e a zero) (point A B e a one))
+                  (pair a (fst e a))) :=
+  fun A B e a => refl (pair a (fst e a))
+def project : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  Path B (unglue (Glue B top A e) a) (fst e a)) :=
+  fun A B e a => refl (fst e a)
+def uaBeta : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  Path B (transport (fun i => at (ua A B e) i) a) (fst e a)) :=
+  fun A B e a => refl (fst e a)
+def pullGlue : Proof ((A B : Type 0) -> (e : Equiv A B) ->
+  (i j : Dim) -> Path (Type 0) (at (ua A B e) (meet i j))
+    (Glue B (cup (at0 i) (at0 j)) A e)) :=
+  fun A B e i j => refl (at (ua A B e) (meet i j))
+def pullTransport : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  (j : Dim) -> at (ua A B e) j) :=
+  fun A B e a j => transport (fun i => at (ua A B e) (meet j i)) a
+def computePull : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  Path B (pullTransport A B e a one) (fst e a)) :=
+  fun A B e a => refl (fst e a)
+def gluedFill : Proof ((A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  PathP (fun i => at (ua A B e) i) a (fst e a)) :=
+  fun A B e a => line (fun j => fill (fun i => at (ua A B e) i) a closed j)

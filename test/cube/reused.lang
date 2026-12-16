@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> (attempt : Ticket t -> Unit) ->
+  Ticket t -> Prod Unit Unit) := fun t attempt w => pair (attempt w) (attempt w)

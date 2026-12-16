@@ -1,0 +1,1 @@
+def bad : Proof (isProp Nat) := fun x y => refl x

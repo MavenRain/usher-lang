@@ -1,0 +1,2 @@
+def assumeProp : Proof ((P : Type 0) -> Sigma (X : Type 0) (isProp X)) :=
+  fun P => pack P (fun x y => refl x)

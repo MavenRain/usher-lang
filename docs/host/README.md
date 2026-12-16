@@ -1,5 +1,8 @@
 # TinyCC Wasm host kit
 
+This is the S0 record. It describes the original scripts and trap behavior.
+See [validation](../VALIDATION.md) for the current compiler and gate.
+
 This kit compiles a small typed language to a WebAssembly MVP module.
 One C99 program, `build/langc`, holds the parser, the checker, the
 evaluator, the lowering to a first-order IR and the Wasm writer.

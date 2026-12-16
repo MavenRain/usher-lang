@@ -1,0 +1,3 @@
+def bad : Proof ((t : Target) -> Act (Result (Ticket t)) ->
+  Prod (Act (Result (Ticket t))) (Act (Result (Ticket t)))) :=
+  fun t s => pair s s

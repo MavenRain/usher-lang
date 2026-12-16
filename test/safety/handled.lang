@@ -1,0 +1,14 @@
+-- A caller selects the failure value. A second observation distinguishes
+-- failure from a valid zero without a sentinel.
+def addPrice : Nat -> Nat -> Nat := fun a b =>
+  option 0 (fun (n : Nat) => n) (checkedAdd a b)
+def added : Nat -> Nat -> Flag := fun a b =>
+  option flagNo (fun (n : Nat) => flagYes) (checkedAdd a b)
+def scale : Nat -> Nat -> Nat := fun a b =>
+  option 17 (fun (n : Nat) => n) (checkedMul a b)
+def divide : Nat -> Nat -> Nat := fun a b =>
+  option 19 (fun (n : Nat) => n) (checkedDiv a b)
+def half : Nat -> Nat := fun a => natDiv a 2
+def exact : Eq (Option Nat) (checkedMul 4294967295 4294967297) (some 18446744073709551615) := refl
+def overflow : Eq (Option Nat) (checkedAdd 18446744073709551615 1) none := refl
+def zeroDivisor : Eq (Option Nat) (checkedDiv 1 0) none := refl

@@ -1,0 +1,1 @@
+def notSafe : Nat -> Nat := fun n => (fun (x : Nat) => natMul x x) n

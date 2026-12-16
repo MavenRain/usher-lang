@@ -1,0 +1,2 @@
+def bad : Proof ((t : Target) -> Once Unit (Ticket t) -> Prod (Ticket t) (Ticket t)) :=
+  fun t f => pair (f unit) (f unit)

@@ -1,0 +1,5 @@
+def forget : Proof ((A : Type 0) -> (a b : A) -> (p : Path A a b) ->
+  (j : Dim) -> Path (Prod A A)
+    (hcomp (Prod A A) (pair a a) (tube (at0 j) (fun i => pair (at p i) a) closed))
+    (pair a a)) :=
+  fun A a b p j => refl (pair a a)

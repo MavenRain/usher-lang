@@ -1,0 +1,37 @@
+def propEquiv : Proof ((P Q : Type 0) -> isProp P -> isProp Q ->
+  (P -> Q) -> (Q -> P) -> Equiv P Q) :=
+  fun P Q p q f g => pack f (fun y =>
+    pack (pack (g y) (q y (f (g y))))
+      (fun z => line (fun i => pack (at (p (g y) (fst z)) i)
+        (line (fun j => hcomp Q y
+          (tube (at0 i) (fun r => at (q y (at (q y (f (g y))) j)) r)
+          (tube (at1 i) (fun r => at (q y (at (snd z) j)) r)
+          (tube (at0 j) (fun r => at (q y y) r)
+          (tube (at1 j) (fun r => at (q y (f (at (p (g y) (fst z)) i))) r)
+          closed)))))))))
+def singProp : Proof ((A : Type 0) -> (a : A) ->
+  isProp (Sigma (z : A) (Path A a z))) :=
+  fun A a x y => line (fun i =>
+    hcomp (Sigma (z : A) (Path A a z)) (pack a (refl a))
+      (tube (at0 i) (fun r =>
+        pack (at (snd x) r) (line (fun j => at (snd x) (meet r j))))
+      (tube (at1 i) (fun r =>
+        pack (at (snd y) r) (line (fun j => at (snd y) (meet r j))))
+      closed)))
+def duplicateTicket : Proof ((t : Target) -> Ticket t ->
+  Prod (Ticket t) (Ticket t)) :=
+  fun t w =>
+    (fun (f : Unit -> Ticket t) => pair (f unit) (f unit))
+      (fst (unglue
+        (Glue (Sigma (z : Unit -> Ticket t)
+                     (Path (Unit -> Ticket t) (fun (u : Unit) => w) z))
+              top
+              Unit
+              (propEquiv Unit
+                (Sigma (z : Unit -> Ticket t)
+                       (Path (Unit -> Ticket t) (fun (u : Unit) => w) z))
+                (fun x y => refl unit)
+                (singProp (Unit -> Ticket t) (fun (u : Unit) => w))
+                (fun u => pack (fun (v : Unit) => w) (refl (fun (v : Unit) => w)))
+                (fun s => unit)))
+        unit))

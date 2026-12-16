@@ -1,0 +1,1 @@
+def extra : Proof Dim := pair zero zero

@@ -1,0 +1,1 @@
+def shadow : Proof (Nat -> Nat) := fun refl => refl

@@ -1,0 +1,4 @@
+def pass : Proof ((A : Type 0) -> ((Dim -> Dim) -> A) -> Dim -> A) :=
+  fun A g i => g (fun j => meet i j)
+def bad : Proof ((A : Type 0) -> ((Dim -> Dim) -> A) -> Dim -> A) :=
+  fun A g i => pass A g (swap i)

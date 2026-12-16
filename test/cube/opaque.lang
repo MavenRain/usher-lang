@@ -1,0 +1,6 @@
+-- A consumer can observe the result of its dimension function.
+def pass : Proof ((A : Type 0) -> (g : (Dim -> Dim) -> A) ->
+  Path A (g (fun j => zero)) (g (fun j => j))) :=
+  fun A g => line (fun i => g (fun j => meet (swap (swap i)) j))
+def purePair : Proof ((i j : Dim) -> DimEq (swap (meet i j)) (join (swap i) (swap j))) :=
+  fun i j => same

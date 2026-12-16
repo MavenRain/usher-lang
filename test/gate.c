@@ -1,0 +1,643 @@
+/* Exercise the public commands. Leave both streams and all inputs under build/check. */
+#define _POSIX_C_SOURCE 200809L
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char **environ;
+static const char *compiler = "build/langc";
+static FILE *trace;
+static char out[524288], err[524288];
+static unsigned failures, compared, mismatches, evals, lowered, modules, entries;
+static const char scratch[] = "build/check/";
+
+static int fail(const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  fputs("FAIL ", stderr);
+  vfprintf(stderr, format, args);
+  fputc('\n', stderr);
+  va_end(args);
+  failures++;
+  return 0;
+}
+
+static int read_file(const char *path, char *data, size_t cap) {
+  FILE *f = fopen(path, "rb");
+  if (!f) return fail("cannot open %s", path);
+  size_t n = fread(data, 1, cap - 1, f);
+  int ok = feof(f) && !ferror(f) && !memchr(data, 0, n);
+  data[n] = 0;
+  if (fclose(f) || !ok) return fail("bad or truncated text in %s", path);
+  return 1;
+}
+
+static int write_file(const char *path, const char *data) {
+  fprintf(trace, "\nfile %s\n%s\n", path, data);
+  FILE *f = fopen(path, "wb");
+  if (!f) return fail("cannot create %s", path);
+  int ok = fputs(data, f) >= 0;
+  if (fclose(f) || !ok) return fail("cannot write %s", path);
+  return 1;
+}
+
+/* Run one command, without a shell. A signal is always a failure. */
+static int run(const char *input, const char **args, int status, const char *code) {
+  posix_spawn_file_actions_t files;
+  pid_t child;
+  int rc, w;
+  const char *output = "build/check/stdout.txt", *errors = "build/check/stderr.txt";
+  if (posix_spawn_file_actions_init(&files)) return fail("spawn init");
+  rc = posix_spawn_file_actions_addopen(&files, 0, input ? input : "/dev/null", O_RDONLY, 0);
+  if (!rc) rc = posix_spawn_file_actions_addopen(&files, 1, output, O_CREAT | O_TRUNC | O_WRONLY, 0600);
+  if (!rc) rc = posix_spawn_file_actions_addopen(&files, 2, errors, O_CREAT | O_TRUNC | O_WRONLY, 0600);
+  if (!rc) rc = posix_spawnp(&child, args[0], &files, NULL, (char **)args, environ);
+  posix_spawn_file_actions_destroy(&files);
+  if (rc) return fail("spawn %s, %s", args[0], strerror(rc));
+  while (waitpid(child, &w, 0) < 0)
+    if (errno != EINTR) return fail("wait for %s", args[0]);
+  if (!read_file(output, out, sizeof out) || !read_file(errors, err, sizeof err)) return 0;
+  int got = WIFEXITED(w) ? WEXITSTATUS(w) : -1;
+  fprintf(trace, "\ncommand");
+  for (int i = 0; args[i]; i++) fprintf(trace, " %s", args[i]);
+  if (input) fprintf(trace, "\ninput %s", input);
+  fprintf(trace, "\nexpected %d %s\nexit %d\nstdout\n%sstderr\n%s", status, code ? code : "", got, out, err);
+  char prefix[256] = "";
+  if (code && (!strcmp(code, "EVAL_ARGS") || !strcmp(code, "EVAL_ENTRY")))
+    snprintf(prefix, sizeof prefix, "langc: %s: %s: ", code, args[3]);
+  else if (code) snprintf(prefix, sizeof prefix, "langc: %s: ", code);
+  if (got != status || (code && (strncmp(err, prefix, strlen(prefix)) || out[0])) ||
+      (status == 0 && err[0])) {
+    fprintf(stderr, "command");
+    for (int i = 0; args[i]; i++) fprintf(stderr, " %s", args[i]);
+    fputc('\n', stderr);
+    return fail("expected exit %d %s, got exit %d %.200s %.200s", status, prefix, got, out, err);
+  }
+  return 1;
+}
+
+#define CALL(s,c,...) run(NULL, (const char *[]){__VA_ARGS__,NULL}, s, c)
+#define OK(...) CALL(0, NULL, __VA_ARGS__)
+
+static int expected(const char *what, const char *want) {
+  if (strcmp(out, want)) return fail("%s expected '%s', got '%.200s'", what, want, out);
+  return 1;
+}
+
+static int deep_term(void) {
+  FILE *f = fopen("build/check/deep.lang", "w");
+  if (!f) return fail("open deep.lang");
+  fputs("def deep : Nat := ", f);
+  for (int i = 0; i < 1100; i++) fputc('(', f);
+  fputc('1', f);
+  for (int i = 0; i < 1100; i++) fputc(')', f);
+  fputc('\n', f);
+  int ok = !ferror(f);
+  if (fclose(f) || !ok) return fail("write deep.lang");
+  return 1;
+}
+
+static int ascii_byte(int c) {
+  return (c >= 32 && c <= 126) || c == '\n' || c == '\r' || c == '\t';
+}
+
+static int skip_entry(const char *path, const char *name) {
+  if (!strcmp(name, ".") || !strcmp(name, "..") || !strcmp(name, ".git") ||
+      !strcmp(name, ".DS_Store") || !strcmp(name, "__pycache__")) return 1;
+  if (!strcmp(path, ".") &&
+      (!strcmp(name, "build") || !strcmp(name, "scratch") ||
+       !strncmp(name, ".kanon-", 7))) return 1;
+  return !strcmp(path, "./design") && !strcmp(name, "DESIGN.md");
+}
+
+static void check_text(const char *path) {
+  struct stat st;
+  if (lstat(path, &st)) { fail("cannot inspect %s", path); return; }
+  if (S_ISDIR(st.st_mode)) {
+    DIR *d = opendir(path);
+    if (!d) { fail("cannot read %s", path); return; }
+    struct dirent *e;
+    while ((e = readdir(d))) {
+      const char *name = e->d_name;
+      char next[512];
+      if (skip_entry(path, name)) continue;
+      int n = snprintf(next, sizeof next, "%s/%s", path, name);
+      if (n < 0 || (size_t)n >= sizeof next) fail("long path under %s", path);
+      else check_text(next);
+    }
+    closedir(d);
+    return;
+  }
+  if (!S_ISREG(st.st_mode)) { fail("expected a source file at %s", path); return; }
+  FILE *f = fopen(path, "rb");
+  if (!f) { fail("cannot open %s", path); return; }
+  int c;
+  unsigned line = 1;
+  while ((c = fgetc(f)) != EOF) {
+    if (!ascii_byte(c)) { fail("non-ASCII text at %s:%u", path, line); break; }
+    if (c == '\n') line++;
+  }
+  if (ferror(f)) fail("read error in %s", path);
+  fclose(f);
+}
+
+static void review_text(void) {
+  unsigned before = failures;
+  check_text(".");
+  if (OK("shasum", "-a", "256", "design/DESIGN.md"))
+    expected("design/DESIGN.md",
+             "d12ef517a96dacb46bca0f7fd30de4a41b56f8e4853dbcbd83168af536aa0358  design/DESIGN.md\n");
+  if (before == failures) puts("source text: ASCII");
+}
+
+static void refused(const char *dir, unsigned min) {
+  char path[512], line[256], file[128], code[96], extra;
+  unsigned n = 0;
+  snprintf(path, sizeof path, "test/%s/expect.txt", dir);
+  FILE *f = fopen(path, "r");
+  if (!f) { fail("missing %s", path); return; }
+  while (fgets(line, sizeof line, f)) {
+    if (sscanf(line, "%127s %95s %c", file, code, &extra) != 2) {
+      fail("bad refusal in %s, %s", dir, line);
+      continue;
+    }
+    if (!strcmp(file, "deep.lang")) {
+      if (!deep_term()) continue;
+      snprintf(path, sizeof path, "%s%s", scratch, file);
+    } else snprintf(path, sizeof path, "test/%s/%s", dir, file);
+    n++;
+    if (!CALL(1, code, compiler, "check", path)) continue;
+    if (!strcmp(file, "bad-refl.lang") &&
+        !strstr(err, "the left side normalizes to 1201, the right side normalizes to 1200"))
+      fail("missing normal forms in %s", err);
+    if (!strcmp(dir, "ir") || !strcmp(dir, "safety")) {
+      const char *guard = "build/check/unchanged.wasm";
+      CALL(1, code, compiler, "ir", path);
+      CALL(1, code, compiler, "abi", path);
+      if (write_file(guard, "old") && CALL(1, code, compiler, "build", path, "-o", guard) &&
+          read_file(guard, out, sizeof out)) expected(path, "old");
+    }
+  }
+  if (ferror(f) || n < min)
+    fail("expected at least %u refusals in %s, got %u", min, dir, n);
+  fclose(f);
+  printf("%s refusals: %u checked\n", dir, n);
+}
+
+typedef struct {
+  const char *source;
+  FILE *calls, *answers;
+  unsigned count;
+} Grid;
+
+static int scalar(const char *s) {
+  size_t n = strspn(s, "0123456789");
+  return n && n <= 20 && !strcmp(s + n, "\n") &&
+         (n < 20 || strncmp(s, "18446744073709551615", 20) <= 0);
+}
+
+static int evaluate(Grid *g, const char *call, const char *want, int compare) {
+  char copy[512], *save = NULL;
+  const char *args[21] = {compiler, "eval", g->source};
+  unsigned n = 3;
+  if (strlen(call) >= sizeof copy) return fail("long input %s", call);
+  strcpy(copy, call);
+  for (char *a = strtok_r(copy, " ", &save); a; a = strtok_r(NULL, " ", &save)) {
+    if (n >= 20) return fail("too many arguments in %s", call);
+    args[n++] = a;
+  }
+  if (!run(NULL, args, 0, NULL)) return 0;
+  if (want) {
+    evals++;
+    if (!expected(call, want)) return 0;
+  }
+  if (!compare) return 1;
+  if (!scalar(out)) return fail("%s %s returned %s", g->source, call, out);
+  fprintf(g->calls, "%s\n", call);
+  fputs(out, g->answers);
+  g->count++;
+  return 1;
+}
+
+/* A full Cartesian product, including values around both word boundaries. */
+static int grid(Grid *g, char *sig) {
+  static const char *numbers[] = {"0", "1", "2", "3", "5", "7", "4294967295",
+                                  "4294967296", "4294967297", "18446744073709551615"};
+  char *begin = strstr(sig, " ("), *end = strchr(sig, ')'), *save = NULL;
+  unsigned width[16], argc = 0, total = 1;
+  if (!begin || !end || begin + 2 > end) return fail("invalid IR %s", sig);
+  *begin = *end = 0;
+  for (char *t = strtok_r(begin + 2, ", ", &save); t; t = strtok_r(NULL, ", ", &save)) {
+    if (argc >= 16 || (strcmp(t, "flag") && strcmp(t, "nat"))) return fail("IR argument %s", t);
+    width[argc] = !strcmp(t, "flag") ? 2 : 10;
+    total *= width[argc++];
+    if (total > 10000) return fail("test grid too large for %s", sig);
+  }
+  for (unsigned i = 0; i < total; i++) {
+    char call[512];
+    if (strlen(sig) >= sizeof call) return fail("long entry name");
+    strcpy(call, sig);
+    unsigned k = total;
+    for (unsigned j = 0; j < argc; j++) {
+      k /= width[j];
+      const char *a = numbers[i / k % width[j]];
+      if (strlen(call) + strlen(a) + 2 > sizeof call) return fail("long grid input");
+      strcat(call, " ");
+      strcat(call, a);
+    }
+    if (!evaluate(g, call, NULL, 1)) return 0;
+  }
+  return 1;
+}
+
+static int exported(const char *abi, const char *call) {
+  size_t n = strcspn(call, " ");
+  while (*abi) {
+    size_t m = strcspn(abi, "\n");
+    if (n == m && !strncmp(abi, call, n)) return 1;
+    abi += m;
+    if (*abi) abi++;
+  }
+  return 0;
+}
+
+static unsigned fixtures;
+
+static void examples(Grid *g, const char *name, const char *path, const char *abi) {
+  char line[1024];
+  FILE *f = fopen(path, "r");
+  if (!f) { fail("open %s", path); return; }
+  while (fgets(line, sizeof line, f)) {
+    char *call = strchr(line, ' '), *want = strstr(line, " => ");
+    if (!call || !want || want <= call || !strchr(want, '\n')) {
+      fail("bad input in %s, %s", path, line);
+      continue;
+    }
+    *call++ = *want = 0;
+    if (strcmp(line, name)) continue;
+    int entry = exported(abi, call);
+    if ((!strcmp(name, "entries") || !strcmp(path, "test/safety/calls.txt")) && !entry)
+      fail("missing entry %s in %s", call, g->source);
+    fixtures++;
+    evaluate(g, call, want + 4, entry);
+  }
+  if (ferror(f)) fail("read %s", path);
+  fclose(f);
+}
+
+static void compare(Grid *g, const char *calls, const char *answers, const char *wasm) {
+  const char *args[] = {"node", "test/run-wasm.mjs", wasm, "-", NULL};
+  if (!run(calls, args, 0, NULL)) return;
+  FILE *f = fopen(answers, "r"), *inputs = fopen(calls, "r");
+  if (f && inputs) {
+    char want[128], call[512], *p = out;
+    for (unsigned i = 0; i < g->count; i++) {
+      if (!fgets(want, sizeof want, f) || !fgets(call, sizeof call, inputs)) {
+        fail("missing comparison data for %s", wasm);
+        break;
+      }
+      char *end = strchr(p, '\n');
+      if (!end) { fail("missing answer for %s %s", wasm, call); break; }
+      call[strcspn(call, "\n")] = 0;
+      char next = end[1];
+      end[1] = 0;
+      compared++;
+      if (!scalar(want) || !scalar(p) || strcmp(want, p)) {
+        mismatches++;
+        fail("%s %s, evaluator %sWasm %s", wasm, call, want, p);
+      }
+      end[1] = next;
+      p = end + 1;
+    }
+    if (*p || fgetc(f) != EOF || fgetc(inputs) != EOF || ferror(f) || ferror(inputs))
+      fail("extra data or read error for %s", wasm);
+  } else fail("open comparisons for %s", wasm);
+  if (f) fclose(f);
+  if (inputs) fclose(inputs);
+}
+
+static int unsafe_wasm_op(const char *dump) {
+  const char *p = dump;
+  while (*p) {
+    const char *eol = strchr(p, '\n');
+    size_t len = eol ? (size_t)(eol - p) : strlen(p);
+    const char *bar = strstr(p, "| ");
+    if (bar && bar < p + len) {
+      const char *op = bar + 2;
+      char tok[64];
+      size_t n = 0;
+      while (op < p + len && *op == ' ') op++;
+      while (op + n < p + len && op[n] != ' ' && op[n] != '\t' && op[n] != '\r' && n + 1 < sizeof tok)
+        tok[n] = op[n], n++;
+      tok[n] = 0;
+      if (!strcmp(tok, "loop") || !strcmp(tok, "unreachable") ||
+          !strcmp(tok, "memory.grow") || !strcmp(tok, "memory.size") ||
+          !strcmp(tok, "call") || !strcmp(tok, "call_indirect") ||
+          !strcmp(tok, "br_table") || strstr(tok, ".load") || strstr(tok, ".store"))
+        return 1;
+    }
+    p = eol ? eol + 1 : p + len;
+  }
+  return 0;
+}
+
+static void module(const char *prefix, const char *source, const char *name, const char *tests) {
+  static char abi[sizeof out], ir[sizeof out];
+  char wasm[256], calls[256], answers[256];
+  snprintf(wasm, sizeof wasm, "%s%s-%s.wasm", scratch, prefix, name);
+  snprintf(calls, sizeof calls, "%s%s-%s.calls", scratch, prefix, name);
+  snprintf(answers, sizeof answers, "%s%s-%s.answers", scratch, prefix, name);
+  if (!OK(compiler, "abi", source)) return;
+  strcpy(abi, out);
+  if (!OK(compiler, "ir", source)) return;
+  strcpy(ir, out);
+  if (unlink(wasm) && errno != ENOENT) { fail("cannot remove %s", wasm); return; }
+  if (!OK(compiler, "build", source, "-o", wasm) || !OK("wasm-validate", wasm) ||
+      !OK("wasm-objdump", "-x", wasm) || !OK("wasm-objdump", "-d", wasm)) return;
+  if (unsafe_wasm_op(out))
+    fail("unsafe instruction in %s", wasm);
+  modules++;
+  Grid g = {source, fopen(calls, "w"), fopen(answers, "w"), 0};
+  if (g.calls && g.answers) {
+    char *save = NULL, *entry = abi;
+    for (char *line = strtok_r(ir, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
+      if (strncmp(line, "func ", 5)) continue;
+      size_t n = strcspn(entry, "\n");
+      if (!n || !entry[n] || strncmp(line + 5, entry, n) || line[5 + n] != ' ') {
+        fail("ABI and IR disagree in %s, %s", source, line);
+        break;
+      }
+      entry += n + 1;
+      entries++;
+      grid(&g, line + 5);
+    }
+    if (*entry) fail("missing IR for %s in %s", entry, source);
+    lowered++;
+    examples(&g, name, tests, abi);
+  } else fail("cannot open test files for %s", source);
+  int ok = g.calls && !ferror(g.calls) && g.answers && !ferror(g.answers);
+  if (g.calls && fclose(g.calls)) ok = 0;
+  if (g.answers && fclose(g.answers)) ok = 0;
+  if (!ok) { fail("saving test calls for %s", source); return; }
+  compare(&g, calls, answers, wasm);
+  printf("  %s: %u comparisons\n", source, g.count);
+}
+
+static void suite(const char *root, const char *tests, unsigned min) {
+  static char negative[32768];
+  char path[512], name[128], line[1024];
+  unsigned count = 0;
+  negative[0] = 0;
+  if (strcmp(root, "examples")) {
+    snprintf(path, sizeof path, "%s/expect.txt", root);
+    if (!read_file(path, negative, sizeof negative)) return;
+  }
+  DIR *d = opendir(root);
+  if (!d) { fail("cannot open %s", root); return; }
+  struct dirent *e;
+  fixtures = 0;
+  while ((e = readdir(d))) {
+    const char *file = e->d_name;
+    size_t n = strlen(file);
+    if (n <= 5 || strcmp(file + n - 5, ".lang")) continue;
+    if (n >= sizeof name) { fail("long file name %s", file); continue; }
+    int skip = 0;
+    for (char *p = negative; p && *p; ) {
+      if (!strncmp(p, file, n) && p[n] == ' ') skip = 1;
+      p = strchr(p, '\n');
+      if (p) p++;
+    }
+    if (skip) continue;
+    snprintf(path, sizeof path, "%s/%s", root, file);
+    strcpy(name, file);
+    name[n - 5] = 0;
+    if (!OK(compiler, "check", path) || !expected(path, "ok\n")) continue;
+    count++;
+    if (tests) {
+      const char *slash = strrchr(root, '/');
+      module(slash ? slash + 1 : root, path, name, tests);
+    } else {
+      if (OK(compiler, "abi", path)) expected(path, "");
+      if (OK(compiler, "ir", path)) expected(path, "");
+    }
+  }
+  closedir(d);
+  if (count < min) fail("expected at least %u positive %s inputs, got %u", min, root, count);
+  printf("%s: %u checked\n", root, count);
+  if (!tests) return;
+  FILE *f = fopen(tests, "r");
+  if (!f) { fail("cannot open %s", tests); return; }
+  unsigned rows = 0;
+  while (fgets(line, sizeof line, f)) rows++;
+  if (ferror(f) || !rows || rows != fixtures)
+    fail("%s expected %u evaluations, got %u", tests, rows, fixtures);
+  fclose(f);
+}
+
+/* Exercise the cutoffs with compact generated terms. Keep the inputs. */
+static void limits(void) {
+  const char *files[] = {"dimension-limit", "clause-limit", "proof-depth", "tube-limit",
+                         "expanded", "exports", "source-size", "last-slot", "last-clause"};
+  unsigned before = failures;
+  for (unsigned k = 0; k < sizeof files / sizeof files[0]; k++) {
+    char path[256];
+    snprintf(path, sizeof path, "%s%s.lang", scratch, files[k]);
+    FILE *f = fopen(path, "w");
+    if (!f) { fail("open %s", path); return; }
+    if (k == 0 || k == 1 || k >= 7) {
+      int pairs = k == 1 || k == 8;
+      int count = k == 0 ? 33 : k == 1 ? 16 : k == 7 ? 32 : 14;
+      fputs("def law : Proof ((", f);
+      for (int i = 0; i < count; i++) fprintf(f, "d%d ", i);
+      fputs(": Dim) -> DimEq ", f);
+      for (int side = 0; side < 2; side++) {
+        if (side) fputs(" (swap (swap ", f);
+        int n = pairs ? count / 2 : count;
+        for (int i = 0; i < n; i++) {
+          if (i + 1 < n) fputs("(meet ", f);
+          if (pairs) fprintf(f, "(join d%d d%d) ", 2*i, 2*i+1);
+          else fprintf(f, "d%d ", i);
+        }
+        for (int i = 1; i < n; i++) fputc(')', f);
+        if (side) fputs("))", f);
+      }
+      fputs(") := fun ", f);
+      for (int i = 0; i < count; i++) fprintf(f, "d%d ", i);
+      fputs("=> same\n", f);
+    } else if (k == 2) {
+      fputs("def deep : Proof (Dim) := ", f);
+      for (int i = 0; i < 270; i++) fputs("(swap ", f);
+      fputs("one", f);
+      for (int i = 0; i < 270; i++) fputc(')', f);
+      fputc('\n', f);
+    } else if (k == 3) {
+      fputs("def box : Proof (Unit) := hcomp Unit unit ", f);
+      for (int i = 0; i < 33; i++) fputs("(tube top (fun i => unit) ", f);
+      fputs("closed", f);
+      for (int i = 0; i < 33; i++) fputc(')', f);
+      fputc('\n', f);
+    } else if (k == 4) {
+      fputs("def share : Nat -> Nat := fun n => natSub n n\n"
+            "def expanded : Nat -> Nat := fun n => ", f);
+      for (int i = 0; i < 12; i++) fputs("(share ", f);
+      fputs("n))))))))))))\n", f);
+    } else if (k == 5) {
+      for (int i = 0; i < 1025; i++) fprintf(f, "def n%d : Nat := 0\n", i);
+    } else {
+      for (int i = 0; i <= 1048576; i++) fputc(' ', f);
+    }
+    int ok = !ferror(f);
+    if (fclose(f) || !ok) { fail("write %s", path); return; }
+    if (k < 4) CALL(1, "CUBE_LIMIT", compiler, "check", path);
+    else if (k < 6) CALL(1, "SAFETY_BOUND", compiler, "check", path);
+    else if (k == 6) CALL(2, "IO_SIZE", compiler, "check", path);
+    else if (OK(compiler, "check", path)) expected(path, "ok\n");
+  }
+  if (failures == before) puts("resource limits: 9 checks passed");
+}
+
+static void bad_inputs(void) {
+  const char *src = "examples/entries.lang";
+  CALL(2, NULL, compiler);
+  CALL(2, "IO", compiler, "check", "build/check/missing.lang");
+  CALL(2, "IO", compiler, "build", src, "-o", "build/check/no-such-dir/out.wasm");
+  CALL(2, "EVAL_ARGS", compiler, "eval", src, "addPrice", "1");
+  CALL(2, "EVAL_ARGS", compiler, "eval", src, "addPrice", "x", "1");
+  CALL(2, "EVAL_ARGS", compiler, "eval", src, "addPrice", "18446744073709551616", "1");
+  CALL(2, "EVAL_ARGS", compiler, "eval", src, "addPrice", "000000000000000000001", "1");
+  CALL(2, "EVAL_ARGS", compiler, "eval", src, "pick", "2", "4", "9");
+  CALL(1, "EVAL_ENTRY", compiler, "eval", src, "nope");
+  CALL(1, "SAFETY_OVERFLOW", compiler, "eval", "test/safety/add.lang", "addPrice",
+       "18446744073709551615", "1");
+  if (OK("node", "test/run-wasm.mjs", "build/check/examples-entries.wasm", "pick", "2", "4", "9"))
+    expected("malformed flag", "0\n");
+}
+
+static void roundtrip(const char *source, const char *answer) {
+  const char *first = "build/check/print.lang", *second = "build/check/roundtrip.lang";
+  if (!write_file(first, source) || !OK(compiler, "eval", first, "value")) return;
+  FILE *f = fopen(second, "w");
+  if (!f) { fail("open %s", second); return; }
+  int n = fprintf(f, "def value : Unit -> Nat -> Nat -> Nat := %s\ndef answer : Nat := value unit 9 4\n", out);
+  if (fclose(f) || n < 0) { fail("write %s", second); return; }
+  if (!read_file(second, out, sizeof out)) return;
+  fprintf(trace, "\nfile %s\n%s\n", second, out);
+  if (OK(compiler, "eval", second, "answer")) expected(second, answer);
+}
+
+static void review(void) {
+  unsigned before = failures;
+  const char *path = "build/check/review.lang";
+  roundtrip("def keep : Nat -> Nat -> Nat := fun x y => x\n"
+            "def value : Unit -> Nat -> Nat -> Nat := fun u y => keep y\n", "9\n");
+  roundtrip("def value : Unit -> Nat -> Nat -> Nat := fun u => natSub\n", "5\n");
+  if (write_file(path, "def constant : Unit -> Flag := fun u => flagYes\n"
+                       "def value : Unit -> Flag := fun flagYes => constant flagYes\n"))
+    CALL(1, "REFUSE_NAME", compiler, "eval", path, "value");
+  if (write_file(path, "def constant : Unit -> Flag := fun u => flagYes\n"
+                       "def value : Unit -> Flag := fun redValue => constant redValue\n") &&
+      OK(compiler, "eval", path, "value")) {
+    char second[512];
+    int n = snprintf(second, sizeof second, "def value : Unit -> Flag := %.256s\n"
+                     "def answer : Nat := flagIf (value unit) 1 2\n", out);
+    if (n < 0 || (size_t)n >= sizeof second || strlen(out) > 256) fail("long Flag form");
+    else if (write_file(path, second) && OK(compiler, "eval", path, "answer"))
+      expected("constructor capture", "1\n");
+  }
+  if (write_file(path, "def constant : Unit -> Color := fun u => red\n"
+                       "def value : Unit -> Color := fun red => constant red\n"))
+    CALL(1, "REFUSE_FORMER", compiler, "check", path);
+  if (write_file(path, "def input : Sum Nat Nat := inl 7\n"
+                       "def output : Sum Nat Flag := bind input (fun x => inr flagYes)\n"
+                       "def right : Sum Nat Nat := inr 7\n"
+                       "def mapped : Sum Nat Flag := bind right (fun x => inr flagYes)\n")) {
+    if (OK(compiler, "eval", path, "output")) expected("sum error", "inl 7\n");
+    if (OK(compiler, "eval", path, "mapped")) expected("sum success", "inr flagYes\n");
+  }
+  if (write_file(path, "def value : List Nat := fold (fun xs => cons 0 xs) nil 10000\n"))
+    CALL(1, "SAFETY_BOUND", compiler, "eval", path, "value");
+  {
+    FILE *pf = fopen(path, "w");
+    if (!pf) fail("open %s", path);
+    else {
+      fputs("def value : Unit -> Unit := fun ", pf);
+      for (int i = 0; i < 33000; i++) fputc('a', pf);
+      fputs(" => ", pf);
+      for (int i = 0; i < 33000; i++) fputc('a', pf);
+      fputc('\n', pf);
+      if (fclose(pf)) fail("write %s", path);
+      else if (OK(compiler, "check", path))
+        CALL(1, "EVAL_PRINT", compiler, "eval", path, "value");
+    }
+  }
+  {
+    FILE *nf = fopen(path, "w");
+    if (!nf) fail("open %s", path);
+    else {
+      fputs("def ", nf);
+      for (int i = 0; i < 256; i++) fputc('a', nf);
+      fputs(" : Nat := 0\ndef good : Nat := 0\n", nf);
+      if (fclose(nf)) fail("write %s", path);
+      else if (CALL(1, "SAFETY_LOWER", compiler, "check", path) && strstr(err, ": good:"))
+        fail("entry blame misattributed to good: %.200s", err);
+    }
+  }
+  char want[2048] = "", part[24];
+  FILE *f = fopen(path, "w");
+  if (!f) { fail("open %s", path); return; }
+  fputs("def value : ", f);
+  for (int i = 0; i < 70; i++) fputs("Unit -> ", f);
+  fputs("Unit := fun ", f);
+  for (int i = 0; i < 70; i++) {
+    fprintf(f, "u%d ", i);
+    snprintf(part, sizeof part, "fun u%d => ", i);
+    strcat(want, part);
+  }
+  strcat(want, "u69\n");
+  fputs("=> u69\n", f);
+  if (fclose(f)) fail("write %s", path);
+  if (OK(compiler, "eval", path, "value")) expected("70 binders", want);
+  if (failures == before) puts("review regressions: passed");
+}
+
+int main(int argc, char **argv) {
+  if (argc == 2) compiler = argv[1];
+  if (argc > 2) return 2;
+  trace = fopen("build/check/commands.txt", "w");
+  if (!trace) return 2;
+  if (ascii_byte(128) || ascii_byte(0) || !ascii_byte('x') || !ascii_byte('\n'))
+    fail("bad source character check");
+  if (!unsafe_wasm_op("0000dd: 03 40 | loop\n") ||
+      !unsafe_wasm_op("0000de: 00 | unreachable\n") ||
+      unsafe_wasm_op("00001a func[0] <unreachable>:\n 00001b: 42 00 | i64.const 0\n"))
+    fail("bad wasm opcode scan");
+  review_text();
+  refused("parse", 9);
+  refused("check", 19);
+  refused("ir", 5);
+  refused("safety", 38);
+  refused("cube", 75);
+  suite("test/cube", NULL, 34);
+  suite("examples", "test/eval/expect.txt", 10);
+  suite("test/safety", "test/safety/calls.txt", 6);
+  bad_inputs();
+  limits();
+  review();
+  if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
+    fail("an invalid answer could agree");
+  if (ferror(trace)) fail("write trace");
+  if (fclose(trace)) fail("close trace");
+  printf("evals: %u checked\n", evals);
+  printf("ir: %u lowered, %u entries\n", lowered, entries);
+  printf("wasm: %u modules valid\n", modules);
+  printf("differential: %u cases, %u mismatches\n", compared, mismatches);
+  printf("gate: %u failures\n", failures);
+  return failures != 0;
+}
