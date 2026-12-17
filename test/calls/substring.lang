@@ -1,0 +1,2 @@
+def onlyContained : Proof (Path Flag
+  (wordPart aBit (cons flagYes notThatBit)) flagYes) := refl flagYes

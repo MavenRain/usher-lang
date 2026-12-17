@@ -1,0 +1,12 @@
+def lastTwoSlots : Proof (List (Fin 3)) :=
+  cons (fin 3 1) (cons (fin 3 2) (nil (Fin 3)))
+def allThreeSlots : Proof (List (Fin 3)) := cons (fin 3 0) lastTwoSlots
+def thirdSlot : Proof (Occurs (Fin 3) (fin 3 2) lastTwoSlots) :=
+  afterHead (Fin 3) (fin 3 2) (fin 3 1) (cons (fin 3 2) (nil (Fin 3)))
+    (atHead (Fin 3) (fin 3 2) (nil (Fin 3)))
+def threeSlots : Proof (Alphabet (Fin 3)) :=
+  pack allThreeSlots (fun i => fold (fun j => Occurs (Fin 3) j allThreeSlots)
+    (atHead (Fin 3) (fin 3 0) lastTwoSlots)
+    (afterHead (Fin 3) (fin 3 1) (fin 3 0) lastTwoSlots
+      (atHead (Fin 3) (fin 3 1) (cons (fin 3 2) (nil (Fin 3)))))
+    (afterHead (Fin 3) (fin 3 2) (fin 3 0) lastTwoSlots thirdSlot) i)

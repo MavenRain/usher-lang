@@ -1,0 +1,22 @@
+def listedSearch : Proof (SearchImage 3 searchPoints (Prod Verdict Verdict)) :=
+  searchImage 3 searchPoints (Prod Verdict Verdict) relatedHere threeSlots (fin 3 0)
+def searchClasses : Proof (Alphabet (VectorOf 3 (Prod Verdict Verdict))) :=
+  classesOf 3 (Prod Verdict Verdict) (fst (snd (snd listedSearch)))
+def keepListing : Proof (Alphabet (VectorOf 3 Verdict) -> Alphabet (VectorOf 3 Verdict)) :=
+  fun xs => pack (fst xs) (fun v => snd xs v)
+def verdictClasses : Proof (Alphabet (VectorOf 3 Verdict)) :=
+  keepListing (classesOf 3 Verdict
+    (fst (snd (snd (searchImage 3 searchPoints Verdict questionsHere threeSlots (fin 3 0))))))
+def allowedChanges : Proof (Alphabet (Reindex 3)) :=
+  changesOf 3 (Prod Verdict Verdict) (fst (snd (snd listedSearch)))
+def differentKeys : Proof (Alphabet (KeyIn oneKey -> Prod Verdict Verdict)) :=
+  snd (snd (snd (snd listedSearch))) oneKey
+def withEmptyKeys : Proof (Alphabet (KeyIn vacant -> Prod Verdict Verdict)) :=
+  snd (snd (snd (snd listedSearch))) vacant
+def answerAnyCatalog : Proof (RowsFactor 3 searchPoints (Prod Verdict Verdict)) :=
+  fst (snd (snd (snd listedSearch)))
+def anyShift : Proof ((g h : Reindex 3) -> (v : VectorOf 3 (Prod Verdict Verdict)) ->
+  Path (VectorOf 3 (Prod Verdict Verdict))
+    (rearrange 3 (Prod Verdict Verdict) h (rearrange 3 (Prod Verdict Verdict) g v))
+    (rearrange 3 (Prod Verdict Verdict) (composeIndex 3 g h) v)) :=
+  shiftOrder 3 (Prod Verdict Verdict) (fst (snd (snd listedSearch)))

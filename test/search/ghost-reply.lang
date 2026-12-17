@@ -1,0 +1,4 @@
+def assumeReceipt : Proof (Path (Option (Result Sent))
+  (saveAttempt panel ax judgment timeout textTask unsupportedResult)
+  (some (success Sent (pair timeout (snd (snd textTask)))))) :=
+  refl (found (Result Sent) (success Sent (pair timeout (snd (snd textTask)))))

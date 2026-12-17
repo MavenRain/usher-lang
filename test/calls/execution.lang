@@ -1,0 +1,38 @@
+def callFacts : Proof (CallImage 4 Verdict endpoints) :=
+  callImage 4 Verdict endpoints fourSlots (fin 4 0)
+def plainWords : Proof (MoveWords 4 Verdict endpoints) := fst callFacts
+def programCode : Proof (Batch Instruction -> Instruction) := callClass 4 Verdict endpoints
+def programCall : Proof (Batch Instruction -> Fin 4 -> Interaction Verdict) :=
+  executeWord 4 Verdict endpoints
+def fromHome : Proof (Batch Instruction -> Interaction Verdict) :=
+  fun b => programCall b (fin 4 0)
+def challengeDone : Proof (Completed Verdict (fromHome challengeSteps) h1 conflict h3) :=
+  fst (snd callFacts) 4 Verdict endpoints challengeSteps (fin 4 0)
+def joinSteps : Proof (Path (Interaction Verdict)
+  (bindAct Verdict Verdict (fromHome legA) (fun v => programCall legB (fin 4 1)))
+  (fromHome tripSteps)) :=
+  snd (snd (snd (snd callFacts))) 4 Verdict endpoints (playMove 4 Verdict endpoints)
+    (fst (snd (snd (snd callFacts))) 4 Verdict endpoints) legA legB (fin 4 0)
+def emptyHere : Proof ((v : Verdict) -> (k : Hist) -> Path hProp
+  (fst (fromHome (give (List Instruction) (nil Instruction) Unit unit)) h1 v k)
+  (fst (returnAct Verdict unknown) h1 v k)) :=
+  fst (snd (snd callFacts)) 4 Verdict endpoints (fin 4 0)
+def allPrograms : Proof (Reaches (Batch Instruction) Instruction programCode) :=
+  fst (snd (snd (snd (snd (snd plainWords)))))
+def compressedProgram : Proof (Batch Instruction) := fst allPrograms (programCode tripSteps)
+def allWords : Proof (Exact (Batch Instruction) (Tw (List Instruction)) (Fin 4)
+  (Prod Hist Verdict) Instruction (surroundBatch Instruction)
+  (inspectBatch Instruction (Fin 4) (Prod Hist Verdict) (waitAt 4 siteTimes)
+    (thenMove 4 siteTimes) (readEnd 4 Verdict endpoints)) programCode) :=
+  wordExact Instruction (Fin 4) (Prod Hist Verdict) (waitAt 4 siteTimes)
+    (thenMove 4 siteTimes) (readEnd 4 Verdict endpoints) plainWords
+def allContextsAgree : Proof (InContexts (Batch Instruction) (Tw (List Instruction)) (Fin 4)
+  (Prod Hist Verdict) (surroundBatch Instruction)
+  (inspectBatch Instruction (Fin 4) (Prod Hist Verdict) (waitAt 4 siteTimes)
+    (thenMove 4 siteTimes) (readEnd 4 Verdict endpoints)) compressedProgram tripSteps) :=
+  fst allWords compressedProgram tripSteps (snd allPrograms (programCode tripSteps))
+def seenFromHome : Proof (Path (Prod Hist Verdict)
+  (seeEndAt legB) (pair h1 unknown)) := refl (pair h1 unknown)
+def startsMatter : Proof (Path (Prod Hist Verdict)
+  (seeEndAt (surroundBatch Instruction (pair (fst legA) (nil Instruction)) legB))
+  (pair h3 yes)) := refl (pair h3 yes)

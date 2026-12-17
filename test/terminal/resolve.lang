@@ -1,0 +1,46 @@
+def oneLink : Proof (Target -> Flag -> Result SceneLinks) := fun t pending =>
+  success SceneLinks (pair currentScene (cons (link labelArea t pending) (nil Association)))
+def direct : Proof (Result SceneLinks) := oneLink panel flagNo
+def obscured : Proof (Result SceneLinks) := oneLink remote flagYes
+def confirmed : Proof (Result SceneLinks) := oneLink remote flagNo
+def crowded : Proof (Result SceneLinks) := success SceneLinks
+  (pair currentScene (cons (link labelArea remote flagNo)
+    (cons (link labelArea panel flagNo) (nil Association))))
+def changedScene : Proof (Result SceneLinks) := success SceneLinks
+  (pair (sceneId 4) (cons (link labelArea panel flagNo) (nil Association)))
+def inspectLabel : Proof (Result SceneLinks -> Result Target) := resolve atTabs labelHint
+def inspection : Proof (Path (Prod (Result Target) (Prod (Result Target) (Result Target)))
+  (pair (inspectLabel direct) (pair (inspectLabel obscured) (inspectLabel crowded)))
+  (pair (success Target panel) (pair (failure Target hidden) (failure Target unbound)))) :=
+  refl (pair (success Target panel) (pair (failure Target hidden) (failure Target unbound)))
+def noGuess : Proof (Path (Prod (Result Target) (Prod (Result Target) (Prod (Result Target) (Result Target))))
+  (pair (resolve atTabs oldHint direct) (pair (inspectLabel changedScene)
+    (pair (resolve atReuse labelHint direct)
+      (inspectLabel (success SceneLinks (pair currentScene (nil Association)))))))
+  (pair (failure Target changed) (pair (failure Target changed)
+    (pair (failure Target gone) (failure Target unbound))))) :=
+  refl (pair (failure Target changed) (pair (failure Target changed)
+    (pair (failure Target gone) (failure Target unbound))))
+def identicalPreview : Proof (Path (Result Target)
+  (resolve atTabs (hint currentScene boxA (inl mark)) direct) (failure Target unbound)) :=
+  refl (failure Target unbound)
+def ignorePreview : Proof ((x : Preview) -> Path (Result Target)
+  (resolve atTabs (hint currentScene labelArea x) direct) (success Target panel)) :=
+  fun x => refl (success Target panel)
+def noSelection : Proof (Result Target -> Visit) :=
+  fun r => pair none (pair (fst (snd beforeVisit)) r)
+def afterSelection : Proof (Result Target -> Visit) := fun r =>
+  pair (some remote) (pair (pair (state switched broadcast (epoch 1)) (nil Target)) r)
+def checkVisit : Proof (Path (Prod Visit Visit)
+  (pair (visit atTabs labelHint obscured confirmed) (visit atTabs oldHint obscured confirmed))
+  (pair (afterSelection (success Target remote)) (noSelection (failure Target changed)))) :=
+  refl (pair (afterSelection (success Target remote)) (noSelection (failure Target changed)))
+def visitRecheck : Proof (Path (Prod Visit (Prod Visit (Prod Visit Visit)))
+  (pair (visit atTabs labelHint obscured direct)
+    (pair (visit atTabs labelHint obscured crowded)
+      (pair (visit atTabs labelHint crowded confirmed)
+        (visit atTabs labelHint obscured (failure SceneLinks timeout)))))
+  (pair (afterSelection (failure Target changed)) (pair (afterSelection (failure Target unbound))
+    (pair (noSelection (failure Target unbound)) (afterSelection (failure Target timeout)))))) :=
+  refl (pair (afterSelection (failure Target changed)) (pair (afterSelection (failure Target unbound))
+    (pair (noSelection (failure Target unbound)) (afterSelection (failure Target timeout)))))

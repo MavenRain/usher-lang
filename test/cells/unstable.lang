@@ -1,0 +1,3 @@
+-- A shift may inspect the other argument even with just one initial observation.
+def noShift : Proof (Updates Signals Endo Flag reindex (fun v => sampleAt flagNo v)) :=
+  pack (fun f x => x) (fun f v => refl (sampleAt flagNo v))

@@ -1,0 +1,21 @@
+def sameEntry : Proof ((A : Type 0) -> DecisionOn A -> A -> A -> Flag) :=
+  fun A d x y => answerOf (Path A x y) (d x y)
+def pairOrTag : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (sameEntry (Prod Nat Flag) (productDecision Nat Flag wordDecision flagDecision)
+      (pair 3 flagYes) (pair 3 flagNo))
+    (pair (sameEntry (Sum Nat Nat) (sumDecision Nat Nat wordDecision wordDecision)
+        (inl 7) (inr 7))
+      (sameEntry (Sum Nat Nat) (sumDecision Nat Nat wordDecision wordDecision)
+        (inr 4) (inr 4))))
+  (pair flagNo (pair flagNo flagYes))) := refl (pair flagNo (pair flagNo flagYes))
+def compareLists : Proof (List Nat -> List Nat -> Flag) :=
+  sameEntry (List Nat) (listDecision Nat wordDecision)
+def short : Proof (List Nat) := cons 1 (nil Nat)
+def two : Proof (List Nat) := cons 1 (cons 2 (nil Nat))
+def listCases : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (compareLists short two) (pair (compareLists two (cons 1 short))
+    (pair (compareLists short (nil Nat)) (compareLists two two))))
+  (pair flagNo (pair flagNo (pair flagNo flagYes)))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo flagYes)))
+def separateText : Proof (isSet Text) :=
+  setFromDecision Text (listDecision (Fin 1112064) (codeDecision 1112064))

@@ -1,0 +1,2 @@
+def wrongKeyKind : Proof (Option (SomeSample panel)) :=
+  sampleById panel viewer firstId entryPair

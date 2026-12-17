@@ -1,0 +1,3 @@
+def unchecked : Proof (CellImage (Words tags) Unit Unit Verdict
+  (nil (Report tags)) (cat (Report tags)) (reportObserver tags)) :=
+  pair (catMonoid (Report tags)) (reportQuotient tags (fun v => flagNo))

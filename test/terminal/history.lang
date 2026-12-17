@@ -1,0 +1,67 @@
+-- Events have the newest at the head. Tails are earlier prefixes.
+def boot : Proof (List Event) := cons (arrive panel initial) (nil Event)
+def front : Proof (List Event) := cons (routing recipient) boot
+def away : Proof (List Event) := cons (routing field) front
+def back : Proof (List Event) := cons (routing recipient) away
+def openRows : Proof LiveMap := cons (pair panel initial) (nil Row)
+def recordAt : Proof (Route -> Nat -> Ledger) :=
+  fun r n => pair (state openRows r (epoch n)) (nil Target)
+def roundTrip : Proof (Path (Prod (Option Ledger) (Prod (Option Ledger) (Option Ledger)))
+  (pair (replay front) (pair (replay away) (replay back)))
+  (pair (some (recordAt recipient 1))
+    (pair (some (recordAt field 2)) (some (recordAt recipient 3))))) :=
+  refl (pair (replay front) (pair (replay away) (replay back)))
+def settled : Proof (Path (Option Ledger) (replay (cons (routing recipient) back))
+  (some (recordAt recipient 3))) := refl (replay back)
+def overtaken : Proof (Path (Option Ledger)
+  (changeRoute recipient (state openRows field (epoch 18446744073709551615)) (nil Target))
+  none) := refl (absent Ledger)
+def multiple : Proof (List Event) :=
+  cons (routing broadcast) (cons (arrive panel initial) (cons (arrive peer neighboring) (nil Event)))
+def reordered : Proof (Path (Option Ledger) (replay (cons (routing reversed) multiple))
+  (some (pair (state panes broadcast (epoch 1)) (nil Target)))) := refl (replay multiple)
+
+def lost : Proof (List Event) := cons (retire panel) front
+def renewed : Proof (List Event) := cons (arrive replacement initial) lost
+def retiredPanel : Proof (List Target) := cons panel (nil Target)
+def afterLoss : Proof Ledger := pair (state (nil Row) unrouted (epoch 2)) retiredPanel
+def afterReuse : Proof Ledger :=
+  pair (state (cons (pair replacement initial) (nil Row)) unrouted (epoch 2)) retiredPanel
+def reuse : Proof (Path (Prod (Option Ledger) (Option Ledger))
+  (pair (replay lost) (replay renewed)) (pair (some afterLoss) (some afterReuse))) :=
+  refl (pair (replay lost) (replay renewed))
+def noRevival : Proof (Path (Prod (Option Ledger) (Prod (Option Ledger) (Option Ledger)))
+  (pair (replay (cons (arrive panel updated) lost))
+    (pair (replay (cons (arrive replacement initial) boot))
+      (replay (cons (retire panel) renewed))))
+  (pair none (pair none none))) :=
+  refl (pair (absent Ledger) (pair (absent Ledger) (absent Ledger)))
+def failedPrefix : Proof (Path (Prod (Option Ledger) (Prod (Option Ledger) (Option Ledger)))
+  (pair (replay (cons (arrive panel initial) (cons (routing recipient) (nil Event))))
+    (pair (replay (cons (redraw panel updated) lost))
+      (replay (cons (routing recipient) renewed))))
+  (pair none (pair none none))) :=
+  refl (pair (absent Ledger) (pair (absent Ledger) (absent Ledger)))
+def paint : Proof (List Event) := cons (redraw panel updated) back
+def painted : Proof Ledger :=
+  pair (state (cons (pair panel updated) (nil Row)) recipient (epoch 3)) (nil Target)
+def survives : Proof (Path (Option Ledger) (replay paint) (some painted)) :=
+  refl (replay paint)
+
+def h0 : Proof Hist := record (nil Event) origin (refl (replay (nil Event)))
+def h1 : Proof Hist := record front (recordAt recipient 1) (refl (replay front))
+def h2 : Proof Hist := record away (recordAt field 2) (refl (replay away))
+def h3 : Proof Hist := record back (recordAt recipient 3) (refl (replay back))
+def h4 : Proof Hist := record paint painted (refl (replay paint))
+def h5 : Proof Hist := record renewed afterReuse (refl (replay renewed))
+def observePanel : Proof (B (Prod (Option Surface) Route)) :=
+  pairB (Option Surface) Route (terminal panel) focused
+def atOneCut : Proof (Path (Prod (Prod (Option Surface) Route) (Prod (Option Surface) Route))
+  (pair (observePanel h2) (observePanel h4))
+  (pair (pair (some initial) field) (pair (some updated) recipient))) :=
+  refl (pair (observePanel h2) (observePanel h4))
+def stillThere : Proof (B Flag) := mapB (Option Surface) Flag (available Surface) (terminal panel)
+def goneAfterReuse : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (stillThere h0) (pair (stillThere h1) (stillThere h5)))
+  (pair flagNo (pair flagYes flagNo))) := refl (pair flagNo (pair flagYes flagNo))
+def currentIncarnation : Proof (Live h5 replacement) := refl flagYes

@@ -1,0 +1,2 @@
+def observeMore : Proof (Path Verdict (echoLetters (stay 2)) (echoOther (stay 2))) :=
+  refl (echoLetters (stay 2))

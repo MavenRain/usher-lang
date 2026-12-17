@@ -1,0 +1,2 @@
+def inferPermission : Proof (Path Flag (available Ledger (replay (cons (retire panel) (fst h0))))
+  (available Ledger (replay (cons (retire panel) (fst h1))))) := refl flagNo

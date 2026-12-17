@@ -1,0 +1,24 @@
+-- The survey saw two visible panes. Another actor selects another tab
+-- before the reads. Keep the inventory, both gaps and the whole budget.
+def tabStep : Proof (Extends beforeVisit afterVisit) :=
+  selectionCut atTabs (visit atTabs labelHint obscured direct) afterVisit changedVisit
+def afterSwitch : Proof (Failure -> Result Frozen) :=
+  fun f => collectAt freshTab search acrossKeys f bothFunded partialScan
+def firstGap : Proof (Result Frozen -> Result (Option Gap)) := fun result =>
+  continueWith Frozen (Option Gap) result (fun z =>
+    continueWith (Evidence panel) (Option Gap) (catalogEntry panel (catalogOf z))
+      (fun e => success (Option Gap) (gapAt panel viewer firstId e)))
+def noLongerVisible : Proof ((f : Failure) -> Path (Prod (Result Measurement) (Result (Option Gap)))
+  (pair (inspectRun (afterSwitch f)) (firstGap (afterSwitch f)))
+  (pair (success Measurement (pair partialScan (pair bothFunded
+      (pair unknown (pair unknown (some (readGap firstId ax previous hidden)))))))
+    (success (Option Gap) (some (readGap firstId ax previous hidden))))) :=
+  fun f => refl (pair (inspectRun (afterSwitch f)) (firstGap (afterSwitch f)))
+def changedScan : Proof (Failure -> Interaction (Result SearchResult)) :=
+  fun f => gather beforeVisit atTabs (idleCut beforeVisit) search (report reports)
+    freshTab tabStep acrossKeys f bothFunded
+def scanOverSwitch : Proof ((f : Failure) -> Completed (Result SearchResult)
+  (changedScan f) beforeVisit (searchOutput (afterSwitch f)) afterVisit) :=
+  fun f => inc (pack (pair (success Inventory partialScan) beforeVisit)
+    (pair (inc (pair (refl beforeVisit) (refl (pair (success Inventory partialScan) beforeVisit))))
+      (inc (pair (refl beforeVisit) (refl (pair (searchOutput (afterSwitch f)) afterVisit))))))

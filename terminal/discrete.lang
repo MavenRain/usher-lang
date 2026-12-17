@@ -1,0 +1,103 @@
+-- Decidable equality gives sethood. This proof needs no rule that
+-- identifies paths in arbitrary types.
+def Choice : Proof (Type 0 -> Type 0) := fun X => Sum X (X -> Fin 0)
+def DecisionOn : Proof (Type 0 -> Type 0) :=
+  fun A => (x y : A) -> Choice (Path A x y)
+def accept : Proof ((X : Type 0) -> X -> Choice X) := fun X x => inl x
+def reject : Proof ((X : Type 0) -> (X -> Fin 0) -> Choice X) := fun X f => inr f
+def answerOf : Proof ((X : Type 0) -> Choice X -> Flag) :=
+  fun X v => either (fun x => flagYes) (fun f => flagNo) v
+def absurd : Proof ((X : Type 0) -> Fin 0 -> X) := fun X z => fold (fun i => X) z
+def choosePath : Proof ((X : Type 0) -> Choice X -> X -> X) :=
+  fun X w x => either (fun y => y) (fun f => absurd X (f x)) w
+def constantChoice : Proof ((X : Type 0) -> (w : Choice X) -> (x y : X) ->
+  Path X (choosePath X w x) (choosePath X w y)) := fun X w x y =>
+  fold (fun v => Path X (choosePath X v x) (choosePath X v y))
+    (fun z => refl z)
+    (fun f => absurd (Path X (absurd X (f x)) (absurd X (f y))) (f x)) w
+
+-- Move the start of p along the chosen loop r. Moving the loop along
+-- itself contracts it. The join below is on positive path coordinates.
+def adjust : Proof ((A : Type 0) -> (x y : A) -> Path A x x -> Path A x y ->
+  Path A x y) := fun A x y r p => line (fun j =>
+  hcomp A (at p j) (tube (at0 j) (fun t => at r t)
+    (tube (at1 j) (fun t => y) closed)))
+def cancelLoop : Proof ((A : Type 0) -> (x : A) -> (r : Path A x x) ->
+  Path (Path A x x) (adjust A x x r r) (refl x)) :=
+  fun A x r => line (fun i => line (fun j =>
+    hcomp A (at r (join i j))
+      (tube (at0 j) (fun t => at r (join i t))
+        (tube (at1 j) (fun t => x) closed))))
+def fixPath : Proof ((A : Type 0) -> DecisionOn A -> (x y : A) -> Path A x y -> Path A x y) :=
+  fun A d x y p => adjust A x y (choosePath (Path A x x) (d x x) (refl x))
+    (choosePath (Path A x y) (d x y) p)
+def fixPathLaw : Proof ((A : Type 0) -> (d : DecisionOn A) -> (x y : A) ->
+  (p : Path A x y) -> Path (Path A x y) (fixPath A d x y p) p) :=
+  fun A d x y p => transport (fun i => Path (Path A x (at p i))
+    (fixPath A d x (at p i) (line (fun j => at p (meet i j))))
+    (line (fun j => at p (meet i j))))
+    (cancelLoop A x (choosePath (Path A x x) (d x x) (refl x)))
+def setFromDecision : Proof ((A : Type 0) -> DecisionOn A -> isSet A) :=
+  fun A d x y p q => transport (fun i => Path (Path A x y)
+    (at (fixPathLaw A d x y p) i) (at (fixPathLaw A d x y q) i))
+    (ap (adjust A x y (choosePath (Path A x x) (d x x) (refl x)))
+      (constantChoice (Path A x y) (d x y) p q))
+def wordDecision : Proof (DecisionOn Nat) := fun a b => natEq Nat a b
+def codeDecision : Proof ((n : Nat) -> DecisionOn (Fin n)) :=
+  fun n a b => natEq (Fin n) a b
+
+def propDecision : Proof ((A : Type 0) -> isProp A -> DecisionOn A) :=
+  fun A pr x y => accept (Path A x y) (pr x y)
+def flagDecision : Proof (DecisionOn Flag) := fun a b =>
+  flagIf a (fun x => Choice (Path Flag x b))
+    (flagIf b (fun y => Choice (Path Flag flagYes y))
+      (inl (refl flagYes))
+      (inr (fun p => bitDisjoint (goBack Flag flagYes flagNo p))))
+    (flagIf b (fun y => Choice (Path Flag flagNo y))
+      (inr bitDisjoint) (inl (refl flagNo)))
+def liftChoice : Proof ((A B : Type 0) -> Choice A -> (A -> B) -> (B -> A) -> Choice B) :=
+  fun A B v to from => either (fun a => inl (to a)) (fun f => inr (fun b => f (from b))) v
+def requireBoth : Proof ((A B C : Type 0) -> Choice A -> Choice B ->
+  (A -> B -> C) -> (C -> A) -> (C -> B) -> Choice C) :=
+  fun A B C x y joinBoth getA getB => either
+    (fun a => liftChoice B C y (joinBoth a) getB) (fun f => inr (fun c => f (getA c))) x
+def productDecision : Proof ((A B : Type 0) -> DecisionOn A -> DecisionOn B ->
+  DecisionOn (Prod A B)) := fun A B da db x y =>
+  requireBoth (Path A (fst x) (fst y)) (Path B (snd x) (snd y)) (Path (Prod A B) x y)
+    (da (fst x) (fst y)) (db (snd x) (snd y))
+    (fun p q => line (fun i => pair (at p i) (at q i)))
+    (fun r => line (fun i => fst (at r i))) (fun r => line (fun i => snd (at r i)))
+
+def sideOf : Proof ((A B : Type 0) -> Sum A B -> Flag) :=
+  fun A B z => either (fun a => flagNo) (fun b => flagYes) z
+def leftOr : Proof ((A B : Type 0) -> A -> Sum A B -> A) :=
+  fun A B a z => either (fun x => x) (fun b => a) z
+def rightOr : Proof ((A B : Type 0) -> B -> Sum A B -> B) :=
+  fun A B b z => either (fun x => b) (fun y => y) z
+def sumDecision : Proof ((A B : Type 0) -> DecisionOn A -> DecisionOn B ->
+  DecisionOn (Sum A B)) := fun A B da db x y =>
+  fold (fun u => Choice (Path (Sum A B) u y))
+    (fun a => fold (fun v => Choice (Path (Sum A B) (inl a) v))
+      (fun b => liftChoice (Path A a b) (Path (Sum A B) (inl a) (inl b)) (da a b)
+        (fun p => line (fun i => inl (at p i))) (fun q => ap (leftOr A B a) q))
+      (fun b => inr (fun p => bitDisjoint (ap (sideOf A B) p))) y)
+    (fun a => fold (fun v => Choice (Path (Sum A B) (inr a) v))
+      (fun b => inr (fun p => bitDisjoint (goBack Flag flagYes flagNo (ap (sideOf A B) p))))
+      (fun b => liftChoice (Path B a b) (Path (Sum A B) (inr a) (inr b)) (db a b)
+        (fun p => line (fun i => inr (at p i))) (fun q => ap (rightOr A B a) q)) y) x
+
+def headOr : Proof ((A : Type 0) -> A -> List A -> A) :=
+  fun A a xs => fold (fun l => A) a (fun x tail r => x) xs
+def restOf : Proof ((A : Type 0) -> List A -> List A) :=
+  fun A xs => fold (fun l => List A) (nil A) (fun x tail r => tail) xs
+def listDecision : Proof ((A : Type 0) -> DecisionOn A -> DecisionOn (List A)) :=
+  fun A da xs => fold (fun us => (vs : List A) -> Choice (Path (List A) us vs))
+    (fun ys => fold (fun vs => Choice (Path (List A) (nil A) vs))
+      (inl (refl (nil A)))
+      (fun b bs ih => inr (fun p => bitDisjoint (ap (nonempty A) p))) ys)
+    (fun a as0 earlier ys => fold (fun vs => Choice (Path (List A) (cons a as0) vs))
+      (inr (fun p => bitDisjoint (goBack Flag flagYes flagNo (ap (nonempty A) p))))
+      (fun b bs ih => requireBoth (Path A a b) (Path (List A) as0 bs)
+        (Path (List A) (cons a as0) (cons b bs)) (da a b) (earlier bs)
+        (fun p q => line (fun i => cons (at p i) (at q i)))
+        (fun r => ap (headOr A a) r) (fun r => ap (restOf A) r)) ys) xs

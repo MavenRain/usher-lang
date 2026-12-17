@@ -1,0 +1,56 @@
+-- All the reports below agree on two bits. Their full records do not.
+def hiddenEvidence : Proof (Evidence panel) := tableEntry panel
+def entrySlots : Proof (Chart (Evidence panel) 2) :=
+  chooseTwo (Evidence panel) (fun x => available Gap (gapAt panel viewer otherId x))
+    (emptyEvidence panel) hiddenEvidence (refl flagNo) (refl flagYes)
+def sameBits : Proof (Path (Prod Verdict Verdict)
+  (pair (hasQuestion earlyView panel (emptyEvidence panel))
+    (hasQuestion earlyView panel hiddenEvidence)) (pair unknown unknown)) :=
+  refl (pair unknown unknown)
+def originalGap : Proof (Archive (Evidence panel)) :=
+  archive (Evidence panel) 2 entrySlots hiddenEvidence (refl hiddenEvidence)
+def recoveredEntry : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path (Evidence panel) (readArchive (Evidence panel) (fst originalGap) p log) hiddenEvidence) :=
+  snd originalGap
+def affirmativeShot : Proof (Claim panel Verdict) :=
+  fromSample panel shot judgment layoutModel matchingShot yes
+def onText : Proof (Claim panel Verdict -> Flag) :=
+  fun x => isAX (fst (snd (snd (snd x))))
+def claimSlots : Proof (Chart (Claim panel Verdict) 2) :=
+  chooseTwo (Claim panel Verdict) onText affirmativeShot textClaim (refl flagNo) (refl flagYes)
+def claimImage : Proof (Archive (Claim panel Verdict)) :=
+  archive (Claim panel Verdict) 2 claimSlots affirmativeShot (refl affirmativeShot)
+def quotedFrom : Proof (Path (Claim panel Verdict)
+  (readArchive (Claim panel Verdict) (fst claimImage) (pair away lost) front)
+  affirmativeShot) := snd claimImage (pair away lost) front
+def hasHiddenGap : Proof (Catalog -> Flag) := fun c =>
+  either (fun f => flagNo) (fun e => available Gap (gapAt panel viewer otherId e))
+    (catalogEntry panel c)
+def catalogSlots : Proof (Chart Catalog 2) :=
+  chooseTwo Catalog hasHiddenGap beforeRead afterRead (refl flagNo) (refl flagYes)
+def catalogImage : Proof (Archive Catalog) :=
+  archive Catalog 2 catalogSlots afterRead (refl afterRead)
+def keyCounts : Proof (Rows Verdict -> Flag) := fun rows => member (fst (fst rows)) peer
+def oneRow : Proof (Rows Verdict) := locate Verdict (hasQuestion earlyView) beforeRead
+def twoRows : Proof (Rows Verdict) := locate Verdict (hasQuestion earlyView) blankCatalog
+def rowSlots : Proof (Chart (Rows Verdict) 2) :=
+  chooseTwo (Rows Verdict) keyCounts oneRow twoRows (refl flagNo) (refl flagYes)
+def rowImage : Proof (Archive (Rows Verdict)) :=
+  archive (Rows Verdict) 2 rowSlots twoRows (refl twoRows)
+def recoverDomain : Proof (Path (Prod Catalog (Rows Verdict))
+  (pair (readArchive Catalog (fst catalogImage) (pair front back) lost)
+    (readArchive (Rows Verdict) (fst rowImage) (pair back away) front))
+  (pair afterRead twoRows)) := line (fun i =>
+    pair (at (snd catalogImage (pair front back) lost) i)
+      (at (snd rowImage (pair back away) front) i))
+def intendedTarget : Proof (Archive (Wanted firstEpoch h1)) :=
+  archiveOne (Wanted firstEpoch h1) wantedOnce
+def otherRecords : Proof (Prod CellPackage (Prod CellPackage (Prod CellPackage CellPackage))) :=
+  pair (recordCells (Inquiry ax judgment) (archiveOne (Inquiry ax judgment) textTask))
+    (pair (recordCells (Observation panel) (archiveOne (Observation panel) shotRecord))
+      (pair (recordCells (SomeClaim panel) (archiveOne (SomeClaim panel) quoteClaim))
+        (recordCells EvidenceWindow (archiveOne EvidenceWindow recentView))))
+def differentClasses : Proof (Path (Prod (Fin 2) (Fin 2))
+  (pair (classifyCell (recordCells (Evidence panel) originalGap) (pair front (fin 2 0)))
+    (classifyCell (recordCells (Evidence panel) originalGap) (pair front (fin 2 1))))
+  (pair (fin 2 0) (fin 2 1))) := refl (pair (fin 2 0) (fin 2 1))

@@ -1,0 +1,2 @@
+def partialKeys : Proof (Path (List (KeyIn twoTargets)) (fst (keyAlphabet twoTargets))
+  (cons firstKey (nil (KeyIn twoTargets)))) := refl (fst (keyAlphabet twoTargets))

@@ -1,0 +1,3 @@
+def everyVectorConstant : Proof (Path Endo
+  (fillEntries Flag Flag flagDecision invert flagNo (fst bitAlphabet)) alwaysYes) :=
+  coversPositions invert

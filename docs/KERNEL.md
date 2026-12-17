@@ -1,4 +1,4 @@
-# The S2 proof kernel
+# The proof kernel
 
 Run `build/langc check test/cube/path.lang`. The parser reads ordinary
 definitions and declarations of the form `def name : Proof T := t`.
@@ -6,7 +6,8 @@ The latter check `t` against `T` in [the kernel](../src/cube/kernel.c).
 A proof can use earlier proofs in the file. It cannot install a data
 former or supply code to an entry. It has no export. The reverse use
 of a proof name in an executable definition fails with `REFUSE_ERASURE`.
-User formers still need [R3 evidence](../SPEC.md#3-admission-of-type-formers).
+See [finite observations](CELLS.md) for two presentations that carry
+their [R3 evidence](../SPEC.md#3-admission-of-type-formers).
 
 ## Dimensions
 
@@ -182,6 +183,71 @@ final value and final history stay fixed. [The packaged proof](../test/cube/hpro
 also compares the witnesses of propositionality. These rules do not
 turn an arbitrary return equality into a proposition.
 
+## Small data in proofs
+
+The [proof rules](../src/cube/data.c) support the following cases of
+the base types. The family P maps the input type to `Type 0`.
+Each result has type P applied to the scrutinee.
+
+* `flagIf b P y n` takes y at true and n at false. The three-argument
+  form for a common result type still works.
+* Use `nil A` and `cons x xs` for `List A`, where A is in `Type 0`.
+  In `fold P z step xs`, z handles the empty list. The step takes the
+  head x, tail t and induction hypothesis of type `P t`. Its answer
+  must have type `P (cons x t)`. Reduction on a cons supplies the fold
+  of the tail as the hypothesis.
+* `Fin n` accepts a Nat bound. The constructor `fin n i` requires
+  known naturals with i below n. In `fold P a0 ... aLast i`, give
+  one arm at each code in increasing order. The bound must compute
+  to the arm count. Check that count before building the table.
+  A value of `Fin 0` takes no arms. The application limit permits
+  at most 30 arms. Larger bounds still work for codes.
+* `fin Failure i` selects one of seven distinct failure constructors.
+  Give all seven arms to `fold`. A plain `Fin 7` has a different type.
+* `Option A` is `Sum Unit A`. Check `none` and `some x` against that
+  expected type. The affine rules for sums still apply. For a small
+  ordinary sum, `fold P l r v` checks l at `P (inl x)` and r at
+  `P (inr y)`. Each branch is a function of its own payload. Use
+  `either` for a common result type, including for affine sums.
+* `Text` is a list of Unicode scalar ranks. Each rank is in
+  `Fin 1112064`. Skip the surrogate block when mapping back to a
+  code point. Text in a proof can include the empty list.
+
+An open case keeps its motive until the input computes. Conversion
+compares motives as well as branches. The family cannot capture an
+affine value. Flag and code arms are alternatives. A list step is
+reusable. These rules add no entry operations or dimension equations.
+
+Proofs can use `natEq x y`, `natLe x y`, subtraction floored at zero
+(`natSub`), `checkedAdd`, `checkedFin` and `indexOf`. These have the same
+word bounds as the [entries](SAFETY.md). Addition on overflow and an
+out-of-bounds index give `none`. An unknown operand can leave a neutral
+term. Substitution can resume the computation.
+
+In proofs, `natEq A x y` decides equality for `Nat` or a single
+`Fin n`. Its result is the sum of `Path A x y` and a function from
+that path to `Fin 0`. Neither the type nor the inputs may use affine
+data. On equal constructors the result contains reflexivity. On two
+different constructors, compare a point of the proposed path to the
+last code. At zero this gives false and at one it gives true.
+Transport `unit` in the family that selects `Unit` at false and
+`Fin 0` at true. This constructs the refutation without an axiom.
+[Tests](../test/cube/decision.lang) check the term on distinct codes.
+
+The existing ticket index `Target` now expands to three fields in the
+order provider, endpoint and incarnation. Each field has the type
+`Prod (Fin k -> Unit) Nat`, with k respectively 0, 1 and 2. Function
+and unit eta make the first component unique. Its domain distinguishes
+the kinds. The [history proof](../terminal/set.lang) derives sethood
+from decisions on these fields and the other data in a legal prefix.
+
+Substitution checks free variables in both a term and its type.
+For up to 32 distinct names the checker can store the exact set.
+Larger sets use a conservative bit filter. Drop leading bindings
+that cannot apply before looking up a cached substitution. This
+shares work across nested packages. Images are simultaneous. The
+same capture checks and proof budgets apply.
+
 ## Affine use
 
 [The two sorts](../src/cube/affine.c) are `Type n` and `Aff n`.
@@ -257,6 +323,27 @@ The argument is by induction on the derivation.
    Substitution replaces its use by the uses of the argument on that
    branch. Reusable closures have no such captures. Erased occurrences
    contribute none. Disjointness gives the same bound after substitution.
+
+## Sharing during checking
+
+When checking a lambda against a function type, the
+[elaborator](../src/cube/kernel.c) introduces a fresh variable at
+the domain. It checks any annotation and the body at the instantiated
+codomain. It checks captures before keeping the supplied function
+type. With no expected type, it still infers the function type from
+the annotated domain and body.
+
+[Conversion](../src/cube/term.c) compares both binder bodies.
+When the two binders use the same variable node, its domain and
+identity already agree. Otherwise the checker compares domains
+and substitutes a common fresh variable. Matching names do not
+give this shortcut.
+
+Substitution tracks up to 32 free variable identities exactly,
+including occurrences in types. When the exact set is unavailable,
+the conservative bit filter can cause extra work. It cannot justify
+skipping a possible use. The [boundary examples](../test/calls/wide.lang)
+exercise both sides of this cutoff.
 
 ## Limits
 

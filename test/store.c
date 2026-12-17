@@ -372,6 +372,206 @@ static int proofs(void) {
   return 1;
 }
 
+/* Add the library and its client in separate processes. Both the old
+   and new proof closures must replay after replacing a dependency. */
+static int cell_packages(void) {
+  char algebra[65], d7[65], old[65], next[65], client[65], exported[192];
+  static char library[131072], users[32768], update[196608];
+  const char *base = "def identityBit : Proof Endo := fun b => b\n";
+  const char *edit = "def identityBit : Proof Endo := fun b => (fun (a : Flag) => a) b\n";
+  select_db("cells.db");
+  REQUIRE(OK(DB, "add", "formers/cells.lang"));
+  REQUIRE(hash_of("pool", algebra) && hash_of("signalPackage", old));
+  REQUIRE(OK(DB, "add", "test/cells/use.lang"));
+  REQUIRE(hash_of("d7", d7) && hash_of("projected", client));
+  REQUIRE(OK(DB, "query", "refs", "d7") && contains(out, "reportsFor transparent\n"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", d7));
+  REQUIRE(refused_add("def pool : Proof (ProductOn Verdict) := fun r s => r\n",
+                      "CUBE_LEFT", ": poolMonoid:", NULL));
+  REQUIRE(same("pool", algebra) && same("d7", d7) && same("projected", client));
+  REQUIRE(refused_add("def tagged : Proof (Verdict -> Report tags) := fun v => pack v flagYes\n",
+                      "CUBE_LEFT", ": retainTags:", NULL));
+  REQUIRE(same("d7", d7) && same("projected", client));
+  /* The new hash occurs in the type of endoMonoid. Its callers must
+     accompany the edit even though the replacement computes alike. */
+  REQUIRE(refused_add(edit, "STORE_INCOMPLETE", ": endoTwist:", NULL));
+  REQUIRE(same("signalPackage", old) && same("projected", client));
+  REQUIRE(read_file("formers/cells.lang", library, sizeof library));
+  REQUIRE(read_file("test/cells/use.lang", users, sizeof users));
+  char *at = strstr(library, base);
+  REQUIRE(at && !strstr(at + 1, base));
+  *at = 0;
+  int len = snprintf(update, sizeof update, "%s%s%s\n%s", library, edit, at + strlen(base), users);
+  REQUIRE(len > 0 && (size_t)len < sizeof update);
+  REQUIRE(plain(update, NULL, NULL) && put(update));
+  REQUIRE(hash_of("signalPackage", next) && strcmp(old, next));
+  REQUIRE(same("d7", d7));
+  char changed[65];
+  REQUIRE(hash_of("projected", changed) && strcmp(client, changed));
+  REQUIRE(OK(DB, "rename", "signalPackage", "storedSignals"));
+  REQUIRE(same("storedSignals", next));
+  snprintf(exported, sizeof exported, "%s/cells-export.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("cells-export.db");
+  REQUIRE(same("storedSignals", next) && same("d7", d7));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", old));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", next));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", client));
+  REQUIRE(put("def reopened : Proof (Path (Prod (CellType d7) (DualType storedSignals))\n"
+              "  (pair (classifyCell d7 (oneStep yes)) (classifyTrace storedSignals secondSample))\n"
+              "  (pair yes identityBit)) := refl (pair yes identityBit)\n"));
+  REQUIRE(refused_add("def observed : Proof (Path Flag (fst (traceReadout storedSignals) flagNo\n"
+                      "  (advanceTrace storedSignals alwaysYes identityBit)) flagNo) := refl flagNo\n",
+                      "CUBE_TYPE", ": observed:", NULL));
+  REQUIRE(put("def observed : Proof (Path (Prod Verdict Flag)\n"
+              "  (pair (fst (cellReadout d7) unit (advanceCell d7\n"
+              "    (pair (fst (oneStep yes)) (fst (oneStep no))) unknown))\n"
+              "    (fst (traceReadout storedSignals) flagNo\n"
+              "      (advanceTrace storedSignals alwaysYes identityBit)))\n"
+              "  (pair conflict flagYes)) := refl (pair conflict flagYes)\n"));
+  REQUIRE(refused_add("def exposed : Nat := reopened\n", "REFUSE_ERASURE", ": exposed:", NULL));
+  return 1;
+}
+
+/* Check the library as a stored dependency, including its indexed
+   families. Replace a computation with the same signature twice. */
+static int terminal_packages(void) {
+  static char library[524288], users[524288], update[1048577];
+  char key[65], time[65], law[65], sample[65], view[65], exported[192];
+  const char *test = "bothTrue (sameEndpoint t u) (sameId 2 (snd (snd t)) (snd (snd u)))";
+  select_db("terminal.db");
+  REQUIRE(terminal_sources());
+  REQUIRE(OK(DB, "add", "build/check/terminal-lib.lang"));
+  REQUIRE(hash_of("sameTarget", key) && hash_of("fresh", time));
+  REQUIRE(OK(DB, "add", "build/check/terminal-use.lang"));
+  REQUIRE(hash_of("identityCases", law) && hash_of("textSample", sample));
+  REQUIRE(hash_of("sharedViews", view));
+  REQUIRE(OK(DB, "query", "refs", "readHere") && contains(out, "readAX transparent\n"));
+  REQUIRE(refused_add("def fresh : Proof (Interval -> Request -> Stamp -> Flag) := "
+                      "fun call want a => flagYes\n", "CUBE_TYPE", ": freshness:", NULL));
+  REQUIRE(same("fresh", time) && same("textSample", sample));
+  /* The identity check occurs in the type of a history. Supply the
+     whole closure so that we also reach the law about endpoint reuse. */
+  REQUIRE(refused_add("def sameTarget : Proof (Target -> Target -> Flag) := "
+                      "fun t u => sameEndpoint t u\n", "STORE_INCOMPLETE",
+                      ": continueHistory: include this dependent of record", NULL));
+  REQUIRE(read_file("build/check/terminal-lib.lang", library, sizeof library));
+  REQUIRE(read_file("build/check/terminal-use.lang", users, sizeof users));
+  char *at = strstr(library, test);
+  REQUIRE(at && !strstr(at + 1, test));
+  *at = 0;
+  int len = snprintf(update, sizeof update, "%ssameEndpoint t u%s\n%s", library,
+                     at + strlen(test), users);
+  REQUIRE(len > 0 && (size_t)len < sizeof update);
+  REQUIRE(plain(update, "CUBE_TYPE", ": identityCases:"));
+  REQUIRE(refused_add(update, "CUBE_TYPE", ": identityCases:", NULL));
+  REQUIRE(same("sameTarget", key) && same("identityCases", law) && same("sharedViews", view));
+  REQUIRE(OK(DB, "rename", "textSample", "savedAX") && same("savedAX", sample));
+  snprintf(exported, sizeof exported, "%s/terminal-export.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("terminal-export.db");
+  REQUIRE(same("savedAX", sample) && same("sharedViews", view));
+  REQUIRE(put("def reopenedSet : Proof (isSet Hist) := historySet\n"
+              "def reopenedLog : Proof (Path Hist extended h3) := matchingHistory extended h3 (refl back)\n"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", sample));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", view));
+  REQUIRE(refused_add("def staleCopy : Proof (Path (Result (Sample panel ax))\n"
+                      "  (readAX atRedraw panel previous receiveAX) (success (Sample panel ax) savedAX)) :=\n"
+                      "  refl (success (Sample panel ax) savedAX)\n", "CUBE_TYPE", ": staleCopy:", NULL));
+  REQUIRE(put("def replayTerminal : Proof (Path (Prod Epoch (Prod (SomeSample panel) (Result (Sample panel ax))))\n"
+              "  (pair (epochOf (end h3)) (pair (fromSource shot) (readHere receiveAX)))\n"
+              "  (pair (epoch 3) (pair (pack shot shotSample) (readStatus (fin 8 7))))) :=\n"
+              "  refl (pair (epochOf (end h3)) (pair (fromSource shot) (readHere receiveAX)))\n"));
+  REQUIRE(refused_add("def runProvider : Nat := replayTerminal\n", "REFUSE_ERASURE", ": runProvider:", NULL));
+  return 1;
+}
+
+static int search_packages(void) {
+  char policy[65], law[65], locate[65], query[65], pair[65], act[65], exported[192];
+  select_db("search.db");
+  REQUIRE(search_sources());
+  REQUIRE(OK(DB, "add", "build/check/search-lib.lang"));
+  REQUIRE(hash_of("mandatory", policy) && hash_of("locatePair", locate));
+  REQUIRE(OK(DB, "add", "build/check/search-use.lang"));
+  REQUIRE(hash_of("requirements", law) && hash_of("showGap", query));
+  REQUIRE(hash_of("observedChange", pair) && hash_of("leftAct", act));
+  REQUIRE(OK(DB, "query", "refs", "gather") && contains(out, "standardGather transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "standardGather") && contains(out, "certifiedGather transparent\n") &&
+          contains(out, "runCollection transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "certifiedGather") && contains(out, "allGathers transparent\n") &&
+          contains(out, "gatherWith transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "gatherWith") && contains(out, "surveyAct transparent\n") &&
+          contains(out, "bindAct transparent\n") && contains(out, "afterSurvey transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", act) && contains(out, "useCut transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", locate) && contains(out, "zipByKey transparent\n"));
+  REQUIRE(refused_add("def mandatory : Proof (Verdict -> Flag) := fun v => fst v\n",
+                      "CUBE_TYPE", ": requirements:", NULL));
+  REQUIRE(refused_add("def mandatory : Proof (Verdict -> Verdict) := fun v => v\n",
+                      "STORE_INCOMPLETE", ": requireAll: include this dependent of mandatory", NULL));
+  REQUIRE(same("mandatory", policy) && same("requirements", law));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "mandatory transparent\n"));
+  REQUIRE(OK(DB, "rename", "showGap", "savedGap") && same("savedGap", query));
+  REQUIRE(same("observedChange", pair));
+  snprintf(exported, sizeof exported, "%s/search-export.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("search-export.db");
+  REQUIRE(same("savedGap", query) && same("observedChange", pair));
+  REQUIRE(same("locatePair", locate) && same("leftAct", act));
+  REQUIRE(put("def reloadedDomain : Proof (Path TargetSet twoTargets (fst blankCatalog)) :=\n"
+              "  keepDomain standardGather beforeVisit atTabs (idleCut beforeVisit) search (report reports)\n"
+              "    atTabs (idleCut beforeVisit) quietKeys gone funding beforeVisit partialScan blankCatalog\n"
+              "    beforeVisit quietResult\n"));
+  REQUIRE(refused_add("def shrinkDomain : Proof (Path TargetSet twoTargets oneKey) := reloadedDomain\n",
+                      "CUBE_TYPE", ": shrinkDomain:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reloadedDomain"));
+  REQUIRE(OK(DB, "query", "refs", pair) && contains(out, "savedGap transparent\n"));
+  REQUIRE(put("def replayPair : Proof (Path (Rows (Prod Target (Option Gap)))\n"
+              "  (locate (Prod Target (Option Gap)) keyAndGap afterRead)\n"
+              "  (zipByKey Target (Option Gap) (locate Target showKey afterRead)\n"
+              "    (locate (Option Gap) savedGap afterRead) (refl oneKey))) :=\n"
+              "  locatePair Target (Option Gap) showKey savedGap afterRead\n"));
+  REQUIRE(refused_add("def replayGap : Proof (Path (Option Gap)\n"
+                      "  (snd (locate (Option Gap) savedGap afterRead) firstOnly) none) :=\n"
+                      "  refl (absent Gap)\n", "CUBE_TYPE", ": replayGap:", NULL));
+  REQUIRE(same("observedChange", pair) && same("mandatory", policy));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "replayPair"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", act));
+  REQUIRE(refused_add("def runSearch : Nat := gather\n", "REFUSE_ERASURE", ": runSearch:", NULL));
+  return 1;
+}
+
+static int image_packages(void) {
+  char finite[65], calls[65];
+  select_db("finite.db");
+  REQUIRE(OK(DB, "add", "build/check/finite-lib.lang"));
+  REQUIRE(OK(DB, "add", "build/check/finite-use.lang"));
+  REQUIRE(hash_of("pairedImage", finite));
+  REQUIRE(OK(DB, "query", "refs", finite) && contains(out, "certifyQuery transparent\n"));
+  REQUIRE(put("def pairedAgain : Proof (QueryImage 3 searchPoints (Prod Verdict Verdict)) := pairedImage\n"));
+  REQUIRE(refused_add("def dropSecond : Proof (QueryImage 3 searchPoints Verdict) := pairedImage\n",
+                      "CUBE_TYPE", ": dropSecond:", NULL));
+  REQUIRE(same("pairedImage", finite) && CALL(1, "REFUSE_ERASURE", DB, "eval", finite));
+  select_db("calls.db");
+  REQUIRE(OK(DB, "add", "build/check/calls-lib.lang"));
+  REQUIRE(OK(DB, "add", "build/check/calls-use.lang"));
+  REQUIRE(hash_of("callFacts", calls));
+  REQUIRE(OK(DB, "query", "refs", calls) && contains(out, "callImage transparent\n"));
+  REQUIRE(put("def playAgain : Proof (Completed Verdict (fromHome challengeSteps) h1 conflict h3) :=\n"
+              "  challengeDone\n"));
+  REQUIRE(refused_add("def loseAnswer : Proof (Completed Verdict (fromHome challengeSteps) h1 yes h3) :=\n"
+                      "  challengeDone\n", "CUBE_TYPE", ": loseAnswer:", NULL));
+  REQUIRE(same("callFacts", calls) && CALL(1, "REFUSE_ERASURE", DB, "eval", "playAgain"));
+  select_db("combined.db");
+  REQUIRE(OK(DB, "add", "build/check/finite-lib.lang"));
+  REQUIRE(OK(DB, "add", "build/check/moves.lang"));
+  REQUIRE(put("def answerPoint : Proof (Hist -> Catalog -> RunPoint (Rows Verdict)) :=\n"
+              "  fun h c => pair h (pair (locate Verdict (pureQ Verdict unknown) c) h)\n"));
+  REQUIRE(OK(DB, "query", "refs", "answerPoint") && contains(out, "RunPoint transparent\n") &&
+          contains(out, "locate transparent\n"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "answerPoint"));
+  return 1;
+}
+
 static int sql(sqlite3 *s, const char *command) {
   fprintf(trace, "sql %s\n", command);
   return sqlite3_exec(s, command, NULL, NULL, NULL) == SQLITE_OK ||
@@ -839,7 +1039,7 @@ int store_program(const char *path, int kernel) {
   if (kernel) {
     sqlite3 *s = NULL;
     sqlite3_stmt *q = NULL;
-    char ids[128][65];
+    static char ids[2048][65];
     unsigned count = 0;
     int ok = live_reader(&s) &&
       sqlite3_prepare_v2(s, "SELECT hash FROM names ORDER BY id", -1, &q, NULL) == SQLITE_OK;
@@ -847,7 +1047,7 @@ int store_program(const char *path, int kernel) {
     while (ok && (rc = sqlite3_step(q)) == SQLITE_ROW) {
       const char *raw = sqlite3_column_type(q, 0) == SQLITE_TEXT ?
         (const char *)sqlite3_column_text(q, 0) : NULL;
-      if (!raw || sqlite3_column_bytes(q, 0) != 64 || count >= 128) ok = 0;
+      if (!raw || sqlite3_column_bytes(q, 0) != 64 || count >= sizeof ids / sizeof ids[0]) ok = 0;
       else {
         memcpy(ids[count], raw, 64);
         ids[count++][64] = 0;
@@ -904,6 +1104,9 @@ void store_tests(void) {
   type_use();
   obligations();
   proofs();
+  cell_packages();
+  terminal_packages();
+  if (search_packages()) image_packages();
   conflict();
   late_write();
   snapshot();

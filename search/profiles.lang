@@ -1,0 +1,29 @@
+-- A point includes all evidence at the key. The chart is an explicit
+-- parameter. It can distinguish several acquisitions at one target.
+def QueryPoint : Proof (Type 0) := Sigma (t : Target) (Evidence t)
+def profile : Proof ((d : Nat) -> Chart QueryPoint d -> (A : Type 0) ->
+  Query A -> VectorOf d A) := fun d h A q i => q (fst (fst h i)) (snd (fst h i))
+def replayQuery : Proof ((d : Nat) -> Chart QueryPoint d -> (A : Type 0) ->
+  VectorOf d A -> Query A) := fun d h A v t e => v (fst (snd h) (pack t e))
+def anyProfile : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  Reaches (Query A) (VectorOf d A) (profile d h A)) := fun d h A =>
+  pack (replayQuery d h A) (fun v => line (fun j => fun i => v (at (snd (snd h) i) j)))
+def moveQuery : Proof ((d : Nat) -> Chart QueryPoint d -> (A : Type 0) ->
+  Reindex d -> Query A -> Query A) := fun d h A g q =>
+  replayQuery d h A (rearrange d A g (profile d h A q))
+def queryTape : Proof ((d : Nat) -> Chart QueryPoint d -> (A : Type 0) ->
+  Fin d -> Query A -> Tape d A) := fun d h A i q => replayTape d A i (profile d h A q)
+def QueryImage : Proof ((d : Nat) -> Chart QueryPoint d -> Type 0 -> Type 1) :=
+  fun d h A => Sigma (i : Fin d)
+    (Prod (FiniteDual d A)
+      (Prod (Factors d A (Query A) (moveQuery d h A) (profile d h A))
+        ((q : Query A) -> (g : Reindex d) -> (j : Fin d) -> Path A
+          (sampleTape d A (roll d A g (queryTape d h A i q)) j)
+          (q (fst (fst h (g j))) (snd (fst h (g j)))))))
+def queryImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  Alphabet A -> Fin d -> QueryImage d h A) := fun d h A letters i =>
+  pack i (pair (finiteDual d A letters i)
+    (pair (factorSlots d A (Query A) (moveQuery d h A) (profile d h A)
+      (anyProfile d h A)
+      (fun g q => snd (anyProfile d h A) (rearrange d A g (profile d h A q))))
+      (fun q g j => refl (profile d h A q (g j)))))

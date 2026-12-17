@@ -1,0 +1,1 @@
+def inventedEnd : Proof Hist := record away (recordAt recipient 1) (refl (replay away))

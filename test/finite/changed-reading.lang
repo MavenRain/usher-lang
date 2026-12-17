@@ -1,0 +1,2 @@
+def pretendCoverage : Proof (FitsCatalog 3 searchPoints afterRead) :=
+  oneBlankFits

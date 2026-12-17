@@ -1,0 +1,2 @@
+def wantedAgain : Proof (Wanted firstEpoch h3) :=
+  pack panel (pair (refl flagYes) (refl (epoch 3)))

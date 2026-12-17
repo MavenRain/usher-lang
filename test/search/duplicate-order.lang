@@ -1,0 +1,4 @@
+def acceptDuplicates : Proof ((f : Failure) -> Path (Result Frozen)
+  (collectAt atTabs onlyAX reusedRequest f bothFunded partialScan)
+  (success Frozen (pack partialScan (pair bothFunded (fun k => emptyEvidence (fst k)))))) :=
+  fun f => refl (collectAt atTabs onlyAX reusedRequest f bothFunded partialScan)

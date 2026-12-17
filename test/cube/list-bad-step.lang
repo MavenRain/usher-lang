@@ -1,0 +1,3 @@
+def badStep : Proof (Path (List Flag) (nil Flag) (nil Flag)) :=
+  fold (fun xs => Path (List Flag) xs xs) (refl (nil Flag))
+    (fun x xs ih => ih) (nil Flag)

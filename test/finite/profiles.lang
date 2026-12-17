@@ -1,0 +1,72 @@
+-- Three inputs. Two share a target and no single catalog contains both.
+def thePanel : Proof QueryPoint := pack panel (emptyEvidence panel)
+def observedPanel : Proof QueryPoint := pack panel threeRecords
+def thePeer : Proof QueryPoint := pack peer (emptyEvidence peer)
+def pointAt : Proof (Fin 3 -> QueryPoint) :=
+  fun i => fold (fun j => QueryPoint) thePanel observedPanel thePeer i
+def pointNumber : Proof (QueryPoint -> Fin 3) :=
+  fun p => flagIf (sameTarget (fst p) panel)
+    (flagIf (nonempty (Observation (fst p)) (fst (snd p))) (fin 3 1) (fin 3 0)) (fin 3 2)
+def searchPoints : Proof (Chart QueryPoint 3) := pack pointAt
+  (pack pointNumber (fun i => fold (fun j => Path (Fin 3) (pointNumber (pointAt j)) j)
+    (refl (fin 3 0)) (refl (fin 3 1)) (refl (fin 3 2)) i))
+def verdictQueries : Proof (QueryImage 3 searchPoints Verdict) :=
+  queryImage 3 searchPoints Verdict verdictAlphabet (fin 3 1)
+def searchFactors : Proof (Factors 3 Verdict (Query Verdict)
+  (moveQuery 3 searchPoints Verdict) (profile 3 searchPoints Verdict)) :=
+  fst (snd (snd verdictQueries))
+def replaySearch : Proof ((v : VectorOf 3 Verdict) -> Path (VectorOf 3 Verdict)
+  (profile 3 searchPoints Verdict (fst (fst searchFactors) v)) v) :=
+  snd (fst searchFactors)
+def seeQuestions : Proof (Query Verdict) := hasQuestion earlyView
+def seeMarks : Proof (Query Verdict) := mentions earlyView mark
+def reportSlots : Proof (VectorOf 3 Verdict) := profile 3 searchPoints Verdict seeQuestions
+def samePaneAgain : Proof (Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (reportSlots (fin 3 0)) (pair (reportSlots (fin 3 1)) (reportSlots (fin 3 2))))
+  (pair unknown (pair conflict unknown))) := refl (pair unknown (pair conflict unknown))
+def allUpdates : Proof ((g : Reindex 3) -> (q : Query Verdict) -> Path (VectorOf 3 Verdict)
+  (profile 3 searchPoints Verdict (moveQuery 3 searchPoints Verdict g q))
+  (rearrange 3 Verdict g (profile 3 searchPoints Verdict q))) := fst (snd searchFactors)
+def actualObservation : Proof ((q : Query Verdict) -> (g : Reindex 3) -> (i : Fin 3) ->
+  Path Verdict
+    (sampleTape 3 Verdict (roll 3 Verdict g (queryTape 3 searchPoints Verdict (fin 3 1) q)) i)
+    (q (fst (pointAt (g i))) (snd (pointAt (g i))))) := snd (snd (snd verdictQueries))
+def setRemote : Proof (Query Verdict -> Query Verdict) := fun q t e =>
+  flagIf (sameTarget t remote) yes (q t e)
+def differentElsewhere : Proof (Query Verdict) := setRemote seeQuestions
+def sameInWindow : Proof ((q : Query Verdict) -> (i : Fin 3) ->
+  Path Verdict (profile 3 searchPoints Verdict q i)
+    (profile 3 searchPoints Verdict (setRemote q) i)) :=
+  fun q i => fold (fun k => Path Verdict (profile 3 searchPoints Verdict q k)
+    (profile 3 searchPoints Verdict (setRemote q) k))
+    (refl (q panel (emptyEvidence panel))) (refl (q panel threeRecords))
+    (refl (q peer (emptyEvidence peer))) i
+def asVector : Proof ((v w : VectorOf 3 Verdict) ->
+  ((i : Fin 3) -> Path Verdict (v i) (w i)) -> Path (VectorOf 3 Verdict) v w) :=
+  fun v w p => line (fun j => fun i => at (p i) j)
+def enoughInWindow : Proof ((p q : Query Verdict) -> Path (VectorOf 3 Verdict)
+  (profile 3 searchPoints Verdict p) (profile 3 searchPoints Verdict q) ->
+  InContexts (Query Verdict) (Reindex 3) (Fin 3) Verdict
+  (moveQuery 3 searchPoints Verdict)
+  (readSlot 3 Verdict (Query Verdict) (profile 3 searchPoints Verdict)) p q) :=
+  fst (factorExact 3 Verdict (Query Verdict) (moveQuery 3 searchPoints Verdict)
+    (profile 3 searchPoints Verdict) searchFactors)
+def indistinguishable : Proof ((q : Query Verdict) ->
+  InContexts (Query Verdict) (Reindex 3) (Fin 3) Verdict
+  (moveQuery 3 searchPoints Verdict)
+  (readSlot 3 Verdict (Query Verdict) (profile 3 searchPoints Verdict)) q (setRemote q)) :=
+  fun q => enoughInWindow q (setRemote q) (asVector (profile 3 searchPoints Verdict q)
+    (profile 3 searchPoints Verdict (setRemote q)) (sameInWindow q))
+def sharedConflict : Proof (Path Verdict (reportSlots (fin 3 1))
+  (profile 3 searchPoints Verdict differentElsewhere (fin 3 1))) :=
+  indistinguishable seeQuestions (fin 3 1) (stay 3)
+def sufficientObservations : Proof (Separates (Query Verdict) (Reindex 3) (Fin 3) Verdict
+  (VectorOf 3 Verdict) (moveQuery 3 searchPoints Verdict)
+  (readSlot 3 Verdict (Query Verdict) (profile 3 searchPoints Verdict))
+  (profile 3 searchPoints Verdict)) :=
+  snd (factorExact 3 Verdict (Query Verdict) (moveQuery 3 searchPoints Verdict)
+    (profile 3 searchPoints Verdict) searchFactors)
+def leaveWindow : Proof (Path (Prod Verdict Verdict)
+  (pair (seeQuestions remote (emptyEvidence remote))
+    (differentElsewhere remote (emptyEvidence remote))) (pair unknown yes)) :=
+  refl (pair unknown yes)

@@ -1,0 +1,17 @@
+-- The three fields of the pre-existing ticket index have distinct types.
+def identityParts : Proof (Path (Type 0) Target
+  (Prod (Prod (Fin 0 -> Unit) Nat)
+    (Prod (Prod (Fin 1 -> Unit) Nat) (Prod (Fin 2 -> Unit) Nat)))) :=
+  refl Target
+def recover : Proof ((t : Target) -> Path Target
+  (pair (fst t) (pair (fst (snd t)) (snd (snd t)))) t) :=
+  fun t => refl t
+def reasons : Proof (Failure -> Failure) :=
+  fun reason => fold (fun f => Failure)
+    (fin Failure 0) (fin Failure 1) (fin Failure 2) (fin Failure 3)
+    (fin Failure 4) (fin Failure 5) (fin Failure 6) reason
+def allReasons : Proof ((f : Failure) -> Path Failure (reasons f) f) :=
+  fun f => fold (fun g => Path Failure (reasons g) g)
+    (refl (fin Failure 0)) (refl (fin Failure 1)) (refl (fin Failure 2))
+    (refl (fin Failure 3)) (refl (fin Failure 4)) (refl (fin Failure 5))
+    (refl (fin Failure 6)) f

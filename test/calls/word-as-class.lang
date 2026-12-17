@@ -1,0 +1,1 @@
+def countSteps : Proof (Path (Batch Endo) flipTwice noOperations) := refl noOperations

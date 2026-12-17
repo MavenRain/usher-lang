@@ -1,0 +1,5 @@
+def swapFailure : Proof ((f : Failure) -> Completed (Result SearchResult)
+  (failedScan f gone) beforeVisit (failure SearchResult hidden) beforeVisit) :=
+  fun f => inc (pack (pair (failure Inventory gone) beforeVisit)
+    (pair (inc (pair (refl beforeVisit) (refl (pair (failure Inventory gone) beforeVisit))))
+      (inc (refl (pair (failure SearchResult hidden) beforeVisit)))))

@@ -1,0 +1,44 @@
+-- A fixed value has one code. Reconstruction still requires Fits.
+def singleton : Proof ((A : Type 0) -> A -> Chart A 1) := fun A x =>
+  pack (fun i => x) (pack (fun v => fin 1 0)
+    (fun i => fold (fun j => Path (Fin 1) (fin 1 0) j) (refl (fin 1 0)) i))
+def flagIndex : Proof (Flag -> Fin 2) := fun b => flagIf b (fin 2 1) (fin 2 0)
+def chooseTwo : Proof ((A : Type 0) -> (p : A -> Flag) -> (x y : A) ->
+  Path Flag (p x) flagNo -> Path Flag (p y) flagYes -> Chart A 2) :=
+  fun A p x y left right =>
+    pack (fun i => fold (fun j => A) x y i) (pack (fun a => flagIndex (p a))
+      (fun i => fold (fun j => Path (Fin 2)
+        (flagIndex (p (fold (fun k => A) x y j))) j)
+        (ap flagIndex left) (ap flagIndex right) i))
+
+-- One recorded sample from each source at the same target.
+def samplesAt : Proof ((t : Target) -> Sample t ax -> Sample t shot ->
+  Chart (SomeSample t) 2) := fun t a b =>
+  pack (fun i => fold (fun j => SomeSample t) (pack ax a) (pack shot b) i)
+    (pack (fun x => fst x) (fun i => fold (fun j => Path Source
+      (fst (fold (fun k => SomeSample t) (pack ax a) (pack shot b) j)) j)
+      (refl ax) (refl shot) i))
+def sampled : Proof ((t : Target) -> Sample t ax -> Sample t shot -> CellPackage) :=
+  fun t a b => records (SomeSample t) 2 (samplesAt t a b)
+
+-- All seven failures and one specific successful answer.
+def outcomeAt : Proof ((A : Type 0) -> A -> Fin 8 -> Result A) := fun A x i =>
+  fold (fun j => Result A) (failure A gone) (failure A denied) (failure A unsupported)
+    (failure A hidden) (failure A unbound) (failure A changed) (failure A timeout)
+    (success A x) i
+def outcomeKey : Proof ((A : Type 0) -> Result A -> Fin 8) := fun A r =>
+  either (onFailure (Fin 8) (fin 8 0) (fin 8 1) (fin 8 2) (fin 8 3) (fin 8 4)
+    (fin 8 5) (fin 8 6)) (fun y => fin 8 7) r
+def outcomesFor : Proof ((A : Type 0) -> A -> Chart (Result A) 8) := fun A x =>
+  pack (outcomeAt A x) (pack (outcomeKey A)
+    (fun i => fold (fun j => Path (Fin 8) (outcomeKey A (outcomeAt A x j)) j)
+      (refl (fin 8 0)) (refl (fin 8 1)) (refl (fin 8 2)) (refl (fin 8 3))
+      (refl (fin 8 4)) (refl (fin 8 5)) (refl (fin 8 6)) (refl (fin 8 7)) i))
+def representedFailure : Proof ((A : Type 0) -> (x : A) -> (f : Failure) ->
+  Fits (Result A) 8 (outcomesFor A x) (failure A f)) := fun A x f =>
+  fold (fun g => Fits (Result A) 8 (outcomesFor A x) (failure A g))
+    (refl (failure A gone)) (refl (failure A denied)) (refl (failure A unsupported))
+    (refl (failure A hidden)) (refl (failure A unbound)) (refl (failure A changed))
+    (refl (failure A timeout)) f
+def resultsFor : Proof ((A : Type 0) -> A -> CellPackage) :=
+  fun A x => records (Result A) 8 (outcomesFor A x)

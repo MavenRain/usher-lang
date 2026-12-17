@@ -1,0 +1,40 @@
+def questionsHere : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  boundedQuery 3 searchPoints Verdict verdictAlphabet seeQuestions
+def expectedSlots : Proof (VectorOf 3 Verdict) :=
+  fun i => fold (fun k => Verdict) unknown conflict unknown i
+def checkSlots : Proof ((v : VectorOf 3 Verdict) -> Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (v (fin 3 0)) (pair (v (fin 3 1)) (v (fin 3 2))))
+  (pair unknown (pair conflict unknown)) -> Path (VectorOf 3 Verdict) v expectedSlots) :=
+  fun v p => asVector v expectedSlots (fun i =>
+    fold (fun k => Path Verdict (v k) (expectedSlots k))
+      (line (fun j => fst (at p j))) (line (fun j => fst (snd (at p j))))
+      (line (fun j => snd (snd (at p j)))) i)
+def recordSlots : Proof ((q : Query Verdict) -> Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (profile 3 searchPoints Verdict q (fin 3 0))
+    (pair (profile 3 searchPoints Verdict q (fin 3 1)) (profile 3 searchPoints Verdict q (fin 3 2))))
+  (pair unknown (pair conflict unknown)) -> (v : VectorOf 3 Verdict) ->
+  Path (VectorOf 3 Verdict) expectedSlots v -> BoundedQuery 3 searchPoints Verdict) :=
+  fun q p v w => pack q (pair verdictAlphabet (pack v (follow (VectorOf 3 Verdict)
+    (profile 3 searchPoints Verdict q) expectedSlots v
+    (checkSlots (profile 3 searchPoints Verdict q) p) w)))
+def exactQuestions : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  recordSlots seeQuestions samePaneAgain expectedSlots (refl expectedSlots)
+def marksHere : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  boundedQuery 3 searchPoints Verdict verdictAlphabet seeMarks
+def acceptedHere : Proof (BoundedQuery 3 searchPoints Flag) :=
+  mapBounded 3 searchPoints Verdict Flag mandatory bitAlphabet questionsHere
+def relatedHere : Proof (BoundedQuery 3 searchPoints (Prod Verdict Verdict)) :=
+  pairBounded 3 searchPoints Verdict Verdict questionsHere marksHere
+def combinedHere : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  mapBounded 3 searchPoints (Prod Verdict Verdict) Verdict
+    (fun p => both (fst p) (snd p)) verdictAlphabet relatedHere
+def composedAt : Proof (Path (Prod Flag (Prod (Prod Verdict Verdict) Verdict))
+  (pair (fst (snd (snd acceptedHere)) (fin 3 1))
+    (pair (fst (snd (snd relatedHere)) (fin 3 1)) (fst (snd (snd combinedHere)) (fin 3 1))))
+  (pair flagNo (pair (pair conflict yes) conflict))) :=
+  refl (pair flagNo (pair (pair conflict yes) conflict))
+def constantAt : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  boundedQuery 3 searchPoints Verdict verdictAlphabet (pureQ Verdict unknown)
+def useCertificate : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  (b : BoundedQuery d h A) -> Path (VectorOf d A)
+    (profile d h A (fst b)) (fst (snd (snd b)))) := fun d h A b => snd (snd (snd b))

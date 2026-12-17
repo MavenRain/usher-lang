@@ -1,0 +1,3 @@
+-- A constant map cannot have a section at identityBit.
+def unreachable : Proof (Reaches Signals Endo (fun v => alwaysNo)) :=
+  pack replaySignals (fun f => refl f)

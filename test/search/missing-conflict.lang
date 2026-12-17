@@ -1,0 +1,1 @@
+def discardChallenge : Proof (Path Verdict (mix earlyView) yes) := refl yes

@@ -1,0 +1,2 @@
+def decideAll : Proof ((A : Type 0) -> (a b : A) -> Sum (Path A a b) (Path A a b -> Fin 0)) :=
+  fun A a b => natEq A a b

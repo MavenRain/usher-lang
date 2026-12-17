@@ -1,0 +1,642 @@
+-- Algebra for unary cells. A label is an operation with one continuation.
+-- The equations identify a neutral cell and collapse two nested cells.
+def ProductOn : Proof (Type 0 -> Type 0) := fun M => M -> M -> M
+
+def Monoid : Proof ((M : Type 0) -> M -> ProductOn M -> Type 0) :=
+  fun M e mul =>
+    Prod ((x : M) -> Path (Prod M M) (pair (mul e x) (mul x e)) (pair x x))
+         ((x y z : M) -> Path M (mul (mul x y) z) (mul x (mul y z)))
+
+def goBack : Proof ((X : Type 0) -> (x y : X) -> Path X x y -> Path X y x) :=
+  fun X x y p => transport (fun i => Path X (at p i) x) (refl x)
+def follow : Proof ((X : Type 0) -> (x y z : X) ->
+  Path X x y -> Path X y z -> Path X x z) :=
+  fun X x y z p q => transport (fun i => Path X x (at q i)) p
+
+def leftUnit : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (x : M) -> Path M (mul e x) x) :=
+  fun M e mul h x => line (fun i => fst (at (fst h x) i))
+def rightUnit : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (x : M) -> Path M (mul x e) x) :=
+  fun M e mul h x => line (fun i => snd (at (fst h x) i))
+
+-- A writer stores a word of cells (modulo the equations) and a result.
+def Writer : Proof (Type 0 -> Type 0 -> Type 0) := fun M A => Prod M A
+def give : Proof ((M : Type 0) -> M -> (A : Type 0) -> A -> Writer M A) :=
+  fun M e A x => pair e x
+def thenCell : Proof ((M : Type 0) -> ProductOn M -> (A B : Type 0) ->
+  Writer M A -> (A -> Writer M B) -> Writer M B) :=
+  fun M mul A B w f => pair (mul (fst w) (fst (f (snd w)))) (snd (f (snd w)))
+def putCell : Proof ((M : Type 0) -> ProductOn M -> (A : Type 0) ->
+  M -> Writer M A -> Writer M A) :=
+  fun M mul A m w => pair (mul m (fst w)) (snd w)
+
+def CellLaws : Proof ((M : Type 0) -> M -> ProductOn M -> Type 1) :=
+  fun M e mul =>
+  Prod ((A B : Type 0) -> (a : A) -> (f : A -> Writer M B) ->
+    Path (Writer M B) (thenCell M mul A B (give M e A a) f) (f a))
+  (Prod ((A : Type 0) -> (w : Writer M A) ->
+    Path (Writer M A) (thenCell M mul A A w (give M e A)) w)
+  (Prod ((A B C : Type 0) -> (w : Writer M A) ->
+    (f : A -> Writer M B) -> (g : B -> Writer M C) ->
+    Path (Writer M C)
+      (thenCell M mul B C (thenCell M mul A B w f) g)
+      (thenCell M mul A C w (fun a => thenCell M mul B C (f a) g)))
+  (Prod ((A : Type 0) -> (w : Writer M A) ->
+    Path (Writer M A) (putCell M mul A e w) w)
+  (Prod ((A : Type 0) -> (x y : M) -> (w : Writer M A) ->
+    Path (Writer M A) (putCell M mul A (mul x y) w)
+      (putCell M mul A x (putCell M mul A y w)))
+    ((A B : Type 0) -> (x : M) -> (w : Writer M A) -> (f : A -> Writer M B) ->
+    Path (Writer M B)
+      (thenCell M mul A B (putCell M mul A x w) f)
+      (putCell M mul B x (thenCell M mul A B w f)))))))
+
+def cellLaws : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> CellLaws M e mul) :=
+  fun M e mul h =>
+    pair (fun A B a f => line (fun i => pair
+      (at (leftUnit M e mul h (fst (f a))) i) (snd (f a))))
+   (pair (fun A w => line (fun i => pair
+      (at (rightUnit M e mul h (fst w)) i) (snd w)))
+   (pair (fun A B C w f g => line (fun i => pair
+      (at (snd h (fst w) (fst (f (snd w))) (fst (g (snd (f (snd w)))))) i)
+      (snd (g (snd (f (snd w)))))))
+   (pair (fun A w => line (fun i => pair
+      (at (leftUnit M e mul h (fst w)) i) (snd w)))
+   (pair (fun A x y w => line (fun i => pair (at (snd h x y (fst w)) i) (snd w)))
+         (fun A B x w f => line (fun i => pair
+           (at (snd h x (fst w) (fst (f (snd w)))) i) (snd (f (snd w)))))))))
+
+-- The dual observes a result at each word. Acting by x exposes its suffixes.
+def Trace : Proof (Type 0 -> Type 0 -> Type 0) := fun M A => M -> A
+def extractCell : Proof ((M : Type 0) -> M -> (A : Type 0) -> Trace M A -> A) :=
+  fun M e A v => v e
+def shiftCell : Proof ((M : Type 0) -> ProductOn M -> (A : Type 0) ->
+  M -> Trace M A -> Trace M A) :=
+  fun M mul A x v y => v (mul x y)
+def extendCell : Proof ((M : Type 0) -> ProductOn M -> (A B : Type 0) ->
+  Trace M A -> (Trace M A -> B) -> Trace M B) :=
+  fun M mul A B v f x => f (shiftCell M mul A x v)
+
+def DualLaws : Proof ((M : Type 0) -> M -> ProductOn M -> Type 1) :=
+  fun M e mul =>
+  Prod ((A B : Type 0) -> (v : Trace M A) -> (f : Trace M A -> B) ->
+    Path B (extractCell M e B (extendCell M mul A B v f)) (f v))
+  (Prod ((A : Type 0) -> (v : Trace M A) ->
+    Path (Trace M A) (extendCell M mul A A v (extractCell M e A)) v)
+  (Prod ((A B C : Type 0) -> (v : Trace M A) ->
+    (f : Trace M A -> B) -> (g : Trace M B -> C) ->
+    Path (Trace M C)
+      (extendCell M mul B C (extendCell M mul A B v f) g)
+      (extendCell M mul A C v (fun w => g (extendCell M mul A B w f))))
+  (Prod ((A : Type 0) -> (v : Trace M A) ->
+    Path (Trace M A) (shiftCell M mul A e v) v)
+  (Prod ((A : Type 0) -> (x y : M) -> (v : Trace M A) ->
+    Path (Trace M A) (shiftCell M mul A (mul x y) v)
+      (shiftCell M mul A y (shiftCell M mul A x v)))
+    ((A B : Type 0) -> (x : M) -> (v : Trace M A) -> (f : Trace M A -> B) ->
+    Path (Trace M B) (shiftCell M mul B x (extendCell M mul A B v f))
+      (extendCell M mul A B (shiftCell M mul A x v) f))))))
+
+def dualLaws : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> DualLaws M e mul) :=
+  fun M e mul h =>
+    pair (fun A B v f => line (fun i =>
+      f (fun x => v (at (leftUnit M e mul h x) i))))
+   (pair (fun A v => line (fun i => fun x => v (at (rightUnit M e mul h x) i)))
+   (pair (fun A B C v f g => line (fun i => fun x =>
+      g (fun y => f (fun z => v (at (snd h x y z) i)))))
+   (pair (fun A v => line (fun i => fun x => v (at (leftUnit M e mul h x) i)))
+   (pair (fun A x y v => line (fun i => fun z => v (at (snd h x y z) i)))
+         (fun A B x v f => line (fun i => fun y =>
+           f (fun z => v (at (snd h x y z) i))))))))
+
+-- Both sides act on a word. These pairs are unrelated to dimensions.
+def Tw : Proof (Type 0 -> Type 0) := fun M => Prod M M
+def twUnit : Proof ((M : Type 0) -> M -> Tw M) := fun M e => pair e e
+def twMul : Proof ((M : Type 0) -> ProductOn M -> ProductOn (Tw M)) :=
+  fun M mul p q => pair (mul (fst p) (fst q)) (mul (snd q) (snd p))
+def sandwich : Proof ((M : Type 0) -> ProductOn M -> Tw M -> M -> M) :=
+  fun M mul p x => mul (mul (fst p) x) (snd p)
+
+def Action : Proof ((C X : Type 0) -> C -> ProductOn C -> (C -> X -> X) -> Type 0) :=
+  fun C X id compose act =>
+  Prod ((x : X) -> Path X (act id x) x)
+       ((p q : C) -> (x : X) -> Path X (act (compose p q) x) (act p (act q x)))
+
+def twMonoid : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> Monoid (Tw M) (twUnit M e) (twMul M mul)) :=
+  fun M e mul h =>
+  pair (fun p => line (fun i =>
+    pair (pair (at (leftUnit M e mul h (fst p)) i) (at (rightUnit M e mul h (snd p)) i))
+         (pair (at (rightUnit M e mul h (fst p)) i) (at (leftUnit M e mul h (snd p)) i))))
+    (fun p q r => line (fun i => pair
+      (at (snd h (fst p) (fst q) (fst r)) i)
+      (at (goBack M (mul (mul (snd r) (snd q)) (snd p))
+        (mul (snd r) (mul (snd q) (snd p))) (snd h (snd r) (snd q) (snd p))) i)))
+
+def reassociate : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (a c x d b : M) ->
+  Path M (mul (mul (mul a c) x) (mul d b)) (mul (mul a (mul (mul c x) d)) b)) :=
+  fun M e mul h a c x d b =>
+  follow M (mul (mul (mul a c) x) (mul d b)) (mul (mul (mul (mul a c) x) d) b)
+    (mul (mul a (mul (mul c x) d)) b)
+    (goBack M (mul (mul (mul (mul a c) x) d) b) (mul (mul (mul a c) x) (mul d b))
+      (snd h (mul (mul a c) x) d b))
+    (follow M (mul (mul (mul (mul a c) x) d) b) (mul (mul (mul a (mul c x)) d) b)
+      (mul (mul a (mul (mul c x) d)) b)
+      (line (fun i => mul (mul (at (snd h a c x) i) d) b))
+      (line (fun i => mul (at (snd h a (mul c x) d) i) b)))
+
+def twAction : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> Action (Tw M) M (twUnit M e) (twMul M mul) (sandwich M mul)) :=
+  fun M e mul h =>
+  pair (fun x => follow M (mul (mul e x) e) (mul e x) x
+          (rightUnit M e mul h (mul e x)) (leftUnit M e mul h x))
+       (fun p q x => reassociate M e mul h (fst p) (fst q) x (snd q) (snd p))
+
+def TwoSided : Proof ((M : Type 0) -> ProductOn M -> (O : Type 0) ->
+  (M -> O) -> M -> M -> Type 0) :=
+  fun M mul O o x y => (a b : M) ->
+    Path O (o (mul (mul a x) b)) (o (mul (mul a y) b))
+
+-- One observer at a time. A contextual equality implies ordinary equality of answers.
+def cancelContext : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (O : Type 0) -> (o : M -> O) -> (x y : M) ->
+  TwoSided M mul O o x y -> Path O (o x) (o y)) :=
+  fun M e mul h O o x y rel =>
+  transport (fun i => Path O (o (at (fst (twAction M e mul h) x) i))
+                            (o (at (fst (twAction M e mul h) y) i))) (rel e e)
+
+def underContext : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (O : Type 0) -> (o : M -> O) -> (x y : M) ->
+  TwoSided M mul O o x y -> (p : Tw M) ->
+  TwoSided M mul O o (sandwich M mul p x) (sandwich M mul p y)) :=
+  fun M e mul h O o x y rel p a b =>
+  transport (fun i => Path O
+    (o (at (snd (twAction M e mul h) (pair a b) p x) i))
+    (o (at (snd (twAction M e mul h) (pair a b) p y) i)))
+    (rel (mul a (fst p)) (mul (snd p) b))
+
+-- The four endomorphisms of a bit form a noncommutative monoid.
+def Endo : Proof (Type 0) := Flag -> Flag
+def identityBit : Proof Endo := fun b => b
+def alwaysNo : Proof Endo := fun b => flagNo
+def alwaysYes : Proof Endo := fun b => flagYes
+def after : Proof (ProductOn Endo) := fun f g b => f (g b)
+def atNo : Proof (Endo -> Flag) := fun f => f flagNo
+def endoMonoid : Proof (Monoid Endo identityBit after) :=
+  pair (fun f => refl (pair f f)) (fun f g h => refl (after f (after g h)))
+
+-- A finite carrier has an exact enumeration. Each direction is checked.
+def Coding : Proof (Type 0 -> Type 0 -> Type 0) :=
+  fun X Y => Sigma (encode : X -> Y) (Sigma (decode : Y -> X)
+    (Prod ((x : X) -> Path X (decode (encode x)) x)
+          ((y : Y) -> Path Y (encode (decode y)) y)))
+
+def twCodes : Proof ((M : Type 0) -> (n : Nat) -> Coding M (Fin n) ->
+  Coding (Tw M) (Prod (Fin n) (Fin n))) :=
+  fun M n c =>
+  pack (fun p => pair (fst c (fst p)) (fst c (snd p)))
+    (pack (fun p => pair (fst (snd c) (fst p)) (fst (snd c) (snd p)))
+      (pair (fun p => line (fun i => pair
+               (at (fst (snd (snd c)) (fst p)) i) (at (fst (snd (snd c)) (snd p)) i)))
+            (fun p => line (fun i => pair
+               (at (snd (snd (snd c)) (fst p)) i) (at (snd (snd (snd c)) (snd p)) i)))))
+
+def Twisted : Proof ((M : Type 0) -> Nat -> M -> ProductOn M -> Type 0) :=
+  fun M n e mul =>
+  Prod (Coding M (Fin n)) (Prod (Monoid M e mul)
+  (Prod (Coding (Tw M) (Prod (Fin n) (Fin n)))
+  (Prod (Monoid (Tw M) (twUnit M e) (twMul M mul))
+        (Action (Tw M) M (twUnit M e) (twMul M mul) (sandwich M mul)))))
+def twist : Proof ((M : Type 0) -> (n : Nat) -> (e : M) -> (mul : ProductOn M) ->
+  Coding M (Fin n) -> Monoid M e mul -> Twisted M n e mul) :=
+  fun M n e mul c h =>
+    pair c (pair h (pair (twCodes M n c) (pair (twMonoid M e mul h) (twAction M e mul h))))
+
+-- Two bits. Case analysis here proves a family over all four pairs.
+def Bits : Proof (Type 0) := Prod Flag Flag
+def casesBits : Proof ((P : Bits -> Type 0) ->
+  P (pair flagNo flagNo) -> P (pair flagYes flagNo) ->
+  P (pair flagNo flagYes) -> P (pair flagYes flagYes) -> (r : Bits) -> P r) :=
+  fun P nn yn ny yy r =>
+    flagIf (fst r) (fun x => P (pair x (snd r)))
+      (flagIf (snd r) (fun y => P (pair flagYes y)) yy yn)
+      (flagIf (snd r) (fun y => P (pair flagNo y)) ny nn)
+
+def Verdict : Proof (Type 0) := Bits
+def unknown : Proof Verdict := pair flagNo flagNo
+def yes : Proof Verdict := pair flagYes flagNo
+def no : Proof Verdict := pair flagNo flagYes
+def conflict : Proof Verdict := pair flagYes flagYes
+def encodeReport : Proof (Verdict -> Fin 4) :=
+  fun r => flagIf (fst r)
+    (flagIf (snd r) (fin 4 3) (fin 4 1))
+    (flagIf (snd r) (fin 4 2) (fin 4 0))
+def decodeReport : Proof (Fin 4 -> Verdict) :=
+  fun j => fold (fun i => Verdict) unknown yes no conflict j
+def verdictCodes : Proof (Coding Verdict (Fin 4)) :=
+  pack encodeReport (pack decodeReport
+    (pair (casesBits (fun r => Path Verdict (decodeReport (encodeReport r)) r)
+            (refl unknown) (refl yes) (refl no) (refl conflict))
+          (fun j => fold (fun i => Path (Fin 4) (encodeReport (decodeReport i)) i)
+            (refl (fin 4 0)) (refl (fin 4 1)) (refl (fin 4 2)) (refl (fin 4 3)) j)))
+
+-- Tabulate an arbitrary bit function. Repeated use of flagIf suffices
+-- for the pointwise inverse, including at an unknown argument.
+def endoTable : Proof (Endo -> Bits) := fun f => pair (f flagNo) (f flagYes)
+def runTable : Proof (Bits -> Endo) := fun r x => flagIf x (snd r) (fst r)
+def endoCodes : Proof (Coding Endo (Fin 4)) :=
+  pack (fun f => encodeReport (endoTable f)) (pack (fun j => runTable (decodeReport j))
+    (pair (fun f => follow Endo (runTable (decodeReport (encodeReport (endoTable f))))
+            (runTable (endoTable f)) f
+            (ap runTable (fst (snd (snd verdictCodes)) (endoTable f)))
+            (line (fun i => fun b => at (flagIf b
+              (fun x => Path Flag (runTable (endoTable f) x) (f x))
+              (refl (f flagYes)) (refl (f flagNo))) i)))
+          (snd (snd (snd verdictCodes)))))
+def endoTwist : Proof (Twisted Endo 4 identityBit after) :=
+  twist Endo 4 identityBit after endoCodes endoMonoid
+
+-- X is the original input, C a closed set of contexts, I the observer
+-- index, O the answer type and Q the proposed class type.
+def InContexts : Proof ((X C I O : Type 0) -> (C -> X -> X) ->
+  (I -> X -> O) -> X -> X -> Type 0) :=
+  fun X C I O act see x y => (i : I) -> (c : C) ->
+    Path O (see i (act c x)) (see i (act c y))
+def Reaches : Proof ((X Q : Type 0) -> (X -> Q) -> Type 0) :=
+  fun X Q q => Sigma (represent : Q -> X) ((r : Q) -> Path Q (q (represent r)) r)
+def Updates : Proof ((X C Q : Type 0) -> (C -> X -> X) -> (X -> Q) -> Type 0) :=
+  fun X C Q act q => Sigma (step : C -> Q -> Q)
+    ((c : C) -> (x : X) -> Path Q (q (act c x)) (step c (q x)))
+def Readout : Proof ((X I O Q : Type 0) -> (I -> X -> O) -> (X -> Q) -> Type 0) :=
+  fun X I O Q see q => Sigma (read : I -> Q -> O)
+    ((i : I) -> (x : X) -> Path O (see i x) (read i (q x)))
+def Preserves : Proof ((X C Q : Type 0) -> (C -> X -> X) -> (X -> Q) -> Type 0) :=
+  fun X C Q act q => (x y : X) -> Path Q (q x) (q y) -> (c : C) ->
+    Path Q (q (act c x)) (q (act c y))
+def Separates : Proof ((X C I O Q : Type 0) -> (C -> X -> X) ->
+  (I -> X -> O) -> (X -> Q) -> Type 0) :=
+  fun X C I O Q act see q => (x y : X) ->
+    InContexts X C I O act see x y -> Path Q (q x) (q y)
+def Exact : Proof ((X C I O Q : Type 0) -> (C -> X -> X) ->
+  (I -> X -> O) -> (X -> Q) -> Type 0) :=
+  fun X C I O Q act see q =>
+  Prod ((x y : X) -> Path Q (q x) (q y) -> InContexts X C I O act see x y)
+       (Separates X C I O Q act see q)
+
+def EvidenceFor : Proof ((X C I O Q : Type 0) -> Nat -> (C -> X -> X) ->
+  (I -> X -> O) -> (X -> Q) -> Type 0) :=
+  fun X C I O Q n act see q =>
+  Prod (Coding Q (Fin n))
+  (Prod (Reaches X Q q)
+  (Prod (Updates X C Q act q)
+  (Prod (Readout X I O Q see q)
+  (Prod (Preserves X C Q act q) (Exact X C I O Q act see q)))))
+def Quotient : Proof ((X C I O : Type 0) -> (C -> X -> X) -> (I -> X -> O) -> Type 1) :=
+  fun X C I O act see =>
+    Sigma (Q : Type 0) (Sigma (n : Nat) (Sigma (q : X -> Q)
+      (EvidenceFor X C I O Q n act see q)))
+
+-- Derive preservation and soundness from the commuting squares.
+def preserveClasses : Proof ((X C Q : Type 0) -> (act : C -> X -> X) -> (q : X -> Q) ->
+  Updates X C Q act q -> Preserves X C Q act q) :=
+  fun X C Q act q updates x y p c =>
+    coe (fun j => Path Q (at (snd updates c x) j) (at (snd updates c y) j))
+        one zero (ap (fst updates c) p)
+def exactClasses : Proof ((X C I O Q : Type 0) -> (act : C -> X -> X) ->
+  (see : I -> X -> O) -> (q : X -> Q) -> Preserves X C Q act q ->
+  Readout X I O Q see q -> Separates X C I O Q act see q -> Exact X C I O Q act see q) :=
+  fun X C I O Q act see q stable reads separates =>
+    pair (fun x y p i c => coe (fun j => Path O
+        (at (snd reads i (act c x)) j) (at (snd reads i (act c y)) j))
+      one zero (ap (fst reads i) (stable x y p c))) separates
+
+def certify : Proof ((X C I O Q : Type 0) -> (n : Nat) -> (act : C -> X -> X) ->
+  (see : I -> X -> O) -> (q : X -> Q) -> Coding Q (Fin n) -> Reaches X Q q ->
+  Updates X C Q act q -> Readout X I O Q see q -> Separates X C I O Q act see q ->
+  Quotient X C I O act see) :=
+  fun X C I O Q n act see q codes reach updates reads separates =>
+    pack Q (pack n (pack q (pair codes (pair reach (pair updates (pair reads
+      (pair (preserveClasses X C Q act q updates)
+            (exactClasses X C I O Q act see q
+              (preserveClasses X C Q act q updates) reads separates))))))))
+
+-- The presentation fixes the available operations and contexts.
+def surrounding : Proof ((M A : Type 0) -> ProductOn M -> Tw M -> Writer M A -> Writer M A) :=
+  fun M A mul p w => pair (sandwich M mul p (fst w)) (snd w)
+def CellImage : Proof ((M A I O : Type 0) -> M -> ProductOn M ->
+  (I -> Writer M A -> O) -> Type 1) :=
+  fun M A I O e mul see =>
+    Prod (Monoid M e mul) (Prod (CellLaws M e mul)
+      (Quotient (Writer M A) (Tw M) I O (surrounding M A mul) see))
+def DualImage : Proof ((M A I O : Type 0) -> M -> ProductOn M ->
+  (I -> Trace M A -> O) -> Type 1) :=
+  fun M A I O e mul see =>
+    Prod (Monoid M e mul) (Prod (DualLaws M e mul)
+      (Quotient (Trace M A) M I O (shiftCell M mul A) see))
+
+-- The dual observers see a signal only at the two constant functions.
+def Signals : Proof (Type 0) := Trace Endo Flag
+def reindex : Proof (Endo -> Signals -> Signals) := shiftCell Endo after Flag
+def sampleAt : Proof (Flag -> Signals -> Flag) := fun b v => v (fun x => b)
+def readSignals : Proof (Signals -> Endo) := fun v b => sampleAt b v
+def replaySignals : Proof (Endo -> Signals) := fun f g => f (g flagNo)
+def signalSection : Proof (Reaches Signals Endo readSignals) :=
+  pack replaySignals (fun f => refl f)
+def signalUpdates : Proof (Updates Signals Endo Endo reindex readSignals) :=
+  pack (fun g f => after f g) (fun g v => refl (readSignals (reindex g v)))
+def signalReadout : Proof (Readout Signals Flag Flag Endo sampleAt readSignals) :=
+  pack (fun b f => f b) (fun b v => refl (sampleAt b v))
+def signalSeparation : Proof (Separates Signals Endo Flag Flag Endo reindex sampleAt readSignals) :=
+  fun v w obs => line (fun i => fun b => at (obs b identityBit) i)
+def signalQuotient : Proof (Quotient Signals Endo Flag Flag reindex sampleAt) :=
+  certify Signals Endo Flag Flag Endo 4 reindex sampleAt readSignals
+    endoCodes signalSection signalUpdates signalReadout signalSeparation
+def signals : Proof (DualImage Endo Flag Flag Flag identityBit after sampleAt) :=
+  pair endoMonoid (pair (dualLaws Endo identityBit after endoMonoid) signalQuotient)
+def firstSample : Proof Signals := fun f => f flagNo
+def secondSample : Proof Signals := fun f => f flagYes
+def sameSamples : Proof (InContexts Signals Endo Flag Flag reindex sampleAt firstSample secondSample) :=
+  fun b g => refl (g b)
+
+-- D7. Pool support and counterevidence independently.
+def orBit : Proof (ProductOn Flag) := fun a b => flagIf a flagYes b
+def orUnits : Proof ((a : Flag) ->
+  Path (Prod Flag Flag) (pair (orBit flagNo a) (orBit a flagNo)) (pair a a)) :=
+  fun a => flagIf a
+    (fun x => Path (Prod Flag Flag) (pair (orBit flagNo x) (orBit x flagNo)) (pair x x))
+    (refl (pair flagYes flagYes)) (refl (pair flagNo flagNo))
+def orAssoc : Proof ((a b c : Flag) ->
+  Path Flag (orBit (orBit a b) c) (orBit a (orBit b c))) :=
+  fun a b c => flagIf a (fun x => Path Flag (orBit (orBit x b) c) (orBit x (orBit b c)))
+    (refl flagYes) (refl (orBit b c))
+def pool : Proof (ProductOn Verdict) :=
+  fun r s => pair (orBit (fst r) (fst s)) (orBit (snd r) (snd s))
+def poolMonoid : Proof (Monoid Verdict unknown pool) :=
+  pair (fun r => line (fun i =>
+    pair (pair (fst (at (orUnits (fst r)) i)) (fst (at (orUnits (snd r)) i)))
+         (pair (snd (at (orUnits (fst r)) i)) (snd (at (orUnits (snd r)) i)))))
+    (fun r s t => line (fun i =>
+      pair (at (orAssoc (fst r) (fst s) (fst t)) i)
+           (at (orAssoc (snd r) (snd s) (snd t)) i)))
+def verdictTwist : Proof (Twisted Verdict 4 unknown pool) :=
+  twist Verdict 4 unknown pool verdictCodes poolMonoid
+
+-- List concatenation is the free word operation for unary cells.
+def cat : Proof ((A : Type 0) -> ProductOn (List A)) :=
+  fun A xs ys => fold (fun zs => List A) ys (fun a zs ih => cons a ih) xs
+def catMonoid : Proof ((A : Type 0) -> Monoid (List A) (nil A) (cat A)) :=
+  fun A =>
+  pair (fun xs => fold
+    (fun us => Path (Prod (List A) (List A))
+      (pair (cat A (nil A) us) (cat A us (nil A))) (pair us us))
+    (refl (pair (nil A) (nil A)))
+    (fun a us ih => line (fun i =>
+       pair (cons a (fst (at ih i))) (cons a (snd (at ih i))))) xs)
+    (fun xs ys zs => fold
+      (fun us => Path (List A) (cat A (cat A us ys) zs) (cat A us (cat A ys zs)))
+      (refl (cat A ys zs))
+      (fun a us ih => line (fun i => cons a (at ih i))) xs)
+
+-- S v is the retained evidence for v in one fixed, compatible scope.
+-- Both the input and every surrounding word use the same S.
+def Report : Proof ((Verdict -> Type 0) -> Type 0) :=
+  fun S => Sigma (v : Verdict) (S v)
+def Words : Proof ((Verdict -> Type 0) -> Type 0) := fun S => List (Report S)
+def Reports : Proof ((Verdict -> Type 0) -> Type 0) := fun S => Writer (Words S) Unit
+def emptyReports : Proof ((S : Verdict -> Type 0) -> Reports S) :=
+  fun S => give (Words S) (nil (Report S)) Unit unit
+def singleReport : Proof ((S : Verdict -> Type 0) -> Report S -> Reports S) :=
+  fun S r => putCell (Words S) (cat (Report S)) Unit
+    (cons r (nil (Report S))) (emptyReports S)
+def appendReport : Proof ((S : Verdict -> Type 0) -> Reports S -> Report S -> Reports S) :=
+  fun S w r => thenCell (Words S) (cat (Report S)) Unit Unit w (fun u => singleReport S r)
+def reportContext : Proof ((S : Verdict -> Type 0) -> Tw (Words S) -> Reports S -> Reports S) :=
+  fun S => surrounding (Words S) Unit (cat (Report S))
+def foldReports : Proof ((S : Verdict -> Type 0) -> Words S -> Verdict) :=
+  fun S xs => fold (fun ys => Verdict) unknown (fun r ys v => pool (fst r) v) xs
+def reportClass : Proof ((S : Verdict -> Type 0) -> Reports S -> Verdict) :=
+  fun S w => foldReports S (fst w)
+def reportObserver : Proof ((S : Verdict -> Type 0) -> Unit -> Reports S -> Verdict) :=
+  fun S i w => reportClass S w
+
+def initialReport : Proof ((S : Verdict -> Type 0) ->
+  Path Verdict (reportClass S (emptyReports S)) unknown) := fun S => refl unknown
+def foldCat : Proof ((S : Verdict -> Type 0) -> (xs ys : Words S) ->
+  Path Verdict (foldReports S (cat (Report S) xs ys))
+    (pool (foldReports S xs) (foldReports S ys))) :=
+  fun S xs ys =>
+  fold (fun us => Path Verdict (foldReports S (cat (Report S) us ys))
+          (pool (foldReports S us) (foldReports S ys)))
+    (refl (foldReports S ys))
+    (fun r us ih => follow Verdict
+      (pool (fst r) (foldReports S (cat (Report S) us ys)))
+      (pool (fst r) (pool (foldReports S us) (foldReports S ys)))
+      (pool (pool (fst r) (foldReports S us)) (foldReports S ys))
+      (ap (pool (fst r)) ih)
+      (goBack Verdict (pool (pool (fst r) (foldReports S us)) (foldReports S ys))
+        (pool (fst r) (pool (foldReports S us) (foldReports S ys)))
+        (snd poolMonoid (fst r) (foldReports S us) (foldReports S ys)))) xs
+
+-- Arbitrary append, even when two distinct source records have equal bits.
+def appendClass : Proof ((S : Verdict -> Type 0) -> (w : Reports S) -> (r : Report S) ->
+  Path Verdict (reportClass S (appendReport S w r)) (pool (reportClass S w) (fst r))) :=
+  fun S w r => follow Verdict
+    (reportClass S (appendReport S w r))
+    (pool (reportClass S w) (reportClass S (singleReport S r)))
+    (pool (reportClass S w) (fst r))
+    (foldCat S (fst w) (fst (singleReport S r)))
+    (ap (pool (reportClass S w)) (rightUnit Verdict unknown pool poolMonoid (fst r)))
+
+-- All four reports are allowed. A witness for each supplies a one-step word.
+def reportReach : Proof ((S : Verdict -> Type 0) -> ((v : Verdict) -> S v) ->
+  Reaches (Reports S) Verdict (reportClass S)) :=
+  fun S witnessFor => pack
+    (fun v => appendReport S (emptyReports S) (pack v (witnessFor v))) (fun v =>
+    appendClass S (emptyReports S) (pack v (witnessFor v)))
+
+def foldContext : Proof ((S : Verdict -> Type 0) -> Tw (Words S) -> Tw Verdict) :=
+  fun S p => pair (foldReports S (fst p)) (foldReports S (snd p))
+def reportUpdates : Proof ((S : Verdict -> Type 0) ->
+  Updates (Reports S) (Tw (Words S)) Verdict (reportContext S) (reportClass S)) :=
+  fun S => pack (fun p => sandwich Verdict pool (foldContext S p))
+    (fun p w => follow Verdict
+      (reportClass S (reportContext S p w))
+      (pool (foldReports S (cat (Report S) (fst p) (fst w))) (foldReports S (snd p)))
+      (sandwich Verdict pool (foldContext S p) (reportClass S w))
+      (foldCat S (cat (Report S) (fst p) (fst w)) (snd p))
+      (line (fun i => pool (at (foldCat S (fst p) (fst w)) i) (foldReports S (snd p)))))
+
+def reportReadout : Proof ((S : Verdict -> Type 0) ->
+  Readout (Reports S) Unit Verdict Verdict (reportObserver S) (reportClass S)) :=
+  fun S => pack (fun i v => v) (fun i w => refl (reportClass S w))
+def reportStable : Proof ((S : Verdict -> Type 0) ->
+  Preserves (Reports S) (Tw (Words S)) Verdict (reportContext S) (reportClass S)) :=
+  fun S => preserveClasses (Reports S) (Tw (Words S)) Verdict
+    (reportContext S) (reportClass S) (reportUpdates S)
+
+-- The empty context recovers the two bits. This implication rules out
+-- any further identification, including a merger of yes and conflict.
+def reportSeparation : Proof ((S : Verdict -> Type 0) ->
+  Separates (Reports S) (Tw (Words S)) Unit Verdict Verdict
+    (reportContext S) (reportObserver S) (reportClass S)) :=
+  fun S x y obs =>
+    cancelContext (Words S) (nil (Report S)) (cat (Report S)) (catMonoid (Report S))
+      Verdict (foldReports S) (fst x) (fst y) (fun a b => obs unit (pair a b))
+def reportExact : Proof ((S : Verdict -> Type 0) ->
+  Exact (Reports S) (Tw (Words S)) Unit Verdict Verdict
+    (reportContext S) (reportObserver S) (reportClass S)) :=
+  fun S => exactClasses (Reports S) (Tw (Words S)) Unit Verdict Verdict
+    (reportContext S) (reportObserver S) (reportClass S) (reportStable S)
+    (reportReadout S) (reportSeparation S)
+
+def reportQuotient : Proof ((S : Verdict -> Type 0) -> ((v : Verdict) -> S v) ->
+  Quotient (Reports S) (Tw (Words S)) Unit Verdict (reportContext S) (reportObserver S)) :=
+  fun S witnessFor =>
+    certify (Reports S) (Tw (Words S)) Unit Verdict Verdict 4
+      (reportContext S) (reportObserver S) (reportClass S)
+      verdictCodes (reportReach S witnessFor) (reportUpdates S) (reportReadout S)
+      (reportSeparation S)
+def reportImage : Proof ((S : Verdict -> Type 0) -> ((v : Verdict) -> S v) ->
+  CellImage (Words S) Unit Unit Verdict (nil (Report S)) (cat (Report S)) (reportObserver S)) :=
+  fun S witnessFor => pair (catMonoid (Report S))
+    (pair (cellLaws (Words S) (nil (Report S)) (cat (Report S)) (catMonoid (Report S)))
+          (reportQuotient S witnessFor))
+
+-- Expose the class type only with the signature, observers and proofs.
+-- A signature consists of a label type, the empty label and composition.
+def Signature : Proof (Type 1) :=
+  Sigma (M : Type 0) (Prod M (ProductOn M))
+def CellPackage : Proof (Type 1) :=
+  Sigma (s : Signature) (Sigma (A : Type 0) (Sigma (I : Type 0) (Sigma (O : Type 0)
+    (Sigma (see : I -> Writer (fst s) A -> O)
+      (CellImage (fst s) A I O (fst (snd s)) (snd (snd s)) see)))))
+def DualPackage : Proof (Type 1) :=
+  Sigma (s : Signature) (Sigma (A : Type 0) (Sigma (I : Type 0) (Sigma (O : Type 0)
+    (Sigma (see : I -> Trace (fst s) A -> O)
+      (DualImage (fst s) A I O (fst (snd s)) (snd (snd s)) see)))))
+
+def CellInput : Proof (CellPackage -> Type 0) :=
+  fun p => Writer (fst (fst p)) (fst (snd p))
+def TraceInput : Proof (DualPackage -> Type 0) :=
+  fun p => Trace (fst (fst p)) (fst (snd p))
+def cellData : Proof ((p : CellPackage) ->
+  Quotient (CellInput p) (Tw (fst (fst p))) (fst (snd (snd p))) (fst (snd (snd (snd p))))
+    (surrounding (fst (fst p)) (fst (snd p)) (snd (snd (fst p))))
+    (fst (snd (snd (snd (snd p)))))) :=
+  fun p => snd (snd (snd (snd (snd (snd (snd p))))))
+def dualData : Proof ((p : DualPackage) ->
+  Quotient (TraceInput p) (fst (fst p)) (fst (snd (snd p))) (fst (snd (snd (snd p))))
+    (shiftCell (fst (fst p)) (snd (snd (fst p))) (fst (snd p)))
+    (fst (snd (snd (snd (snd p)))))) :=
+  fun p => snd (snd (snd (snd (snd (snd (snd p))))))
+def CellType : Proof (CellPackage -> Type 0) := fun p => fst (cellData p)
+def DualType : Proof (DualPackage -> Type 0) := fun p => fst (dualData p)
+def cellBound : Proof (CellPackage -> Nat) := fun p => fst (snd (cellData p))
+def dualBound : Proof (DualPackage -> Nat) := fun p => fst (snd (dualData p))
+def classifyCell : Proof ((p : CellPackage) -> CellInput p -> CellType p) :=
+  fun p => fst (snd (snd (cellData p)))
+def classifyTrace : Proof ((p : DualPackage) -> TraceInput p -> DualType p) :=
+  fun p => fst (snd (snd (dualData p)))
+def cellUpdates : Proof ((p : CellPackage) ->
+  Updates (CellInput p) (Tw (fst (fst p))) (CellType p)
+    (surrounding (fst (fst p)) (fst (snd p)) (snd (snd (fst p)))) (classifyCell p)) :=
+  fun p => fst (snd (snd (snd (snd (snd (cellData p))))))
+def advanceCell : Proof ((p : CellPackage) -> Tw (fst (fst p)) -> CellType p -> CellType p) :=
+  fun p => fst (cellUpdates p)
+def advanceLaw : Proof ((p : CellPackage) -> (c : Tw (fst (fst p))) ->
+  (x : CellInput p) -> Path (CellType p)
+    (classifyCell p (surrounding (fst (fst p)) (fst (snd p)) (snd (snd (fst p))) c x))
+    (advanceCell p c (classifyCell p x))) :=
+  fun p => snd (cellUpdates p)
+
+def traceUpdates : Proof ((p : DualPackage) ->
+  Updates (TraceInput p) (fst (fst p)) (DualType p)
+    (shiftCell (fst (fst p)) (snd (snd (fst p))) (fst (snd p))) (classifyTrace p)) :=
+  fun p => fst (snd (snd (snd (snd (snd (dualData p))))))
+def advanceTrace : Proof ((p : DualPackage) -> fst (fst p) -> DualType p -> DualType p) :=
+  fun p => fst (traceUpdates p)
+def advanceTraceLaw : Proof ((p : DualPackage) -> (c : fst (fst p)) ->
+  (v : TraceInput p) -> Path (DualType p)
+    (classifyTrace p (shiftCell (fst (fst p)) (snd (snd (fst p))) (fst (snd p)) c v))
+    (advanceTrace p c (classifyTrace p v))) :=
+  fun p => snd (traceUpdates p)
+
+-- The first projection is the reader. The second is its factorization law.
+def cellReadout : Proof ((p : CellPackage) ->
+  Readout (CellInput p) (fst (snd (snd p))) (fst (snd (snd (snd p)))) (CellType p)
+    (fst (snd (snd (snd (snd p))))) (classifyCell p)) :=
+  fun p => fst (snd (snd (snd (snd (snd (snd (cellData p)))))))
+def traceReadout : Proof ((p : DualPackage) ->
+  Readout (TraceInput p) (fst (snd (snd p))) (fst (snd (snd (snd p)))) (DualType p)
+    (fst (snd (snd (snd (snd p))))) (classifyTrace p)) :=
+  fun p => fst (snd (snd (snd (snd (snd (snd (dualData p)))))))
+
+def signalPackage : Proof DualPackage :=
+  pack (pack Endo (pair identityBit after))
+    (pack Flag (pack Flag (pack Flag (pack sampleAt signals))))
+
+-- Fix one proposition and compatible revisions in p. S p v describes
+-- just the retained sources admitted in that scope for report v.
+def reportsFor : Proof ((P : Type 0) -> (S : P -> Verdict -> Type 0) ->
+  (p : P) -> ((v : Verdict) -> S p v) -> CellPackage) :=
+  fun P S p evidence =>
+  pack (pack (Words (S p)) (pair (nil (Report (S p))) (cat (Report (S p)))))
+    (pack Unit (pack Unit (pack Verdict
+      (pack (reportObserver (S p)) (reportImage (S p) evidence)))))
+
+-- No two verdicts coincide. A path from false to true would carry
+-- the point of Unit to a code with bound zero.
+def Apart : Proof (Verdict -> Verdict -> Type 0) :=
+  fun r s => Path Verdict r s -> Fin 0
+def bitDisjoint : Proof (Path Flag flagNo flagYes -> Fin 0) :=
+  fun p => transport (fun i => flagIf (at p i) (Fin 0) Unit) unit
+def differentBySupport : Proof ((a b : Flag) ->
+  Apart (pair flagNo a) (pair flagYes b)) :=
+  fun a b p => bitDisjoint (line (fun i => fst (at p i)))
+def differentByCounter : Proof ((a b : Flag) ->
+  Apart (pair a flagNo) (pair b flagYes)) :=
+  fun a b p => bitDisjoint (line (fun i => snd (at p i)))
+def fourDistinct : Proof (Prod (Apart unknown yes) (Prod (Apart unknown no)
+  (Prod (Apart unknown conflict) (Prod (Apart yes no)
+  (Prod (Apart yes conflict) (Apart no conflict)))))) :=
+  pair (differentBySupport flagNo flagNo)
+    (pair (differentByCounter flagNo flagNo)
+      (pair (differentBySupport flagNo flagYes)
+        (pair (differentByCounter flagYes flagNo)
+          (pair (differentByCounter flagYes flagYes) (differentBySupport flagYes flagYes)))))
+
+-- Folding both words respects multiplication, including its opposite side.
+def foldTw : Proof ((S : Verdict -> Type 0) -> (p q : Tw (Words S)) ->
+  Path (Tw Verdict)
+    (foldContext S (twMul (Words S) (cat (Report S)) p q))
+    (twMul Verdict pool (foldContext S p) (foldContext S q))) :=
+  fun S p q => line (fun i => pair
+    (at (foldCat S (fst p) (fst q)) i) (at (foldCat S (snd q) (snd p)) i))
+
+-- The quotient also computes the cell and every endomorphic bind on Unit.
+def reportCells : Proof ((S : Verdict -> Type 0) -> (w : Reports S) -> (f : Unit -> Reports S) ->
+  Path (Prod Verdict Verdict)
+    (pair (reportClass S (putCell (Words S) (cat (Report S)) Unit (fst (f unit)) w))
+          (reportClass S (thenCell (Words S) (cat (Report S)) Unit Unit w f)))
+    (pair (pool (reportClass S (f unit)) (reportClass S w))
+          (pool (reportClass S w) (reportClass S (f unit))))) :=
+  fun S w f => line (fun i => pair
+    (at (foldCat S (fst (f unit)) (fst w)) i) (at (foldCat S (fst w) (fst (f unit))) i))
+
+def bitsOnly : Proof (Verdict -> Verdict) := fun v => v
+def finiteAgreement : Proof ((S : Verdict -> Type 0) -> (x y : Reports S) ->
+  Prod (InContexts (Reports S) (Tw (Words S)) Unit Verdict
+          (reportContext S) (reportObserver S) x y ->
+        TwoSided Verdict pool Verdict bitsOnly (reportClass S x) (reportClass S y))
+       (TwoSided Verdict pool Verdict bitsOnly (reportClass S x) (reportClass S y) ->
+        InContexts (Reports S) (Tw (Words S)) Unit Verdict
+          (reportContext S) (reportObserver S) x y)) :=
+  fun S x y =>
+  pair (fun obs a b => ap (sandwich Verdict pool (pair a b)) (reportSeparation S x y obs))
+       (fun rel => fst (reportExact S) x y
+         (cancelContext Verdict unknown pool poolMonoid Verdict bitsOnly
+           (reportClass S x) (reportClass S y) rel))

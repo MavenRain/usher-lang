@@ -1,0 +1,81 @@
+-- A cut supplies the history at acquisition, the current scene, the
+-- interval of the call and any known content revision at acquisition.
+def Cut : Proof (Type 0) := Prod Hist (Prod SceneId (Prod Interval (Option Revision)))
+def cut : Proof (Hist -> SceneId -> Interval -> Option Revision -> Cut) :=
+  fun h scene call rev => pair h (pair scene (pair call rev))
+def sceneOf : Proof (Cut -> SceneId) := fun k => fst (snd k)
+def callOf : Proof (Cut -> Interval) := fun k => fst (snd (snd k))
+def known : Proof (Cut -> Option Revision) := fun k => snd (snd (snd k))
+def currentRows : Proof (Cut -> LiveMap) := fun k => liveMap (end (fst k))
+
+def Preview : Proof (Type 0) := Sum Text Shot
+def Hint : Proof (Type 0) := Prod SceneId (Prod Rect Preview)
+def hint : Proof (SceneId -> Rect -> Preview -> Hint) := fun scene r p => pair scene (pair r p)
+def Area : Proof (Type 0) := Prod Site Source
+def Plan : Proof (Type 0) := List Area
+def Findings : Proof (Type 0) := Prod (List Target) (List Hint)
+def Inspection : Proof (Type 0) := Prod Area (Result Findings)
+def SurveyReport : Proof (Type 0) := Prod SceneId (Prod Stamp (List Inspection))
+def InspectionStatus : Proof (Type 0) := Prod Area (Option (Result Unit))
+def Coverage : Proof (Type 0) := List InspectionStatus
+def TargetSet : Proof (Type 0) := Sigma (ts : List Target) (Holds (distinct ts))
+def targetSet : Proof ((ts : List Target) -> Holds (distinct ts) -> TargetSet) :=
+  fun ts proof => pack ts proof
+def verified : Proof ((A : Type 0) -> (b : Flag) -> Failure ->
+  (Holds b -> Result A) -> Result A) := fun A b f =>
+  flagIf b (fun x => (Holds x -> Result A) -> Result A)
+    (fun k => k (refl flagYes)) (fun k => failure A f)
+def checkedTargets : Proof (List Target -> Result TargetSet) := fun ts =>
+  verified TargetSet (distinct ts) unbound (fun proof => success TargetSet (targetSet ts proof))
+def Inventory : Proof (Type 0) := Prod TargetSet (Prod (List Hint) (Prod Coverage Stamp))
+def inventory : Proof (TargetSet -> List Hint -> Coverage -> Stamp -> Inventory) :=
+  fun ts hints cov a => pair ts (pair hints (pair cov a))
+def inventoryTargets : Proof (Inventory -> List Target) := fun i => fst (fst i)
+
+def sameArea : Proof (Area -> Area -> Flag) := fun a b =>
+  bothTrue (sameSite (fst a) (fst b)) (natEq (indexOf (snd a)) (indexOf (snd b)))
+def atSite : Proof (LiveMap -> Site -> Target -> Flag) := fun rows site t =>
+  onOption Surface Flag flagNo (fun p => sameSite site (fst (fst p))) (lookup t rows)
+def currentHint : Proof (SceneId -> Hint -> Flag) := fun scene h =>
+  bothTrue (sameId 10 scene (fst h)) (validRect (fst (snd h)))
+def checkFindings : Proof (Cut -> Area -> Findings -> Result Findings) := fun k a xs =>
+  flagIf (bothTrue (distinct (fst xs)) (every Target (atSite (currentRows k) (fst a)) (fst xs)))
+    (flagIf (every Hint (currentHint (sceneOf k)) (snd xs))
+      (success Findings xs) (failure Findings changed))
+    (failure Findings unbound)
+
+-- A missing reply, a failed inspection and an inspected empty area
+-- are three different results. Only the plan can request an area.
+def CheckedArea : Proof (Type 0) := Prod Area (Option (Result Findings))
+def inspectArea : Proof (Cut -> List Inspection -> Area -> CheckedArea) :=
+  fun k replies a => pair a
+    (fold (fun l => Option (Result Findings)) none
+      (fun x tail rest => some (flagIf (nonempty Inspection tail) (failure Findings unbound)
+        (continueWith Findings Findings (snd x) (checkFindings k a))))
+      (keep Inspection (fun r => sameArea a (fst r)) replies))
+def statusOf : Proof (CheckedArea -> InspectionStatus) := fun item =>
+  pair (fst item) (onOption (Result Findings) (Option (Result Unit)) none
+    (fun r => some (continueWith Findings Unit r (fun xs => success Unit unit))) (snd item))
+def noFindings : Proof Findings := pair (nil Target) (nil Hint)
+def findingsOf : Proof (CheckedArea -> Findings) := fun item =>
+  onOption (Result Findings) Findings noFindings
+    (fun r => either (fun f => noFindings) (fun xs => xs) r) (snd item)
+def reported : Proof (List CheckedArea -> Row -> Flag) := fun areas row =>
+  existsIn CheckedArea (fun x => member (fst (findingsOf x)) (fst row)) areas
+def combineAreas : Proof (Cut -> Stamp -> List CheckedArea -> Result Inventory) :=
+  fun k a areas => continueWith TargetSet Inventory
+    (checkedTargets (each Row Target (fun row => fst row)
+      (keep Row (reported areas) (currentRows k))))
+    (fun ts => success Inventory (inventory ts
+      (fold (fun l => List Hint) (nil Hint)
+        (fun item tail rest => cat Hint (snd (findingsOf item)) rest) areas)
+      (each CheckedArea InspectionStatus statusOf areas) a))
+def seenDuring : Proof (Cut -> SceneId -> Stamp -> Flag) := fun k scene a =>
+  bothTrue (sameId 10 (sceneOf k) scene) (bothTrue (during (callOf k) a)
+    (matchesRevision (known k) (snd a)))
+def survey : Proof (Cut -> Plan -> Result SurveyReport -> Result Inventory) :=
+  fun k plan input => continueWith SurveyReport Inventory input (fun reply =>
+    flagIf (seenDuring k (fst reply) (fst (snd reply)))
+      (combineAreas k (fst (snd reply))
+        (each Area CheckedArea (inspectArea k (snd (snd reply))) plan))
+      (failure Inventory changed))

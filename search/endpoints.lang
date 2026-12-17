@@ -1,0 +1,23 @@
+-- Each slot names a legal history and a returned value. Neither a
+-- projection to the answer alone nor one to the trace is assumed faithful.
+def timesAt : Proof ((d : Nat) -> (A : Type 0) -> Chart (Prod Hist A) d -> Fin d -> Hist) :=
+  fun d A c i => fst (fst c i)
+def MoveAt : Proof ((d : Nat) -> (A : Type 0) -> Chart (Prod Hist A) d -> Type 0) :=
+  fun d A c => Passage d (timesAt d A c)
+def readEnd : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  Fin d -> MoveAt d A c -> Prod Hist A) := fun d A c i x => fst c (fst x i)
+def fullEndpoint : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  Faithful (MoveAt d A c) (Fin d) (Prod Hist A) (readEnd d A c)) := fun d A c x y eq =>
+  equalPassages d (timesAt d A c) x y
+    (line (fun k => fun i => at (transport (fun j => Path (Fin d)
+      (at (snd (snd c) (fst x i)) j) (at (snd (snd c) (fst y i)) j))
+      (ap (fst (snd c)) (eq i))) k))
+def MoveWords : Proof ((d : Nat) -> (A : Type 0) -> Chart (Prod Hist A) d -> Type 1) :=
+  fun d A c => WordLaws (MoveAt d A c) (Fin d) (Prod Hist A) (waitAt d (timesAt d A c))
+    (thenMove d (timesAt d A c)) (readEnd d A c)
+def moveWords : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  Alphabet (Fin d) -> Fin d -> MoveWords d A c) := fun d A c slots i =>
+  wordLaws (MoveAt d A c) (Fin d) (Prod Hist A)
+    (waitAt d (timesAt d A c)) (thenMove d (timesAt d A c)) (readEnd d A c)
+    (passageAlphabet d (timesAt d A c) slots i)
+    (passageMonoid d (timesAt d A c)) (fullEndpoint d A c)

@@ -1,0 +1,2 @@
+def redirect : Proof (Path (Option Failure) (badRecipient (cons peer (nil Target))) none) :=
+  refl (absent Failure)

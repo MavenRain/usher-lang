@@ -1,0 +1,4 @@
+def forgetBefore : Proof (Path Verdict
+  (reportClass tags (reportContext tags
+    (pair (fst (singleReport tags (tagged yes))) (nil (Report tags)))
+    (singleReport tags (tagged no)))) no) := refl no

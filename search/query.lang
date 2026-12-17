@@ -1,0 +1,35 @@
+def Query : Proof (Type 0 -> Type 0) := fun A => (t : Target) -> Evidence t -> A
+def equalEvidence : Proof ((A : Type 0) -> (q : Query A) -> (t : Target) ->
+  (x y : Evidence t) -> Path (Evidence t) x y -> Path A (q t x) (q t y)) :=
+  fun A q t x y p => ap (q t) p
+def pureQ : Proof ((A : Type 0) -> A -> Query A) := fun A a t e => a
+def mapQ : Proof ((A B : Type 0) -> (A -> B) -> Query A -> Query B) :=
+  fun A B f q t e => f (q t e)
+def pairQ : Proof ((A B : Type 0) -> Query A -> Query B -> Query (Prod A B)) :=
+  fun A B p q t e => pair (p t e) (q t e)
+
+-- Membership refers to the whole target, including the incarnation.
+-- Keep the decision available to prove which entry matched.
+def matchKey : Proof ((t u : Target) -> Flag -> Choice (Path Target t u) -> Flag) :=
+  fun t u other choice => either (fun p => flagYes) (fun ne => other) choice
+def hasKey : Proof (List Target -> Target -> Flag) := fun ts t =>
+  fold (fun l => Flag) flagNo
+    (fun u tail rest => matchKey t u rest (targetDecision t u)) ts
+def KeyIn : Proof (TargetSet -> Type 0) := fun d =>
+  Sigma (t : Target) (Holds (hasKey (fst d) t))
+def AtKeys : Proof (TargetSet -> Type 0) := fun d => (k : KeyIn d) -> Evidence (fst k)
+def Catalog : Proof (Type 0) := Sigma (d : TargetSet) (AtKeys d)
+def Rows : Proof (Type 0 -> Type 0) := fun A => Sigma (d : TargetSet) (KeyIn d -> A)
+def locate : Proof ((A : Type 0) -> Query A -> Catalog -> Rows A) := fun A q c =>
+  pack (fst c) (fun k => q (fst k) (snd c k))
+
+-- Reindex along the domain path. Empty evidence still has a row.
+def zipByKey : Proof ((A B : Type 0) -> (x : Rows A) -> (y : Rows B) ->
+  Path TargetSet (fst x) (fst y) -> Rows (Prod A B)) := fun A B x y sameDomain =>
+  pack (fst x) (fun k =>
+    pair (snd x k) (snd y (transport (fun i => KeyIn (at sameDomain i)) k)))
+def locatePair : Proof ((A B : Type 0) -> (p : Query A) -> (q : Query B) ->
+  (c : Catalog) -> Path (Rows (Prod A B))
+    (locate (Prod A B) (pairQ A B p q) c)
+    (zipByKey A B (locate A p c) (locate B q c) (refl (fst c)))) :=
+  fun A B p q c => refl (locate (Prod A B) (pairQ A B p q) c)

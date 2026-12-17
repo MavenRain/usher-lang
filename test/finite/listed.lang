@@ -1,0 +1,25 @@
+def pairSlots : Proof (Alphabet (Fin 2)) :=
+  pack (cons (fin 2 0) (cons (fin 2 1) (nil (Fin 2))))
+    (fun i => fold (fun j => Occurs (Fin 2) j
+      (cons (fin 2 0) (cons (fin 2 1) (nil (Fin 2)))))
+      (atHead (Fin 2) (fin 2 0) (cons (fin 2 1) (nil (Fin 2))))
+      (afterHead (Fin 2) (fin 2 1) (fin 2 0) (cons (fin 2 1) (nil (Fin 2)))
+        (atHead (Fin 2) (fin 2 1) (nil (Fin 2)))) i)
+def allFlags : Proof (Choice ((x : Flag) -> Path Flag x flagYes)) :=
+  decideAll Flag bitAlphabet (fun x => Path Flag x flagYes)
+    (fun x => flagDecision x flagYes)
+def everyFlagSelf : Proof (Choice ((x : Flag) -> Path Flag x x)) :=
+  decideAll Flag bitAlphabet (fun x => Path Flag x x) (fun x => flagDecision x x)
+def universalChoice : Proof (Path (Prod Flag Flag)
+  (pair (answerOf ((x : Flag) -> Path Flag x flagYes) allFlags)
+    (answerOf ((x : Flag) -> Path Flag x x) everyFlagSelf))
+  (pair flagNo flagYes)) := refl (pair flagNo flagYes)
+def positiveBits : Proof (Alphabet (Sigma (x : Flag) (Path Flag x flagYes))) :=
+  refineAlphabet Flag bitAlphabet (fun x => Path Flag x flagYes)
+    (fun x => setFromDecision Flag flagDecision x flagYes)
+    (fun x => flagDecision x flagYes)
+def keptBit : Proof (Sigma (x : Flag) (Path Flag x flagYes)) :=
+  pack flagYes (refl flagYes)
+def keptAlone : Proof (Path (List (Sigma (x : Flag) (Path Flag x flagYes)))
+  (fst positiveBits) (cons keptBit (nil (Sigma (x : Flag) (Path Flag x flagYes))))) :=
+  refl (fst positiveBits)

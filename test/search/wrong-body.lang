@@ -1,0 +1,1 @@
+def wrongLambdaResult : Proof (Query Verdict) := fun t e => flagYes

@@ -3,7 +3,10 @@
 S1 defines the [language contract](../SPEC.md) and records the
 [decisions](PLAN.md#12-questions-for-s1) of 2026-12-15. S2 implements
 a bounded proof checker and entry checker in TinyCC. S3 adds
-[checked storage](STORAGE.md) in SQLite. Try the
+[checked storage](STORAGE.md) in SQLite. S4 adds [finite observations](CELLS.md)
+in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
+written in usher-lang. S6 adds [search and interactions](SEARCH.md).
+Try the
 [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -14,6 +17,34 @@ transport, tubes, filling, Glue, univalence and local truncation. The
 Q1 ruling keeps swap on pairs. A path can read only first coordinates.
 The tests include general D7 consumers, D6 proposition laws and D8
 transport with affine use. Proof declarations have no run-time exports.
+
+The [cell library](../formers/cells.lang) checks unary writer cells
+and their duals. A package supplies the laws and the evidence for a
+finite class type. The tests include noncommuting updates, two-sided
+contexts and a dual with two observers. For one fixed proposition at
+compatible revisions, observing only the two pooled bits gives exactly
+four classes. The original words retain their sources.
+
+The simulator checks legal event prefixes, focus epochs and reuse of
+endpoints. The kernel checks `isSet Hist` and that the event log
+determines a legal history. A behaviour can observe selected histories
+with a finite chart of answers. A recorded sample can retain its source,
+target and payload through a change to the surrounding log.
+
+Survey reports coverage gaps. Resolution can fail without changing a
+tab. A visit can select a tab and still fail on reinspection. Reads
+check target identity, scope, visibility, time and revision. The
+simulator crops pixels and keeps unavailable text distinct from an
+empty string. Model tests account for a bounded exchange of synthetic
+bytes. These operations compute in proofs. They make no host calls.
+
+Search freezes evidence for every surveyed key. The kernel checks
+`locatePair` at the whole rows type. Reports about a condition must
+fit the selected scene, scope, time and revision. A conflict cannot
+satisfy a mandatory condition. The D6 relation keeps each actual
+answer and final history. Return locally truncates the path of this
+pair. Both unit laws and associativity hold for the whole relation
+with its proof of legality.
 
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
@@ -44,16 +75,21 @@ for the rollback, replay and live WAL checks.
 
 Some open compositions remain as typed terms until a face or family
 computes. See [the kernel limits](KERNEL.md#limits). The checker
-does not supply a general canonicity theorem. User type formers still
-need the R3 derivations. D6 still needs a choice of return rule for
-interactions. The kernel checks laws with their stated hypotheses.
+does not supply a general canonicity theorem. The finite proofs cover
+the [S4 presentations](CELLS.md), [S5 observers](TERMINAL.md#finite-observations)
+and [S6 charts and call programs](SEARCH.md#finite-observations).
+Richer observations need new proofs. No finite bound on arbitrary
+histories, queries or completed relations follows. The relation
+accepts ordinary result types. The affine checker keeps its own
+abstract interaction type.
 
-Checked provider code, terminal queries, live tickets and the worked
-terminal request remain future work. [SPEC.md](../SPEC.md#7-completed-interactions-d6)
-gives the written scope for a simulated provider and an optional D9
-macOS binding. Simulator order, and the location, timing and whether
-to build a macOS binding at all, remain open. No desktop operation has
-been tested. See the [design](../design/DESIGN.md).
+On 2026-12-16 the owner chose the in-language simulator for S5.
+This settles the S5 order left open in [Q3](PLAN.md#12-questions-for-s1).
+Keep [both provider scopes](../SPEC.md#7-completed-interactions-d6).
+Whether to build a macOS binding, where and when remain open. There
+has been no desktop operation. The budget exhaustion failure is still
+open. Embeddings, ranking, choice, live tickets, delivery and the worked
+[terminal request](../design/DESIGN.md) remain future work.
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

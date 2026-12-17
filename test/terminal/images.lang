@@ -1,0 +1,43 @@
+-- Instantiate the finite images on the actual indexed provider data.
+def storedSources : Proof CellPackage := sampled panel textSample shotSample
+def sourceRow : Proof (Source -> CellInput storedSources) := fun s => pair back s
+def fromSource : Proof (Source -> SomeSample panel) := fun s =>
+  fst (cellReadout storedSources) unit (classifyCell storedSources (sourceRow s))
+def bothBodies : Proof (Path (Prod (SomeSample panel) (SomeSample panel))
+  (pair (fromSource ax) (fromSource shot)) retainedBoth) :=
+  refl retainedBoth
+def sourceFits : Proof (Fits (SomeSample panel) 2 (samplesAt panel textSample shotSample)
+  (pack shot shotSample)) := refl (fromSource shot)
+def answers : Proof CellPackage := resultsFor (Sample panel ax) textSample
+def readStatus : Proof (Fin 8 -> Result (Sample panel ax)) :=
+  fun i => fst (cellReadout answers) unit (classifyCell answers (pair front i))
+def resultImages : Proof (Path (Prod Nat (Prod (Result (Sample panel ax)) (Result (Sample panel ax))))
+  (pair (cellBound answers) (pair (readStatus (fin 8 6)) (readStatus (fin 8 7))))
+  (pair 8 (pair (failure (Sample panel ax) timeout) (readHere receiveAX)))) :=
+  refl (pair 8 (pair (failure (Sample panel ax) timeout) (readHere receiveAX)))
+def allResultCodes : Proof ((f : Failure) ->
+  Fits (Result (Sample panel ax)) 8 (outcomesFor (Sample panel ax) textSample)
+    (failure (Sample panel ax) f)) := representedFailure (Sample panel ax) textSample
+def axChart : Proof (Chart (Payload ax) 2) :=
+  chooseTwo (Payload ax) (fun p => available Text (textOf p))
+    unavailable emptyText (refl flagNo) (refl flagYes)
+def fieldImages : Proof CellPackage := records (Payload ax) 2 axChart
+def distinctText : Proof (Path (Prod (Payload ax) (Payload ax))
+  (pair (fst (cellReadout fieldImages) unit (fin 2 0))
+    (fst (cellReadout fieldImages) unit (fin 2 1)))
+  (pair unavailable emptyText)) := refl (pair unavailable emptyText)
+def liveInventory : Proof CellPackage := records Inventory 1 (singleton Inventory partialScan)
+def afterSurvey : Proof (Path Inventory
+  (fst (cellReadout liveInventory) unit (classifyCell liveInventory (pair lost (fin 1 0))))
+  partialScan) := refl partialScan
+def supplied : Proof (Fits (Sample panel shot) 1 (singleton (Sample panel shot) shotSample)
+  shotSample) := refl shotSample
+def sharedViews : Proof Views := views 3 2 SceneView cuts pictures (fin 3 1)
+def viewed : Proof (ViewCodes sharedViews) := captureViews
+def swapped : Proof (Reindex 3) := fun i =>
+  fold (fun j => Fin 3) (fin 3 1) (fin 3 0) (fin 3 2) i
+def reobserve : Proof ((i : Fin 3) -> Path SceneView
+  (expose 3 2 SceneView pictures i (moveView 3 2 swapped
+    (watch 3 2 SceneView cuts pictures (fin 3 1) observePanel)))
+  (observePanel (cutAt (swapped i)))) :=
+  watchLaw 3 2 SceneView cuts pictures (fin 3 1) observePanel pictured swapped

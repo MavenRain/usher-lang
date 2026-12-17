@@ -1,0 +1,2 @@
+def swapSides : Proof (Sum Nat Flag -> Nat) :=
+  fun v => fold (fun x => Nat) (fun n => n) (fun b => b) v

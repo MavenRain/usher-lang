@@ -1,0 +1,30 @@
+-- Quantify over actual interactions, including the certificate of extension.
+def checkLeft : Proof ((A B : Type 0) -> (a : A) -> (f : A -> Interaction B) ->
+  Path (Interaction B) (bindAct A B (returnAct A a) f) (f a)) := leftAct
+def checkRight : Proof ((A : Type 0) -> (p : Interaction A) ->
+  Path (Interaction A) (bindAct A A p (returnAct A)) p) := rightAct
+def checkAssoc : Proof ((A B C : Type 0) -> (p : Interaction A) ->
+  (f : A -> Interaction B) -> (g : B -> Interaction C) ->
+  Path (Interaction C) (bindAct B C (bindAct A B p f) g)
+    (bindAct A C p (fun a => bindAct B C (f a) g))) := assocAct
+
+def leaveCut : Proof (Extends h1 h2) :=
+  inc (pack (cons (routing field) (nil Event)) (refl away))
+def resumeCut : Proof (Extends h2 h3) :=
+  inc (pack (cons (routing recipient) (nil Event)) (refl back))
+def observeAway : Proof (Interaction Route) :=
+  actual Route h1 h2 leaveCut (focused h2)
+def observeReturn : Proof (Route -> Interaction (Prod Route Epoch)) :=
+  fun r => actual (Prod Route Epoch) h2 h3 resumeCut (pair r (epochOf (end h3)))
+def tripAction : Proof (Interaction (Prod Route Epoch)) :=
+  bindAct Route (Prod Route Epoch) observeAway observeReturn
+def consoleResult : Proof (Prod Route Epoch) := pair field (epoch 3)
+def tripDone : Proof (Completed (Prod Route Epoch) tripAction h1 consoleResult h3) :=
+  inc (pack (pair field h2) (pair (actualHere Route h1 h2 leaveCut field)
+    (actualHere (Prod Route Epoch) h2 h3 resumeCut consoleResult)))
+def legalTrip : Proof (Extends h1 h3) := snd tripAction h1 consoleResult h3 tripDone
+def purePanel : Proof (Completed Target (returnAct Target panel) h1 panel h1) :=
+  inc (refl (pair panel h1))
+def finishTrip : Proof (Path (Prod (List Event) (Prod Route Epoch))
+  (pair (fst h3) consoleResult) (pair back (pair field (epoch 3)))) :=
+  refl (pair back consoleResult)

@@ -1,0 +1,2 @@
+def oneProbe : Proof (Path Endo identityBit alwaysNo) :=
+  distinguishEnd identityBit alwaysNo (fun b => refl flagNo)

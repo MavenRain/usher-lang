@@ -1,0 +1,2 @@
+def wrongProvider : Proof (Target -> Target) :=
+  fun t => pair (fst (snd t)) (pair (fst t) (snd (snd t)))

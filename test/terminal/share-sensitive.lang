@@ -1,0 +1,3 @@
+def leak : Proof (Path (Call panel ax Flag)
+  (modelCheck denied funding (submission panel ax textSample sensitive intended inputBytes) inbound)
+  (modelCheck denied funding outbound inbound)) := refl (modelCheck denied funding outbound inbound)

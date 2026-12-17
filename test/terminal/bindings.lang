@@ -1,0 +1,8 @@
+def providerWitness : Proof ((t : Target) -> (b : Binding t) ->
+  Path Target t (fst b)) := fun t b => snd (snd b)
+def sampleWitness : Proof ((t : Target) -> (s : Source) -> (x : Sample t s) ->
+  Path Target t (fst (fst (snd (snd (snd x)))))) :=
+  fun t s x => providerWitness t (fst (snd (snd (snd x))))
+def verifiedSample : Proof (Path (Prod (Path Target panel panel) (Path Target panel panel))
+  (pair (sampleWitness panel ax textSample) (sampleWitness panel shot shotSample))
+  (pair (refl panel) (refl panel))) := refl (pair (refl panel) (refl panel))

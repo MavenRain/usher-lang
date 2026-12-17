@@ -1,0 +1,2 @@
+def fakeLetter : Proof (Sigma (v : Verdict) (Path Text (subjectText v) mark)) :=
+  pack conflict (refl mark)

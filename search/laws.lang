@@ -1,0 +1,77 @@
+-- Propositional extensionality. Move a chosen preimage to any other
+-- one. The four faces of the square live in the target proposition.
+def truthEquiv : Proof ((P Q : hProp) -> (fst P -> fst Q) -> (fst Q -> fst P) ->
+  Equiv (fst P) (fst Q)) := fun P Q f g => pack f (fun y =>
+  pack (pack (g y) (snd Q y (f (g y)))) (fun z =>
+    line (fun i => pack (at (snd P (g y) (fst z)) i)
+      (line (fun j => hcomp (fst Q) y
+        (tube (at0 i) (fun t => at (snd Q y (at (snd Q y (f (g y))) j)) t)
+        (tube (at1 i) (fun t => at (snd Q y (at (snd z) j)) t)
+        (tube (at0 j) (fun t => at (snd Q y y) t)
+        (tube (at1 j) (fun t => at (snd Q y (f (at (snd P (g y) (fst z)) i))) t)
+        closed)))))))))
+def truthPath : Proof ((P Q : hProp) -> (fst P -> fst Q) -> (fst Q -> fst P) ->
+  Path hProp P Q) := fun P Q f g =>
+  sameProp P Q (ua (fst P) (fst Q) (truthEquiv P Q f g))
+
+-- Include the legality field in equality of the packages.
+def uniqueLegal : Proof ((A : Type 0) -> (r : RelationOn A) -> isProp (LegalCalls A r)) :=
+  fun A r u v => line (fun i => fun h x k t =>
+    at (truncProp (SegmentOf h k) (u h x k t) (v h x k t)) i)
+def liftLegal : Proof ((A : Type 0) -> (p q : Interaction A) ->
+  (e : Path (RelationOn A) (fst p) (fst q)) ->
+  PathP (fun i => LegalCalls A (at e i)) (snd p) (snd q)) :=
+  fun A p q e => transport (fun j => PathP (fun i => LegalCalls A (at e i)) (snd p)
+    (at (uniqueLegal A (fst q)
+      (transport (fun i => LegalCalls A (at e i)) (snd p)) (snd q)) j))
+    (line (fun i => coe (fun j => LegalCalls A (at e j)) zero i (snd p)))
+def ImpliesAct : Proof ((A : Type 0) -> Interaction A -> Interaction A -> Type 0) :=
+  fun A p q => (h : Hist) -> (x : A) -> (k : Hist) ->
+    Completed A p h x k -> Completed A q h x k
+def agreeRelations : Proof ((A : Type 0) -> (p q : Interaction A) ->
+  ImpliesAct A p q -> ImpliesAct A q p -> Path (RelationOn A) (fst p) (fst q)) :=
+  fun A p q f g => line (fun i => fun h x k =>
+    at (truthPath (fst p h x k) (fst q h x k) (f h x k) (g h x k)) i)
+def sameAct : Proof ((A : Type 0) -> (p q : Interaction A) ->
+  ImpliesAct A p q -> ImpliesAct A q p -> Path (Interaction A) p q) :=
+  fun A p q f g => line (fun i =>
+    pack (at (agreeRelations A p q f g) i)
+      (at (liftLegal A p q (agreeRelations A p q f g)) i))
+
+-- Both eliminations have the same fixed propositional target.
+def leftAct : Proof ((A B : Type 0) -> (a : A) -> (f : A -> Interaction B) ->
+  Path (Interaction B) (bindAct A B (returnAct A a) f) (f a)) := fun A B a f =>
+  sameAct B (bindAct A B (returnAct A a) f) (f a)
+    (fun h y k => useCut A B (returnAct A a) f h y k (fst (f a) h y k)
+      (fun x m s t => recTrunc (Completed B (f a) h y k) (snd (fst (f a) h y k))
+        (fun p => coe (fun i =>
+          Completed B (f (fst (at p i))) (snd (at p i)) y k) one zero t) s))
+    (fun h y k t => atCut A B (returnAct A a) f h a h y k (inc (refl (pair a h))) t)
+def rightAct : Proof ((A : Type 0) -> (p : Interaction A) ->
+  Path (Interaction A) (bindAct A A p (returnAct A)) p) := fun A p =>
+  sameAct A (bindAct A A p (returnAct A)) p
+    (fun h y k => useCut A A p (returnAct A) h y k (fst p h y k)
+      (fun x m s t => recTrunc (Completed A p h y k) (snd (fst p h y k))
+        (fun e => transport (fun i =>
+          Completed A p h (fst (at e i)) (snd (at e i))) s) t))
+    (fun h y k t => atCut A A p (returnAct A) h y k y k t (inc (refl (pair y k))))
+
+-- In each direction eliminate the outer and inner cuts into the
+-- proposition at the original h, final answer z and final history k.
+def assocAct : Proof ((A B C : Type 0) -> (p : Interaction A) ->
+  (f : A -> Interaction B) -> (g : B -> Interaction C) ->
+  Path (Interaction C) (bindAct B C (bindAct A B p f) g)
+    (bindAct A C p (fun a => bindAct B C (f a) g))) := fun A B C p f g =>
+  sameAct C (bindAct B C (bindAct A B p f) g) (bindAct A C p (fun a => bindAct B C (f a) g))
+    (fun h z k => useCut B C (bindAct A B p f) g h z k
+      (fst (bindAct A C p (fun a => bindAct B C (f a) g)) h z k)
+      (fun b n ab u => useCut A B p f h b n
+        (fst (bindAct A C p (fun a => bindAct B C (f a) g)) h z k)
+        (fun a m s t => atCut A C p (fun x => bindAct B C (f x) g) h a m z k s
+          (atCut B C (f a) g m b n z k t u)) ab))
+    (fun h z k => useCut A C p (fun a => bindAct B C (f a) g) h z k
+      (fst (bindAct B C (bindAct A B p f) g) h z k)
+      (fun a m s bc => useCut B C (f a) g m z k
+        (fst (bindAct B C (bindAct A B p f) g) h z k)
+        (fun b n t u => atCut B C (bindAct A B p f) g h b n z k
+          (atCut A B p f h a m b n s t) u) bc))

@@ -1,0 +1,1 @@
+def lostRetirement : Proof (Path Flag (retiredCode h1) (retiredCode h5)) := refl flagNo

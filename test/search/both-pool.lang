@@ -1,0 +1,1 @@
+def conflateBoth : Proof (Path Verdict (both yes no) (pool yes no)) := refl no

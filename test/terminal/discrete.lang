@@ -1,0 +1,7 @@
+def wordSet : Proof (isSet Nat) := setFromDecision Nat wordDecision
+def charSet : Proof (isSet (Fin 1112064)) := setFromDecision (Fin 1112064) (codeDecision 1112064)
+def distinctValues : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (answerOf (Path Nat 3 4) (wordDecision 3 4))
+    (pair (answerOf (Path Nat 4 4) (wordDecision 4 4))
+      (answerOf (Path (Fin 2) ax shot) (codeDecision 2 ax shot))))
+  (pair flagNo (pair flagYes flagNo))) := refl (pair flagNo (pair flagYes flagNo))

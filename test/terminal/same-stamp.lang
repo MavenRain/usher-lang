@@ -1,0 +1,2 @@
+def simultaneousSamples : Proof (Path Stamp
+  (acquired panel ax textSample) (acquired panel shot shotSample)) := refl early

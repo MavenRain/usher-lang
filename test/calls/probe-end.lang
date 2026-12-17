@@ -1,0 +1,2 @@
+def changeProbeEnd : Proof (Path Flag
+  (reportRun (fin 3 0)) (reportRun (fin 3 1))) := refl flagYes

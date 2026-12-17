@@ -1,0 +1,86 @@
+-- These decisions compare recorded data. A route change uses sameRoute
+-- instead. In particular, order matters in an event log but not in a set
+-- of recipients.
+def unitDecision : Proof (DecisionOn Unit) := propDecision Unit (fun x y => refl x)
+def identifierDecision : Proof ((k : Nat) -> DecisionOn (Identifier k)) :=
+  fun k => productDecision (Fin k -> Unit) Nat
+    (propDecision (Fin k -> Unit) (fun x y => refl x)) wordDecision
+def targetDecision : Proof (DecisionOn Target) :=
+  productDecision Provider (Prod EndpointId Incarnation) (identifierDecision 0)
+    (productDecision EndpointId Incarnation (identifierDecision 1) (identifierDecision 2))
+def placeDecision : Proof (DecisionOn Place) :=
+  productDecision Site (Prod Tab Pane)
+    (productDecision Application Window (identifierDecision 3) (identifierDecision 4))
+    (productDecision Tab Pane (identifierDecision 5) (identifierDecision 6))
+def dimensionsDecision : Proof (DecisionOn (Prod Nat Nat)) :=
+  productDecision Nat Nat wordDecision wordDecision
+def boundsDecision : Proof (DecisionOn Rect) :=
+  productDecision (Prod Nat Nat) (Prod Nat Nat) dimensionsDecision dimensionsDecision
+def viewportDecision : Proof (DecisionOn Viewport) :=
+  productDecision Flag (Prod ScrollPosition Rect) flagDecision
+    (productDecision ScrollPosition Rect (identifierDecision 13) boundsDecision)
+def optionalDecision : Proof ((A : Type 0) -> DecisionOn A -> DecisionOn (Option A)) :=
+  fun A => sumDecision Unit A unitDecision
+def surfaceDecision : Proof (DecisionOn Surface) :=
+  productDecision Place (Prod Flag (Prod Viewport (Prod Text (Option RunId)))) placeDecision
+   (productDecision Flag (Prod Viewport (Prod Text (Option RunId))) flagDecision
+    (productDecision Viewport (Prod Text (Option RunId)) viewportDecision
+     (productDecision Text (Option RunId) (listDecision (Fin 1112064) (codeDecision 1112064))
+       (optionalDecision RunId (identifierDecision 7)))))
+def rowDecision : Proof (DecisionOn Row) :=
+  productDecision Target Surface targetDecision surfaceDecision
+def routeDecision : Proof (DecisionOn Route) :=
+  optionalDecision (Sum Control (Sum Target (List Target)))
+    (sumDecision Control (Sum Target (List Target)) (identifierDecision 9)
+      (sumDecision Target (List Target) targetDecision (listDecision Target targetDecision)))
+def ledgerDecision : Proof (DecisionOn Ledger) :=
+  productDecision State (List Target)
+    (productDecision LiveMap (Prod Route Epoch) (listDecision Row rowDecision)
+      (productDecision Route Epoch routeDecision (identifierDecision 8)))
+    (listDecision Target targetDecision)
+def noticeDecision : Proof (DecisionOn Notice) :=
+  sumDecision SceneId (Prod Target SampleId) (identifierDecision 10)
+    (productDecision Target SampleId targetDecision (identifierDecision 11))
+def eventDecision : Proof (DecisionOn Event) :=
+  sumDecision Row (Sum Target (Sum Row (Sum Route (Sum Target Notice)))) rowDecision
+   (sumDecision Target (Sum Row (Sum Route (Sum Target Notice))) targetDecision
+    (sumDecision Row (Sum Route (Sum Target Notice)) rowDecision
+     (sumDecision Route (Sum Target Notice) routeDecision
+      (sumDecision Target Notice targetDecision noticeDecision))))
+def resultOfReplayIsSet : Proof (isSet (Option Ledger)) :=
+  setFromDecision (Option Ledger) (optionalDecision Ledger ledgerDecision)
+def liveProof : Proof ((h : Hist) -> (t : Target) -> isProp (Live h t)) :=
+  fun h t => setFromDecision Flag flagDecision (isLive (liveMap (end h)) t) flagYes
+
+-- A legal log determines its ledger. Only the success branch can occur.
+def bookOrOrigin : Proof (Option Ledger -> Ledger) :=
+  onOption Ledger Ledger origin (fun book => book)
+def checkBook : Proof ((h : Hist) ->
+  Path Ledger (bookOrOrigin (replay (fst h))) (fst (snd h))) :=
+  fun h => ap bookOrOrigin (snd (snd h))
+def matchingBook : Proof ((x y : Hist) -> Path (List Event) (fst x) (fst y) ->
+  Path Ledger (fst (snd x)) (fst (snd y))) := fun x y p =>
+  transport (fun i => Path Ledger (at (checkBook x) i) (at (checkBook y) i))
+    (ap bookOrOrigin (ap replay p))
+
+-- Transport the legality proof, then use that this particular fiber
+-- is a proposition. No other information in a history is discarded.
+def Legal : Proof (List Event -> Ledger -> Type 0) :=
+  fun log book => Path (Option Ledger) (replay log) (found Ledger book)
+def matchLegality : Proof ((x y : Hist) -> (p : Path (List Event) (fst x) (fst y)) ->
+  (q : Path Ledger (fst (snd x)) (fst (snd y))) ->
+  PathP (fun i => Legal (at p i) (at q i)) (snd (snd x)) (snd (snd y))) :=
+  fun x y p q => transport
+    (fun j => PathP (fun i => Legal (at p i) (at q i)) (snd (snd x))
+      (at (resultOfReplayIsSet (replay (fst y)) (found Ledger (fst (snd y)))
+        (transport (fun i => Legal (at p i) (at q i)) (snd (snd x))) (snd (snd y))) j))
+    (line (fun j => coe (fun i => Legal (at p i) (at q i)) zero j (snd (snd x))))
+def matchingHistory : Proof ((x y : Hist) -> Path (List Event) (fst x) (fst y) ->
+  Path Hist x y) := fun x y p => line (fun i =>
+  record (at p i) (at (matchingBook x y p) i)
+    (at (matchLegality x y p (matchingBook x y p)) i))
+def historyDecision : Proof (DecisionOn Hist) := fun x y =>
+  liftChoice (Path (List Event) (fst x) (fst y)) (Path Hist x y)
+    (listDecision Event eventDecision (fst x) (fst y)) (matchingHistory x y)
+    (fun p => line (fun i => fst (at p i)))
+def historySet : Proof (isSet Hist) := setFromDecision Hist historyDecision

@@ -53,6 +53,27 @@ fixes the zero-based [Op and Carrier orders](../src/front/core.h)
 from S2. Changing those numbers requires a new version. Trap terms
 and kit families have no encoding.
 
+The [cell library](CELLS.md) uses proof definitions. Its data forms
+use the existing primitive names in version 1. The checker rebuilds
+their proof terms from resolved syntax. The kernel's in-memory tags
+and free variable sets never enter a frame. The library can be stored,
+reopened and used by a second file. Evaluation still refuses a proof.
+
+The [terminal simulator](TERMINAL.md) follows the same rule. S5 uses
+the existing primitive frame for proof syntax, including `Target`,
+`Text`, `natEq`, `fin` and `fold`. The elaborator checks the arity and
+the types again on replay. The new decisions, dependent sum cases
+and target fields have no new core operation numbers. An old ticket
+still uses the same target index. No proof has a Wasm export.
+
+[Search and interaction](SEARCH.md) use the same version 1 frames.
+Store the library before its clients. A later process can use a
+renamed query and the pairing law after export. Replacing a verdict
+test can invalidate a proof even if the type is unchanged. An invalid
+replacement rolls back the definition graph and keeps the refusal
+detail. The database stores definitions. Keep private model inputs
+and replies out of shared sources and logs.
+
 Write a tree in preorder. Expand sharing at each occurrence. Keep
 distinct occurrences, even with equal hashes. The name table gives
 each live binding a stable slot. Outside the hash, keep the target

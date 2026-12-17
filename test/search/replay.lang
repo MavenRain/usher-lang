@@ -1,0 +1,26 @@
+-- The read completes before the model answers. Its claim, transcript
+-- and a failed request first become available at the later cutoff.
+def whileAsking : Proof Access := access (moment 5) intended
+def pendingView : Proof EvidenceWindow :=
+  windowAt whileAsking currentScene buffer (moment 3) (revision 1)
+def failedAtSeven : Proof (Evidence panel) := pack (cons
+  (snd (askAndRecord panel ax timeout (moment 7) funding firstId previous
+    privatePolicy textSample (pack judgment
+      (inquire ax judgment languageModel textPrompt inputBytes 1 (failure Bytes hidden)))))
+  (nil (Observation panel))) (refl flagYes)
+def beforeTheCall : Proof (Path
+  (Prod (Option (SomeSample panel)) (Prod (Option (SomeClaim panel))
+    (Prod (Option (Transcript panel ax)) (Prod Verdict (Option Gap)))))
+  (pair (sampleById panel whileAsking (sampleId 11) threeRecords)
+    (pair (claimAt panel whileAsking firstId threeRecords)
+      (pair (exchangeAt panel ax whileAsking firstId threeRecords)
+        (pair (mix pendingView) (gapAt panel whileAsking firstId failedAtSeven)))))
+  (pair (some (pack ax textSample)) (pair none (pair none (pair unknown none))))) :=
+  refl (pair (found (SomeSample panel) (pack ax textSample))
+    (pair (absent (SomeClaim panel)) (pair (absent (Transcript panel ax))
+      (pair unknown (absent Gap)))))
+def afterTheCall : Proof (Path (Prod (Option Gap) (Option (Transcript panel ax)))
+  (pair (gapAt panel viewer firstId failedAtSeven) (exchangeAt panel ax viewer firstId failedAtSeven))
+  (pair (some (modelGap firstId ax previous (pack judgment (pair languageModel textPrompt)) hidden))
+    (some (pair outbound (failure Bytes hidden))))) :=
+  refl (pair (gapAt panel viewer firstId failedAtSeven) (exchangeAt panel ax viewer firstId failedAtSeven))

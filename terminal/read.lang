@@ -1,0 +1,113 @@
+-- A window reply still has the private, uncropped image. A returned
+-- shot contains only pixels selected by the checked pane transform.
+def RawWindow : Proof (Type 0) := Sigma (c : Capture) (Pixels (width (fst c)) (height (fst c)))
+def Raw : Proof (Source -> Type 0) := fun s => flagIf (isAX s) (Prod Element AX) RawWindow
+def Header : Proof (Type 0) :=
+  Prod (List Target) (Prod SceneId (Prod SampleId (Prod Stamp Scope)))
+def Reply : Proof (Source -> Type 0) := fun s => Prod Header (Raw s)
+def reply : Proof ((s : Source) -> List Target -> SceneId -> SampleId -> Stamp ->
+  Scope -> Raw s -> Reply s) :=
+  fun s recipients scene i a r raw => pair (pair recipients (pair scene (pair i (pair a r)))) raw
+
+def replyScene : Proof (Header -> SceneId) := fun r => fst (snd r)
+def replyId : Proof (Header -> SampleId) := fun r => fst (snd (snd r))
+def replyTime : Proof (Header -> Stamp) := fun r => fst (snd (snd (snd r)))
+def replyScope : Proof (Header -> Scope) := fun r => snd (snd (snd (snd r)))
+
+-- Only the successful branch can supply the target path.
+def verifyTarget : Proof ((t : Target) -> SceneId -> Target -> Result (Binding t)) :=
+  fun t scene u => either
+    (fun proof => success (Binding t) (associate t u scene proof))
+    (fun different => failure (Binding t) (flagIf (sameEndpoint t u) changed unbound))
+    (targetDecision t u)
+def verifyReply : Proof (Cut -> (t : Target) -> Request -> Header -> Result (Binding t)) :=
+  fun k t q r =>
+  flagIf (bothTrue (seenDuring k (replyScene r) (replyTime r))
+    (bothTrue (fresh (callOf k) q (replyTime r)) (sameScope (fst q) (replyScope r))))
+    (continueWith Target (Binding t) (unique Target (fst r)) (verifyTarget t (replyScene r)))
+    (failure (Binding t) changed)
+def visible : Proof (Surface -> Flag) := fun p => bothTrue (selected p) (fst (display p))
+def scrollMatches : Proof (Surface -> Scope -> Flag) := fun p =>
+  onScope Flag flagYes (sameId 13 (fst (snd (display p))))
+    (fun r => flagYes) (fun r => flagYes) flagYes
+def canRead : Proof (Surface -> Scope -> Result Unit) := fun p r =>
+  flagIf (oneTrue (isLabel r) (visible p))
+    (flagIf (scrollMatches p r) (success Unit unit) (failure Unit changed))
+    (failure Unit hidden)
+
+def Material : Proof (Source -> Type 0) := fun s => Prod (Basis s) (Payload s)
+def axScope : Proof (AX -> Scope -> Flag) := fun data =>
+  onScope Flag flagYes (fun pos => flagYes)
+    (fun bounds => onOption TextRange Flag flagNo (sameRange bounds) (rangeOf data))
+    (fun r => flagNo) flagNo
+def useAX : Proof (Surface -> Scope -> Raw ax -> Result (Material ax)) :=
+  fun p r input => flagIf (axScope (snd input) r)
+    (success (Material ax) input) (failure (Material ax) unsupported)
+
+def paneBounds : Proof (Capture -> Rect) := fun c => fst (snd c)
+def cropBounds : Proof (Capture -> Rect) := fun c => fst (snd (snd c))
+def cropScope : Proof (Capture -> Scope -> Flag) := fun c =>
+  onScope Flag flagNo (fun pos => sameRect (paneBounds c) (cropBounds c))
+    (fun r => flagNo) (sameRect (cropBounds c))
+    (bothTrue (sameRect (fst c) (paneBounds c)) (sameRect (fst c) (cropBounds c)))
+def readCrop : Proof (RawWindow -> Shot) := fun input =>
+  crop (fst (fst input)) (cropBounds (fst input))
+    (snd (snd (snd (snd (fst input))))) (snd input)
+def useShot : Proof (Surface -> Scope -> Raw shot -> Result (Material shot)) := fun p r input =>
+  flagIf (bothTrue (sameRect (snd (snd (display p))) (paneBounds (fst input)))
+    (inside (fst (fst input)) (paneBounds (fst input))))
+    (flagIf (cropScope (fst input) r)
+      (success (Material shot) (pair (fst input) (readCrop input)))
+      (failure (Material shot) unsupported))
+    (failure (Material shot) unbound)
+
+def decodeAt : Proof ((s : Source) -> Surface -> Scope -> Raw s -> Result (Material s)) :=
+  fun s => fold (fun i => Surface -> Scope -> Raw i -> Result (Material i)) useAX useShot s
+def presentSample : Proof ((t : Target) -> (s : Source) -> Header -> Binding t ->
+  Material s -> Result (Sample t s)) := fun t s header b data =>
+  success (Sample t s) (sample t s (replyId header) (replyTime header) (replyScope header)
+    b (fst data) (snd data))
+def receive : Proof (Cut -> (t : Target) -> (s : Source) -> Request -> Surface ->
+  Reply s -> Result (Sample t s)) := fun k t s q p response =>
+  continueWith (Binding t) (Sample t s) (verifyReply k t q (fst response))
+    (fun b => continueWith (Material s) (Sample t s)
+      (decodeAt s p (fst q) (snd response)) (presentSample t s (fst response) b))
+
+-- Use the requested key at this cut. The keyboard route is irrelevant.
+def read : Proof (Cut -> (t : Target) -> (s : Source) -> Request ->
+  Result (Reply s) -> Result (Sample t s)) := fun k t s q response =>
+  onOption Surface (Result (Sample t s)) (failure (Sample t s) gone)
+    (fun p => continueWith Unit (Sample t s) (canRead p (fst q))
+      (fun u => continueWith (Reply s) (Sample t s) response (receive k t s q p)))
+    (terminal t (fst k))
+def readAX : Proof (Cut -> (t : Target) -> Request -> Result (Reply ax) -> Result (Sample t ax)) :=
+  fun k t => read k t ax
+def snapshot : Proof (Cut -> (t : Target) -> Request ->
+  Result (Reply shot) -> Result (Sample t shot)) := fun k t => read k t shot
+
+-- Keep the AX result even when an allowed second request uses pixels.
+-- A supported empty string is text. Only unsupported AX or absent text
+-- justifies automatic fallback. Other failures require a fresh decision.
+def needsPixels : Proof ((t : Target) -> Result (Sample t ax) -> Flag) :=
+  fun t result => either
+    (onFailure Flag flagNo flagNo flagYes flagNo flagNo flagNo flagNo)
+    (fun x => invert (available Text (textOf (body t ax x)))) result
+def textRead : Proof (Cut -> Cut -> (t : Target) -> Request -> Flag ->
+  Result (Reply ax) -> Result (Reply shot) ->
+  Prod (Result (Sample t ax)) (Option (Result (Sample t shot)))) :=
+  fun k l t q allowed a b => pair (readAX k t q a)
+    (flagIf (bothTrue allowed (needsPixels t (readAX k t q a))) (some (snapshot l t q b)) none)
+def consistentStamp : Proof (Stamp -> Stamp -> Flag) := fun a b =>
+  bothTrue (available Revision (snd a)) (matchesRevision (snd a) (snd b))
+def boundScene : Proof ((t : Target) -> (s : Source) -> Sample t s -> SceneId) :=
+  fun t s x => fst (snd (fst (snd (snd (snd x)))))
+def inspectAgain : Proof ((t : Target) -> Sample t ax -> Sample t shot -> Flag) :=
+  fun t a b => invert (bothTrue (sameId 10 (boundScene t ax a) (boundScene t shot b))
+    (bothTrue (sameScope (scopeOf t ax a) (scopeOf t shot b))
+      (consistentStamp (acquired t ax a) (acquired t shot b))))
+
+-- Matching metadata cannot settle a disagreement about the contents.
+-- Keep both observations unchanged, including their original stamps.
+def reviewSamples : Proof ((t : Target) -> Sample t ax -> Sample t shot -> Flag ->
+  Prod (Prod (Sample t ax) (Sample t shot)) Flag) := fun t a b disagree =>
+  pair (pair a b) (oneTrue disagree (inspectAgain t a b))

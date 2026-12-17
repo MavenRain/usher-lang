@@ -1,0 +1,22 @@
+-- Use the S5 immutable record cells with an explicit chart and a
+-- certificate for this value. A context changes only the annotation
+-- log. It never revises the contents of the recorded observation.
+def EntryAt : Proof (Type 0 -> Type 0) := fun X =>
+  Sigma (n : Nat) (Sigma (c : Chart X n) (Sigma (x : X) (Fits X n c x)))
+def entryValue : Proof ((X : Type 0) -> EntryAt X -> X) :=
+  fun X s => fst (snd (snd s))
+def savedCell : Proof ((X : Type 0) -> EntryAt X -> CellPackage) :=
+  fun X s => records X (fst s) (fst (snd s))
+def readArchive : Proof ((X : Type 0) -> EntryAt X -> Tw (List Event) -> List Event -> X) :=
+  fun X s p log => fst (cellReadout (savedCell X s)) unit
+    (advanceCell (savedCell X s) p
+      (classifyCell (savedCell X s) (pair log (fst (snd (fst (snd s))) (entryValue X s)))))
+def Archive : Proof (Type 0 -> Type 0) := fun X => Sigma (s : EntryAt X)
+  ((p : Tw (List Event)) -> (log : List Event) -> Path X (readArchive X s p log) (entryValue X s))
+def archive : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) -> (x : X) ->
+  Fits X n c x -> Archive X) := fun X n c x fits =>
+  pack (pack n (pack c (pack x fits))) (fun p log => original X n c x fits log)
+def archiveOne : Proof ((X : Type 0) -> X -> Archive X) := fun X x =>
+  archive X 1 (singleton X x) x (refl x)
+def recordCells : Proof ((X : Type 0) -> Archive X -> CellPackage) :=
+  fun X a => savedCell X (fst a)

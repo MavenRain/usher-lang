@@ -1,0 +1,2 @@
+def freshByTitle : Proof (Binding replacement) :=
+  associate replacement panel currentScene (refl panel)

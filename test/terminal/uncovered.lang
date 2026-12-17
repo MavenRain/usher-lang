@@ -1,0 +1,2 @@
+def claimBlind : Proof (Viewed sharedViews) :=
+  pack (fun h => observePanel h4) (fun i => refl (observePanel h4))

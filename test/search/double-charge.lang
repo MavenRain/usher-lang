@@ -1,0 +1,4 @@
+def billedTwice : Proof ((f : Failure) -> Path (Result Receipt) (readTwice f)
+  (success Receipt (pair (budget 0 0) (pair (some oneClaim)
+    (pair (some (pair outbound positiveReply)) (some (readGap otherId ax previous unbound))))))) :=
+  fun f => refl (readTwice f)

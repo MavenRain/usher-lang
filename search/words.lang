@@ -1,0 +1,106 @@
+-- Fold words of unary instructions to a monoid. Any instruction
+-- occurs alone. Observers must jointly distinguish the monoid.
+def Batch : Proof (Type 0 -> Type 0) := fun M => Writer (List M) Unit
+def foldBatch : Proof ((M : Type 0) -> M -> ProductOn M -> List M -> M) :=
+  fun M e mul xs => fold (fun l => M) e (fun x tail rest => mul x rest) xs
+def batchCode : Proof ((M : Type 0) -> M -> ProductOn M -> Batch M -> M) :=
+  fun M e mul b => foldBatch M e mul (fst b)
+def oneInstruction : Proof ((M : Type 0) -> M -> Batch M) :=
+  fun M x => pair (cons x (nil M)) unit
+def surroundBatch : Proof ((M : Type 0) -> Tw (List M) -> Batch M -> Batch M) :=
+  fun M => surrounding (List M) Unit (cat M)
+def inspectBatch : Proof ((M I O : Type 0) -> M -> ProductOn M -> (I -> M -> O) ->
+  I -> Batch M -> O) := fun M I O e mul readOut i b => readOut i (batchCode M e mul b)
+def Faithful : Proof ((M I O : Type 0) -> (I -> M -> O) -> Type 0) :=
+  fun M I O readOut => (x y : M) ->
+    ((i : I) -> Path O (readOut i x) (readOut i y)) -> Path M x y
+def foldBatchCat : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> (xs ys : List M) ->
+  Path M (foldBatch M e mul (cat M xs ys)) (mul (foldBatch M e mul xs) (foldBatch M e mul ys))) :=
+  fun M e mul laws xs ys =>
+  fold (fun l => Path M (foldBatch M e mul (cat M l ys))
+      (mul (foldBatch M e mul l) (foldBatch M e mul ys)))
+    (goBack M (mul e (foldBatch M e mul ys)) (foldBatch M e mul ys)
+      (leftUnit M e mul laws (foldBatch M e mul ys)))
+    (fun x tail ih => coe (fun i => Path M (mul x (foldBatch M e mul (cat M tail ys)))
+      (at (snd laws x (foldBatch M e mul tail) (foldBatch M e mul ys)) i))
+      one zero (ap (mul x) ih)) xs
+def singleClass : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> Reaches (Batch M) M (batchCode M e mul)) :=
+  fun M e mul laws => pack (oneInstruction M) (rightUnit M e mul laws)
+def surroundClass : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  Monoid M e mul -> Updates (Batch M) (Tw (List M)) M (surroundBatch M) (batchCode M e mul)) :=
+  fun M e mul laws => pack (fun p => sandwich M mul
+    (pair (foldBatch M e mul (fst p)) (foldBatch M e mul (snd p))))
+    (fun p b => transport (fun i => Path M (batchCode M e mul (surroundBatch M p b))
+      (mul (at (foldBatchCat M e mul laws (fst p) (fst b)) i) (foldBatch M e mul (snd p))))
+      (foldBatchCat M e mul laws (cat M (fst p) (fst b)) (snd p)))
+def observeClass : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) ->
+  Readout (Batch M) I O M (inspectBatch M I O e mul readOut) (batchCode M e mul)) :=
+  fun M I O e mul readOut => pack readOut (fun i x => refl (readOut i (batchCode M e mul x)))
+def splitClass : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> Faithful M I O readOut ->
+  Separates (Batch M) (Tw (List M)) I O M
+    (surroundBatch M) (inspectBatch M I O e mul readOut) (batchCode M e mul)) :=
+  fun M I O e mul readOut distinguish x y eq =>
+  distinguish (batchCode M e mul x) (batchCode M e mul y)
+    (fun i => cancelContext (List M) (nil M) (cat M) (catMonoid M) O
+      (fun l => readOut i (foldBatch M e mul l)) (fst x) (fst y) (fun a b => eq i (pair a b)))
+
+def WordFactors : Proof ((M I O : Type 0) -> M -> ProductOn M -> (I -> M -> O) -> Type 0) :=
+  fun M I O e mul readOut =>
+  Prod (Reaches (Batch M) M (batchCode M e mul))
+  (Prod (Updates (Batch M) (Tw (List M)) M (surroundBatch M) (batchCode M e mul))
+  (Prod (Readout (Batch M) I O M (inspectBatch M I O e mul readOut) (batchCode M e mul))
+  (Prod (Preserves (Batch M) (Tw (List M)) M (surroundBatch M) (batchCode M e mul))
+    (Exact (Batch M) (Tw (List M)) I O M
+      (surroundBatch M) (inspectBatch M I O e mul readOut) (batchCode M e mul)))))
+def wordFactors : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> Monoid M e mul -> Faithful M I O readOut ->
+  WordFactors M I O e mul readOut) := fun M I O e mul readOut laws sep =>
+  pair (singleClass M e mul laws) (pair (surroundClass M e mul laws)
+    (pair (observeClass M I O e mul readOut)
+      (pair (preserveClasses (Batch M) (Tw (List M)) M (surroundBatch M)
+        (batchCode M e mul) (surroundClass M e mul laws))
+        (exactClasses (Batch M) (Tw (List M)) I O M
+          (surroundBatch M) (inspectBatch M I O e mul readOut) (batchCode M e mul)
+          (preserveClasses (Batch M) (Tw (List M)) M (surroundBatch M)
+            (batchCode M e mul) (surroundClass M e mul laws))
+          (observeClass M I O e mul readOut) (splitClass M I O e mul readOut sep)))))
+def WordLaws : Proof ((M I O : Type 0) -> M -> ProductOn M -> (I -> M -> O) -> Type 1) :=
+  fun M I O e mul readOut =>
+  Prod (Alphabet M)
+  (Prod (Monoid M e mul)
+  (Prod (Monoid (List M) (nil M) (cat M))
+  (Prod (CellLaws (List M) (nil M) (cat M))
+  (Prod (Action (Tw (List M)) (List M) (twUnit (List M) (nil M))
+      (twMul (List M) (cat M)) (sandwich (List M) (cat M)))
+    (WordFactors M I O e mul readOut)))))
+def wordLaws : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> Alphabet M -> Monoid M e mul -> Faithful M I O readOut ->
+  WordLaws M I O e mul readOut) := fun M I O e mul readOut letters laws sep =>
+  pair letters (pair laws (pair (catMonoid M)
+    (pair (cellLaws (List M) (nil M) (cat M) (catMonoid M))
+      (pair (twAction (List M) (nil M) (cat M) (catMonoid M))
+        (wordFactors M I O e mul readOut laws sep)))))
+def factorsOfWords : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> WordLaws M I O e mul readOut ->
+  WordFactors M I O e mul readOut) := fun M I O e mul readOut p =>
+  snd (snd (snd (snd (snd p))))
+def wordExact : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> WordLaws M I O e mul readOut ->
+  Exact (Batch M) (Tw (List M)) I O M
+    (surroundBatch M) (inspectBatch M I O e mul readOut) (batchCode M e mul)) :=
+  fun M I O e mul readOut p => snd (snd (snd (snd (factorsOfWords M I O e mul readOut p))))
+
+-- Arbitrary surrounding words act through a finite pair of classes.
+def FiniteContexts : Proof ((M : Type 0) -> M -> ProductOn M -> Type 0) :=
+  fun M e mul => Prod (Alphabet (Tw M))
+    (Prod (Monoid (Tw M) (twUnit M e) (twMul M mul))
+      (Action (Tw M) M (twUnit M e) (twMul M mul) (sandwich M mul)))
+def wordContexts : Proof ((M I O : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (readOut : I -> M -> O) -> WordLaws M I O e mul readOut ->
+  FiniteContexts M e mul) := fun M I O e mul readOut p =>
+  pair (productAlphabet M M (fst p) (fst p))
+    (pair (twMonoid M e mul (fst (snd p))) (twAction M e mul (fst (snd p))))

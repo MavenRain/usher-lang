@@ -1,4 +1,5 @@
 #include "cube/term.h"
+#include <string.h>
 
 int good(K *k) { return !k->m->diag->set; }
 
@@ -37,10 +38,62 @@ static void include_node(Node *parent, Node *child) {
   if (parent->newest < child->newest) parent->newest = child->newest;
 }
 
-static void identity(Node *x, uint64_t id) {
+static int binder(Tag tag) { return tag == K_PI || tag == K_LAM || tag == K_SIGMA || tag == K_ONCE; }
+
+/* Track common dependent scopes exactly. False positives from the
+   bit filter can otherwise copy large closed terms at each binder.
+   Larger supports still use the conservative filter. */
+#define EXACT_IDS 32
+
+static void free_vars(K *k, Node *n) {
+  int binds = binder(n->tag);
+  Node *children[] = {n->ty, binds ? n->a->ty : n->a, n->b, n->c, n->d};
+  uint64_t ids[EXACT_IDS + 1], *saved;
+  unsigned i, count = 0;
+  if (n->tag == K_VAR) ids[count++] = n->number;
+  for (i = 0; i < 5; i++) {
+    Node *c = children[i];
+    const uint64_t *p;
+    if (!c || !c->support) continue;
+    if (!c->free_ids) return;
+    for (p = c->free_ids; *p; p++) {
+      unsigned j;
+      if (i == 2 && binds && *p == n->a->number) continue;
+      for (j = 0; j < count && ids[j] != *p; j++) {}
+      if (j < count) continue;
+      if (count == EXACT_IDS) return;
+      ids[count++] = *p;
+    }
+  }
+  n->support = n->newest = 0;
+  if (!count) return;
+  for (i = 0; i < count; i++) {
+    n->support |= bit(ids[i]);
+    if (ids[i] > n->newest) n->newest = ids[i];
+  }
+  ids[count] = 0;
+  saved = arena_alloc(k->m->arena, (count + 1) * sizeof *saved);
+  if (!saved) {
+    fail(k, "OOM", "no room for free variables");
+    return;
+  }
+  memcpy(saved, ids, (count + 1) * sizeof *saved);
+  n->free_ids = saved;
+}
+
+static int possible(Node *n, uint64_t id) {
+  const uint64_t *p;
+  if (n->newest < id || !(n->support & bit(id))) return 0;
+  if (!n->free_ids) return 1;
+  for (p = n->free_ids; *p; p++) if (*p == id) return 1;
+  return 0;
+}
+
+static void identity(K *k, Node *x, uint64_t id) {
   x->number = id;
   x->support |= bit(id);
   if (x->newest < id) x->newest = id;
+  free_vars(k, x);
 }
 
 Node *node(K *k, Tag tag, Node *ty, Node *a, Node *b, Node *c, Node *d) {
@@ -59,12 +112,13 @@ Node *node(K *k, Tag tag, Node *ty, Node *a, Node *b, Node *c, Node *d) {
   include_node(n, b);
   include_node(n, c);
   include_node(n, d);
+  if (n->support && tag != K_VAR) free_vars(k, n);
   return n;
 }
 
 Node *var(K *k, Node *type) {
   Node *x = node(k, K_VAR, type, NULL, NULL, NULL, NULL);
-  if (good(k)) identity(x, ++k->serial);
+  if (good(k)) identity(k, x, ++k->serial);
   return x;
 }
 
@@ -88,8 +142,6 @@ struct Image {
   const Image *rest;
   uint64_t generation;
 };
-
-static int binder(Tag tag) { return tag == K_PI || tag == K_LAM || tag == K_SIGMA || tag == K_ONCE; }
 
 static Node *substitute(K *k, Node *n, const Image *map);
 
@@ -133,7 +185,7 @@ static Node *sub_inner(K *k, Node *n, const Image *map) {
     k->depth--;
     if (ty == n->ty) return n;
     res = node(k, K_VAR, ty, NULL, NULL, NULL, NULL);
-    if (good(k)) identity(res, n->number);
+    if (good(k)) identity(k, res, n->number);
     return res;
   }
   if (!enter_cube(k)) return &k->error;
@@ -142,8 +194,7 @@ static Node *sub_inner(K *k, Node *n, const Image *map) {
     Image bind;
     Node *domain = substitute(k, n->a->ty, map);
     for (p = map; p; p = p->rest)
-      if (p->from->number == n->a->number ||
-          (p->to->newest >= n->a->number && (p->to->support & bit(n->a->number)))) break;
+      if (p->from->number == n->a->number || possible(p->to, n->a->number)) break;
     a = n->a;
     if (p || domain != a->ty) {
       a = var(k, domain);
@@ -189,12 +240,16 @@ static Node *substitute(K *k, Node *n, const Image *map) {
   const Image *p;
   Node *r;
   if (!n || !map || !n->support) return n;
-  if (n->generation == map->generation) return n->image;
   for (p = map; p; p = p->rest) {
     uint64_t id = p->from->number;
-    if (id <= n->newest && (n->support & bit(id))) break;
+    if (possible(n, id)) break;
   }
   if (!p) return n;
+  /* Discard only leading bindings known absent from the whole node,
+     including its type. Simultaneous substitution leaves images alone.
+     Shared subterms can reuse the same cache entry under fresh binders. */
+  map = p;
+  if (n->generation == map->generation) return n->image;
   r = sub_inner(k, n, map);
   if (good(k)) {
     n->generation = map->generation;
@@ -302,6 +357,9 @@ Node *path_at(K *k, Node *p, Node *dim) {
 }
 
 static Node *step(K *k, Node *n) {
+  if (n->tag == K_TABLE || n->tag == K_FOLD || n->tag == K_INDEX ||
+      n->tag == K_NAT_EQ || n->tag == K_NAT_LE || n->tag == K_NAT_SUB ||
+      n->tag == K_CHECK_ADD || n->tag == K_CHECK_FIN || n->tag == K_DECIDE) return data_step(k, n);
   if (n->tag == K_DATA || n->tag == K_USE) return observe_step(k, n);
   if (n->tag == K_COMP) return kan_step(k, n);
   if (n->tag == K_GLUE || n->tag == K_GLUE_VAL || n->tag == K_UNGLUE) return glue_step(k, n);
@@ -391,7 +449,8 @@ static int compare(K *k, Node *a, Node *b, int eta) {
   if (a->tag == K_FST || a->tag == K_SND)
     return convert_mode(k, a->a, b->a, 0);
   if (a->tag == K_CASE || a->tag == K_SELECT)
-    return convert_mode(k, a->a, b->a, 0) && convert(k, a->b, b->b) && convert(k, a->c, b->c);
+    return convert_mode(k, a->a, b->a, 0) && convert(k, a->b, b->b) &&
+           convert(k, a->c, b->c) && convert(k, a->d, b->d);
   if (a->tag == K_REC)
     return convert(k, a->a, b->a) && convert(k, a->b, b->b) &&
            convert(k, a->c, b->c) && convert_mode(k, a->d, b->d, 0);
@@ -407,6 +466,9 @@ static int compare(K *k, Node *a, Node *b, int eta) {
            convert(k, a->d, b->d) && same_system(k, a->c, b->c);
   if (binder(a->tag)) {
     Node *x;
+    /* A shared variable has one domain. Its two scopes still need
+       conversion, but neither needs a fresh copy or a renaming. */
+    if (a->a == b->a) return convert(k, a->b, b->b);
     if (!convert(k, a->a->ty, b->a->ty)) return 0;
     x = var(k, a->a->ty);
     return convert(k, inst(k, a->b, a->a, x), inst(k, b->b, b->a, x));

@@ -1,0 +1,72 @@
+-- Enumerate a finite function space. Start with each constant and
+-- overwrite a slot for every input in the listing. This also works
+-- for an empty output list when the input has a distinguished point.
+def replaceLetter : Proof ((I A : Type 0) -> DecisionOn I -> I -> (I -> A) -> A -> I -> A) :=
+  fun I A d i old a j => either (fun p => a) (fun f => old j) (d i j)
+def candidates : Proof ((I A : Type 0) -> DecisionOn I -> Alphabet A -> List I ->
+  List (I -> A)) := fun I A d letters xs =>
+  fold (fun l => List (I -> A)) (images A (I -> A) (fun a j => a) (fst letters))
+    (fun x tail earlier => expandList (I -> A) (I -> A)
+      (fun f => images A (I -> A) (replaceLetter I A d x f) (fst letters)) earlier) xs
+def fillEntries : Proof ((I A : Type 0) -> DecisionOn I -> (I -> A) -> I -> List I ->
+  I -> A) := fun I A d f start xs =>
+  fold (fun l => I -> A) (fun j => f start)
+    (fun x tail earlier => replaceLetter I A d x earlier (f x)) xs
+def includesFill : Proof ((I A : Type 0) -> (d : DecisionOn I) -> (letters : Alphabet A) ->
+  (f : I -> A) -> (start : I) -> (xs : List I) ->
+  Occurs (I -> A) (fillEntries I A d f start xs) (candidates I A d letters xs)) :=
+  fun I A d letters f start xs =>
+  fold (fun l => Occurs (I -> A) (fillEntries I A d f start l) (candidates I A d letters l))
+    (imageBound A (I -> A) (fun a j => a) letters (f start))
+    (fun x tail ih => inExpansion (I -> A) (I -> A)
+      (fun prev => images A (I -> A) (replaceLetter I A d x prev) (fst letters))
+      (fillEntries I A d f start tail) (fillEntries I A d f start (cons x tail))
+      (candidates I A d letters tail) ih
+      (imageBound A (I -> A) (replaceLetter I A d x (fillEntries I A d f start tail))
+        letters (f x))) xs
+def letterMatches : Proof ((I A : Type 0) -> (f old : I -> A) -> (x j : I) ->
+  (c : Choice (Path I x j)) -> ((Path I x j -> Fin 0) -> Path A (old j) (f j)) ->
+  Path A (either (fun p => f x) (fun noPath => old j) c) (f j)) :=
+  fun I A f old x j c otherwise =>
+  fold (fun dec => Path A (either (fun p => f x) (fun noPath => old j) dec) (f j))
+    (fun p => ap f p) otherwise c
+def coveredEntries : Proof ((I A : Type 0) -> (d : DecisionOn I) -> (f : I -> A) ->
+  (start : I) -> (xs : List I) ->
+  Throughout I (fun j => Path A (fillEntries I A d f start xs j) (f j)) xs) :=
+  fun I A d f start xs =>
+  fold (fun l => Throughout I (fun j => Path A (fillEntries I A d f start l j) (f j)) l)
+    (fun j w => absurd (Path A (f start) (f j))
+      (noEntry I j (fst w) (fst (snd w)) (snd (snd w))))
+    (fun x tail ih => allEntries I
+      (fun j => Path A (fillEntries I A d f start (cons x tail) j) (f j)) x tail
+      (letterMatches I A f (fillEntries I A d f start tail) x x (d x x)
+        (fun ne => absurd (Path A (fillEntries I A d f start tail x) (f x)) (ne (refl x))))
+      (fun j w => letterMatches I A f (fillEntries I A d f start tail) x j (d x j)
+        (fun ne => ih j w))) xs
+def coverFunction : Proof ((I A : Type 0) -> (xs : Alphabet I) -> (d : DecisionOn I) ->
+  (start : I) -> (f : I -> A) -> Path (I -> A) (fillEntries I A d f start (fst xs)) f) :=
+  fun I A xs d start f => line (fun k => fun i =>
+    at (coveredEntries I A d f start (fst xs) i (snd xs i)) k)
+def functionAlphabet : Proof ((I A : Type 0) -> Alphabet I -> DecisionOn I ->
+  Alphabet A -> I -> Alphabet (I -> A)) := fun I A xs d ys start =>
+  pack (candidates I A d ys (fst xs))
+    (fun f => transport (fun j => Occurs (I -> A) (at (coverFunction I A xs d start f) j)
+      (candidates I A d ys (fst xs))) (includesFill I A d ys f start (fst xs)))
+
+-- Empty input has exactly one function, even into the empty type.
+def withoutKeys : Proof ((I A : Type 0) -> ((i : I) -> Occurs I i (nil I)) -> I -> A) :=
+  fun I A all i => absurd A (noEntry I i (fst (all i)) (fst (snd (all i))) (snd (snd (all i))))
+def emptyFunctions : Proof ((I A : Type 0) -> ((i : I) -> Occurs I i (nil I)) ->
+  Alphabet (I -> A)) := fun I A all =>
+  pack (cons (withoutKeys I A all) (nil (I -> A)))
+    (fun f => pack (nil (I -> A)) (pack (nil (I -> A))
+      (line (fun j => cons (fun i =>
+        at (withoutKeys I (Path A (f i) (withoutKeys I A all i)) all i) j) (nil (I -> A))))))
+def listFunctions : Proof ((I A : Type 0) -> DecisionOn I -> Alphabet A -> (xs : List I) ->
+  ((i : I) -> Occurs I i xs) -> Alphabet (I -> A)) := fun I A decide ys xs =>
+  fold (fun l => ((i : I) -> Occurs I i l) -> Alphabet (I -> A))
+    (emptyFunctions I A)
+    (fun i tail rest all => functionAlphabet I A (pack (cons i tail) all) decide ys i) xs
+def allFunctions : Proof ((I A : Type 0) -> Alphabet I -> DecisionOn I -> Alphabet A ->
+  Alphabet (I -> A)) := fun I A xs decide ys =>
+  listFunctions I A decide ys (fst xs) (snd xs)

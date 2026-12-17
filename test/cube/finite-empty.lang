@@ -1,0 +1,1 @@
+def invented : Proof (Fin 0) := fin 0 0

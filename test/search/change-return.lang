@@ -1,0 +1,2 @@
+def changeReturn : Proof (Completed Target (returnAct Target panel) h1 replacement h1) :=
+  purePanel

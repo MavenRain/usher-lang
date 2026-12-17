@@ -1,0 +1,3 @@
+def overrideEmpty : Proof (Path (Option (Result (Sample panel shot)))
+  (useFallback flagYes emptyText) (useFallback flagYes unavailable)) :=
+  refl (useFallback flagYes emptyText)

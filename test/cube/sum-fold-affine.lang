@@ -1,0 +1,3 @@
+def badType : Proof ((t : Target) -> (Ticket t -> Flag) -> Ticket t -> Sum Nat Nat -> Unit) :=
+  fun t use w v => fold ((fun (z : Flag) => fun (x : Sum Nat Nat) => Unit) (use w))
+    (fun n => unit) (fun n => unit) v

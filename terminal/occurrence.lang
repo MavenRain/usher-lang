@@ -1,0 +1,86 @@
+-- Fix a predicate on actual event cells. Observe whether it ever held.
+def EventTest : Proof (Type 0) := Event -> Flag
+def retired : Proof (Target -> EventTest) := fun t e =>
+  either (fun row => flagNo) (fun rest =>
+    either (sameTarget t) (fun otherEvent => flagNo) rest) e
+def occurred : Proof (EventTest -> List Event -> Flag) := existsIn Event
+def ever : Proof (EventTest -> B Flag) := fun test h => occurred test (fst h)
+def everRetired : Proof (Target -> B Flag) := fun t => ever (retired t)
+def EventWord : Proof (Type 0) := Writer (List Event) Unit
+def EventContext : Proof (Type 0) := Tw (List Event)
+def addEvents : Proof (EventContext -> EventWord -> EventWord) :=
+  surrounding (List Event) Unit (cat Event)
+def eventClass : Proof (EventTest -> EventWord -> Flag) := fun test w => occurred test (fst w)
+def eventRead : Proof (EventTest -> Unit -> EventWord -> Flag) := fun test u => eventClass test
+def occurrenceCat : Proof ((test : EventTest) -> (xs ys : List Event) ->
+  Path Flag (occurred test (cat Event xs ys)) (orBit (occurred test xs) (occurred test ys))) :=
+  fun test xs ys => fold (fun us => Path Flag (occurred test (cat Event us ys))
+    (orBit (occurred test us) (occurred test ys))) (refl (occurred test ys))
+    (fun e us ih => follow Flag
+      (orBit (test e) (occurred test (cat Event us ys)))
+      (orBit (test e) (orBit (occurred test us) (occurred test ys)))
+      (orBit (orBit (test e) (occurred test us)) (occurred test ys))
+      (ap (orBit (test e)) ih)
+      (goBack Flag (orBit (orBit (test e) (occurred test us)) (occurred test ys))
+        (orBit (test e) (orBit (occurred test us) (occurred test ys)))
+        (orAssoc (test e) (occurred test us) (occurred test ys)))) xs
+def eventUpdates : Proof ((test : EventTest) ->
+  Updates EventWord EventContext Flag addEvents (eventClass test)) := fun test =>
+  pack (fun p q => orBit (orBit (occurred test (fst p)) q) (occurred test (snd p)))
+    (fun p w => follow Flag (eventClass test (addEvents p w))
+      (orBit (occurred test (cat Event (fst p) (fst w))) (occurred test (snd p)))
+      (orBit (orBit (occurred test (fst p)) (eventClass test w)) (occurred test (snd p)))
+      (occurrenceCat test (cat Event (fst p) (fst w)) (snd p))
+      (line (fun i => orBit (at (occurrenceCat test (fst p) (fst w)) i) (occurred test (snd p)))))
+
+-- A partial update may be compared only when both new logs are legal.
+-- The empty context is always such an update.
+def Around : Proof (EventContext -> Hist -> Hist -> Type 0) := fun p x u =>
+  Path (List Event) (sandwich (List Event) (cat Event) p (fst x)) (fst u)
+def CommonAgreement : Proof (EventTest -> Hist -> Hist -> Type 0) := fun test x y =>
+  (p : EventContext) -> (u v : Hist) -> Around p x u -> Around p y v ->
+    Path Flag (ever test u) (ever test v)
+def EventExact : Proof (EventTest -> Type 0) := fun test =>
+  Prod ((x y : Hist) -> Path Flag (ever test x) (ever test y) -> CommonAgreement test x y)
+       ((x y : Hist) -> CommonAgreement test x y -> Path Flag (ever test x) (ever test y))
+def noEvents : Proof EventContext := pair (nil Event) (nil Event)
+def unchangedLog : Proof ((x : Hist) -> Around noEvents x x) := fun x =>
+  rightUnit (List Event) (nil Event) (cat Event) (catMonoid Event) (fst x)
+def exactOnHist : Proof ((test : EventTest) -> EventExact test) := fun test =>
+  pair (fun x y eq p u v a b =>
+    transport (fun i => Path Flag (occurred test (at a i)) (occurred test (at b i)))
+      (preserveClasses EventWord EventContext Flag addEvents (eventClass test) (eventUpdates test)
+        (pair (fst x) unit) (pair (fst y) unit) eq p))
+    (fun x y agree => agree noEvents x y (unchangedLog x) (unchangedLog y))
+def Occurrence : Proof (Type 0) := Sigma (test : EventTest)
+  (Prod (Reaches Hist Flag (ever test)) (EventExact test))
+def emptyHistory : Proof Hist := record (nil Event) origin (refl (found Ledger origin))
+def exampleLog : Proof (Hist -> Flag -> Hist) := fun hit q => flagIf q hit emptyHistory
+def occurrence : Proof ((test : EventTest) -> (hit : Hist) ->
+  Path Flag (ever test hit) flagYes -> Occurrence) := fun test hit proof =>
+  pack test (pair (pack (exampleLog hit) (fun b =>
+    flagIf b (fun q => Path Flag (ever test (exampleLog hit q)) q) proof (refl flagNo)))
+    (exactOnHist test))
+
+def bitAt : Proof (Fin 2 -> Flag) := fun i => fold (fun j => Flag) flagNo flagYes i
+def bitCodes : Proof (Coding Flag (Fin 2)) :=
+  pack flagIndex (pack bitAt (pair
+    (fun b => flagIf b (fun q => Path Flag (bitAt (flagIndex q)) q) (refl flagYes) (refl flagNo))
+    (fun i => fold (fun j => Path (Fin 2) (flagIndex (bitAt j)) j)
+      (refl (fin 2 0)) (refl (fin 2 1)) i)))
+def eventReach : Proof ((v : Occurrence) -> Reaches EventWord Flag (eventClass (fst v))) :=
+  fun v => pack (fun b => pair (fst (fst (fst (snd v)) b)) unit) (snd (fst (snd v)))
+def eventSeparation : Proof ((test : EventTest) ->
+  Separates EventWord EventContext Unit Flag Flag addEvents (eventRead test) (eventClass test)) :=
+  fun test x y agree => cancelContext (List Event) (nil Event) (cat Event) (catMonoid Event)
+    Flag (occurred test) (fst x) (fst y) (fun a b => agree unit (pair a b))
+def eventImage : Proof ((v : Occurrence) ->
+  CellImage (List Event) Unit Unit Flag (nil Event) (cat Event) (eventRead (fst v))) :=
+  fun v => pair (catMonoid Event)
+    (pair (cellLaws (List Event) (nil Event) (cat Event) (catMonoid Event))
+      (certify EventWord EventContext Unit Flag Flag 2 addEvents (eventRead (fst v))
+        (eventClass (fst v)) bitCodes (eventReach v) (eventUpdates (fst v))
+        (pack (fun u b => b) (fun u w => refl (eventClass (fst v) w))) (eventSeparation (fst v))))
+def eventCells : Proof (Occurrence -> CellPackage) := fun v =>
+  pack (pack (List Event) (pair (nil Event) (cat Event)))
+    (pack Unit (pack Unit (pack Flag (pack (eventRead (fst v)) (eventImage v)))))

@@ -1,0 +1,48 @@
+def textRecord : Proof (Observation panel) :=
+  recordAnswer panel ax judgment firstId previous privatePolicy textSample textTask
+    (privateAnswer timeout) timeout (moment 7) funding (refl (privateAnswer timeout))
+def sharedImage : Proof (Claim panel Verdict) :=
+  fromSample panel shot judgment layoutModel matchingShot no
+def shotRecord : Proof (Observation panel) :=
+  recordAnswer panel shot judgment otherId previous privatePolicy matchingShot imageTask
+    (runAsk panel shot judgment timeout (moment 7) funding privatePolicy imageTask matchingShot)
+    timeout (moment 7) funding
+    (refl (runAsk panel shot judgment timeout (moment 7) funding privatePolicy imageTask matchingShot))
+def laterRecord : Proof (Observation panel) :=
+  recordAnswer panel shot judgment thirdId now privatePolicy shotSample imageTask
+    (answerShot timeout funding) timeout (moment 7) funding (refl (answerShot timeout funding))
+def threeRecords : Proof (Evidence panel) :=
+  pack (cons textRecord (cons shotRecord (cons laterRecord (nil (Observation panel)))))
+    (refl flagYes)
+def oneClaim : Proof (SomeClaim panel) := pack ax (pack judgment (pair textPrompt textClaim))
+def otherClaimValue : Proof (SomeClaim panel) :=
+  pack shot (pack judgment (pair layoutPrompt sharedImage))
+def preservedAnswers : Proof (Path (Prod (Option (SomeClaim panel)) (Option (SomeClaim panel)))
+  (pair (claimAt panel viewer firstId threeRecords) (claimAt panel viewer otherId threeRecords))
+  (pair (some oneClaim) (some otherClaimValue))) :=
+  refl (pair (found (SomeClaim panel) oneClaim) (found (SomeClaim panel) otherClaimValue))
+def protectedClaims : Proof (Path (Prod (Option (SomeClaim panel)) (Option (SomeClaim panel)))
+  (pair (claimAt panel expiredView firstId threeRecords)
+    (claimAt panel outsider otherId threeRecords)) (pair none none)) :=
+  refl (pair (absent (SomeClaim panel)) (absent (SomeClaim panel)))
+def originalTranscript : Proof (Path (Option (Transcript panel ax))
+  (exchangeAt panel ax viewer firstId threeRecords) (some (pair outbound positiveReply))) :=
+  refl (found (Transcript panel ax) (pair outbound positiveReply))
+def privateTranscript : Proof (Path (Prod (Option (Transcript panel ax)) (Option (Transcript panel shot)))
+  (pair (exchangeAt panel ax expiredView firstId threeRecords)
+        (exchangeAt panel shot viewer firstId threeRecords)) (pair none none)) :=
+  refl (pair (absent (Transcript panel ax)) (absent (Transcript panel shot)))
+def quoteAX : Proof (Inquiry ax transcription) :=
+  inquire ax transcription languageModel (askQuote ax) inputBytes 1
+    (success Bytes (oneByte (fin 256 42)))
+def quoteEvidence : Proof (Evidence panel) :=
+  pack (cons (recordAnswer panel ax transcription firstId previous privatePolicy textSample quoteAX
+    (runAsk panel ax transcription timeout (moment 7) funding privatePolicy quoteAX textSample)
+    timeout (moment 7) funding
+    (refl (runAsk panel ax transcription timeout (moment 7) funding privatePolicy quoteAX textSample)))
+    (nil (Observation panel))) (refl flagYes)
+def quoteClaim : Proof (SomeClaim panel) := pack ax (pack transcription
+  (pair (askQuote ax) (fromSample panel ax transcription languageModel textSample mark)))
+def retainedQuote : Proof (Path (Option (SomeClaim panel))
+  (claimAt panel viewer firstId quoteEvidence) (some quoteClaim)) :=
+  refl (found (SomeClaim panel) quoteClaim)

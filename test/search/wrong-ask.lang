@@ -1,0 +1,2 @@
+def askWrong : Proof (Failure -> Interaction (Result (Claim panel Verdict))) :=
+  fun f => askImage panel judgment h2 h3 resumeCut f (moment 7) funding privatePolicy imageTask textSample

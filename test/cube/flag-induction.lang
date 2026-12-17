@@ -1,0 +1,12 @@
+-- One type for each possible bit. The expected result can mention the bit.
+def flagInd : Proof ((P : Flag -> Type 0) -> P flagYes -> P flagNo ->
+  (b : Flag) -> P b) :=
+  fun P y n b => flagIf b P y n
+def keepBit : Proof ((b : Flag) ->
+  Path Flag (flagIf b flagYes flagNo) b) :=
+  fun b => flagInd (fun x => Path Flag (flagIf x flagYes flagNo) x)
+    (refl flagYes) (refl flagNo) b
+def flagBoth : Proof (Path (Prod Flag Flag)
+  (pair (flagInd (fun x => Flag) flagNo flagYes flagYes)
+        (flagInd (fun x => Flag) flagNo flagYes flagNo))
+  (pair flagNo flagYes)) := refl (pair flagNo flagYes)

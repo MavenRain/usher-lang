@@ -1,0 +1,63 @@
+-- A checked call with a transcript keeps its bytes even if the
+-- external model failed. Only a refusal before dispatch omits them.
+def saveAttempt : Proof ((t : Target) -> (s : Source) -> (k : Schema) -> Failure ->
+  Inquiry s k -> Call t s (Claim t (Answer k)) -> Option (Result Sent)) :=
+  fun t s k f job response => onOption (Transcript t s) (Option (Result Sent))
+    (either (fun reason => some (failure Sent reason)) (fun value => none) (snd (snd response)))
+    (fun exchange => some (success Sent (pair f (pair (snd (snd (snd (fst exchange))))
+      (pair (fst (snd (snd (snd job)))) (snd exchange))))))
+    (fst (snd response))
+def statementAt : Proof ((s : Source) -> (k : Schema) -> Moment -> Budget -> Inquiry s k ->
+  Result Sent -> Option (Statement s)) := fun s k time funds job raw =>
+  some (pair time (pack k (pair (fst job) (pair (fst (snd job)) (pair funds raw)))))
+def archiveCall : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  RequestId -> Request -> Policy -> Sample t s -> Inquiry s k ->
+  Failure -> Moment -> Budget -> Prod Budget (Observation t)) :=
+  fun t s k id q acl x job f time funds =>
+  (fun (response : Call t s (Claim t (Answer k))) =>
+    pair (fst response) (observed t s id q acl x
+      (onOption (Result Sent) (Option (Statement s)) none (statementAt s k time funds job)
+        (saveAttempt t s k f job response))))
+    (runAsk t s k f time funds acl job x)
+def askAndRecord : Proof ((t : Target) -> (s : Source) -> Failure -> Moment -> Budget ->
+  RequestId -> Request -> Policy -> Sample t s -> SomeInquiry s ->
+  Prod Budget (Observation t)) := fun t s f time funds id q acl x job =>
+  archiveCall t s (fst job) id q acl x (snd job) f time funds
+
+-- Importing a supplied result requires equality with this replay.
+-- The stored representation is the same as the provider's.
+def recordAnswer : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  RequestId -> Request -> (acl : Policy) -> (x : Sample t s) -> (job : Inquiry s k) ->
+  (response : Call t s (Claim t (Answer k))) -> (f : Failure) -> (time : Moment) -> (funds : Budget) ->
+  Path (Call t s (Claim t (Answer k))) (runAsk t s k f time funds acl job x) response ->
+  Observation t) := fun t s k id q acl x job response f time funds checked =>
+  snd (archiveCall t s k id q acl x job f time funds)
+
+-- A read of a transcript or a claim checks its own submission as well
+-- as the policy on the enclosing record.
+def inspectStatement : Proof ((t : Target) -> (s : Source) -> (A : Type 0) -> Access ->
+  ((k : Schema) -> Question s k -> Transcript t s -> Result (Claim t (Answer k)) -> Option A) ->
+  AnswerLog t s -> Option A) := fun t s A a project y =>
+  onOption (Prod (Transcript t s) (Result (Claim t (Answer (fst y))))) (Option A) none
+    (fun z => project (fst y) (fst (snd (snd y))) (fst z) (snd z))
+    (privateEvidence t s (Claim t (Answer (fst y))) (fst a) (snd a) (snd (snd (snd y))))
+def inspectAnswer : Proof ((t : Target) -> (A : Type 0) -> Access ->
+  ((s : Source) -> (k : Schema) -> Question s k -> Transcript t s ->
+    Result (Claim t (Answer k)) -> Option A) -> Observation t -> Option A) :=
+  fun t A a project o => either (fun f => none)
+    (fun r => onOption (Statement (channelOf t o)) (Option A) none
+      (byTime t (channelOf t o) (policyOf t o) (fst r) a A
+        (inspectStatement t (channelOf t o) A a (project (channelOf t o)))) (snd r))
+    (materialOf t o)
+def claimOf : Proof ((t : Target) -> Access -> Observation t -> Option (SomeClaim t)) :=
+  fun t a => inspectAnswer t (SomeClaim t) a
+    (fun s k q tx result => either (fun f => none)
+      (fun value => some (pack s (pack k (pair q value)))) result)
+def claimAt : Proof ((t : Target) -> Access -> RequestId -> Evidence t -> Option (SomeClaim t)) :=
+  fun t a i => lookupRecord t (SomeClaim t) a (requested t i) (claimOf t a)
+def exchangeAt : Proof ((t : Target) -> (s : Source) -> Access -> RequestId ->
+  Evidence t -> Option (Transcript t s)) := fun t s a i =>
+  lookupRecord t (Transcript t s) a (requested t i)
+    (inspectAnswer t (Transcript t s) a (fun r k q tx result =>
+      either (fun p => some (transport (fun j => Transcript t (at p j)) tx))
+        (fun different => none) (natEq (Fin 2) r s)))

@@ -1,0 +1,2 @@
+def noLastStep : Proof (Reaches Attempt Segment classifySteps) :=
+  pack (fun q => word depart) (fun q => refl q)

@@ -1,0 +1,19 @@
+-- All finite legal prefixes, including their evidence of legality.
+def historiesFormSet : Proof (isSet Hist) := historySet
+def membershipProposition : Proof ((h : Hist) -> (t : Target) -> isProp (Live h t)) := liveProof
+def legalWitnesses : Proof ((x y : Hist) -> Path (List Event) (fst x) (fst y) ->
+  Path Hist x y) := matchingHistory
+def returned : Proof Hist :=
+  record (cons (notice (inl currentScene)) front) (recordAt recipient 1)
+    (refl (found Ledger (recordAt recipient 1)))
+def distinguishCuts : Proof (Path (Prod State (Prod Flag Flag))
+  (pair (end returned)
+    (pair (sameEntry Hist historyDecision h1 returned) (sameEntry Hist historyDecision h0 h0)))
+  (pair (end h1) (pair flagNo flagYes))) := refl (pair (end h1) (pair flagNo flagYes))
+def reconstructedHistory : Proof (Path Hist extended h3) :=
+  matchingHistory extended h3 (refl back)
+def targetChecks : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (sameEntry Target targetDecision panel panel)
+    (pair (sameEntry Target targetDecision panel replacement)
+      (sameEntry Target targetDecision panel remote)))
+  (pair flagYes (pair flagNo flagNo))) := refl (pair flagYes (pair flagNo flagNo))

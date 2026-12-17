@@ -1,0 +1,2 @@
+def wrongTest : Proof ((x y : Nat) -> Path Flag (natEq x y) (natLe x y)) :=
+  fun x y => refl (natEq x y)

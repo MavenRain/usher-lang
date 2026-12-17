@@ -1,0 +1,30 @@
+-- The result exposed by bind carries the original domain, even
+-- with no questions, a tab switch, or arbitrarily many failed reads.
+def keepDomain : Proof ((safe : CertifiedGather) -> (h : Hist) -> (s : Cut) -> (u : Extends h (fst s)) ->
+  (p : Plan) -> (raw : Result SurveyReport) -> (c : Cut) -> (v : Extends (fst s) (fst c)) ->
+  (orders : Requests) -> (f : Failure) -> (b : Budget) ->
+  (start : Hist) -> (i : Inventory) -> (catValue : Catalog) -> (endAt : Hist) ->
+  Completed (Result SearchResult) (fst safe h s u p raw c v orders f b)
+    start (success SearchResult (pair i catValue)) endAt ->
+  Path TargetSet (fst i) (fst catValue)) :=
+  fun safe h s u p raw c v orders f b start i catValue endAt =>
+    snd safe h s u p raw c v orders f b start (success SearchResult (pair i catValue)) endAt
+def switchKeepsKeys : Proof ((f : Failure) -> fst (sameKeys (searchOutput (afterSwitch f)))) :=
+  fun f => snd standardGather beforeVisit atTabs (idleCut beforeVisit) search (report reports)
+    freshTab tabStep acrossKeys f bothFunded beforeVisit (searchOutput (afterSwitch f))
+    afterVisit (inc (pack (pair (success Inventory partialScan) beforeVisit)
+      (pair (inc (pair (refl beforeVisit) (refl (pair (success Inventory partialScan) beforeVisit))))
+        (inc (pair (refl beforeVisit) (refl (pair (searchOutput (afterSwitch f)) afterVisit)))))))
+def quietScan : Proof (Interaction (Result SearchResult)) :=
+  gather beforeVisit atTabs (idleCut beforeVisit) search (report reports)
+    atTabs (idleCut beforeVisit) quietKeys gone funding
+def quietResult : Proof (Completed (Result SearchResult) quietScan
+  beforeVisit (success SearchResult (pair partialScan blankCatalog)) beforeVisit) :=
+  inc (pack (pair (success Inventory partialScan) beforeVisit)
+    (pair (inc (pair (refl beforeVisit) (refl (pair (success Inventory partialScan) beforeVisit))))
+      (inc (pair (refl beforeVisit)
+        (refl (pair (success SearchResult (pair partialScan blankCatalog)) beforeVisit))))))
+def quietDomain : Proof (Path TargetSet twoTargets (fst blankCatalog)) :=
+  keepDomain standardGather beforeVisit atTabs (idleCut beforeVisit) search (report reports)
+    atTabs (idleCut beforeVisit) quietKeys gone funding beforeVisit partialScan blankCatalog
+    beforeVisit quietResult

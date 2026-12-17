@@ -1,0 +1,2 @@
+def startsYes : Proof (Path Verdict (reportClass tags (emptyReports tags)) yes) :=
+  refl yes

@@ -1,0 +1,3 @@
+def keepForever : Proof ((f : Failure) -> Path (Option (Prod (Transcript panel ax) (Result Flag)))
+  (evidenceAt f (moment 21) intended) (some savedResponse)) :=
+  fun f => refl (evidenceAt f (moment 21) intended)

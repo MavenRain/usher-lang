@@ -1,0 +1,1 @@
+def wrongSchema : Proof (Question ax transcription) := textPrompt

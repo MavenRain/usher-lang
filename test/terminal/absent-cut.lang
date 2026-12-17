@@ -1,0 +1,2 @@
+def repeatedCut : Proof (Chart Hist 3) :=
+  pack (fun i => h1) (pack cutKey (fun j => refl j))

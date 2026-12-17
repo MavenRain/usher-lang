@@ -1,0 +1,22 @@
+-- A signal has extra positions. Only constant reindexings are observed.
+def lettersAt : Proof (VectorOf 2 Verdict) :=
+  fun i => fold (fun j => Verdict) yes conflict i
+def echoLetters : Proof (Tape 2 Verdict) := replayTape 2 Verdict (fin 2 0) lettersAt
+def echoOther : Proof (Tape 2 Verdict) := replayTape 2 Verdict (fin 2 1) lettersAt
+def extraPositions : Proof (Path (Prod Verdict (Prod Verdict (VectorOf 2 Verdict)))
+  (pair (echoLetters (stay 2)) (pair (echoOther (stay 2)) (sampleTape 2 Verdict echoLetters)))
+  (pair yes (pair conflict (sampleTape 2 Verdict echoOther)))) :=
+  refl (pair yes (pair conflict lettersAt))
+def allPermitted : Proof (InContexts (Tape 2 Verdict) (Reindex 2) (Fin 2) Verdict
+  (roll 2 Verdict) (readSlot 2 Verdict (Tape 2 Verdict) (sampleTape 2 Verdict))
+  echoLetters echoOther) :=
+  fst (factorExact 2 Verdict (Tape 2 Verdict) (roll 2 Verdict) (sampleTape 2 Verdict)
+    (tapeFactors 2 Verdict (fin 2 0))) echoLetters echoOther (refl lettersAt)
+def switchIndex : Proof (Reindex 2) := fun i => fold (fun j => Fin 2) (fin 2 1) (fin 2 0) i
+def reverseSample : Proof (Path (Prod Verdict Verdict)
+  (pair (sampleTape 2 Verdict (roll 2 Verdict switchIndex echoLetters) (fin 2 0))
+    (sampleTape 2 Verdict (roll 2 Verdict switchIndex echoLetters) (fin 2 1)))
+  (pair conflict yes)) := refl (pair conflict yes)
+def reversible : Proof ((t : VectorOf 2 Verdict) ->
+  Path (VectorOf 2 Verdict) (sampleTape 2 Verdict (replayTape 2 Verdict (fin 2 1) t)) t) :=
+  snd (fst (tapeFactors 2 Verdict (fin 2 1)))

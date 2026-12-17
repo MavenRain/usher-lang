@@ -1,0 +1,4 @@
+-- This code forgets the observation at true.
+def tooCoarse : Proof (Readout Signals Flag Flag Flag sampleAt
+  (fun v => sampleAt flagNo v)) :=
+  pack (fun b x => x) (fun b v => refl (sampleAt b v))

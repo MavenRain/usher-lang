@@ -1,0 +1,1 @@
+def useWrongScope : Proof (Path Verdict (mix tabView) conflict) := refl conflict

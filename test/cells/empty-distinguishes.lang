@@ -1,0 +1,4 @@
+def equivalent : Proof (InContexts (Reports tags) (Tw (Words tags)) Unit Verdict
+  (reportContext tags) (reportObserver tags)
+  (singleReport tags (tagged yes)) (singleReport tags (tagged no))) :=
+  fun i c => refl (reportClass tags (reportContext tags c (singleReport tags (tagged yes))))

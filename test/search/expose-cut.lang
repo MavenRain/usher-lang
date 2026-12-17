@@ -1,0 +1,2 @@
+def exposeCut : Proof Hist :=
+  recTrunc Hist (fun h k => refl h) (fun cut => snd (fst cut)) tripDone

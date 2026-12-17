@@ -1,0 +1,2 @@
+def extrapolate : Proof (Path Verdict (seeQuestions remote (emptyEvidence remote))
+  (differentElsewhere remote (emptyEvidence remote))) := refl unknown

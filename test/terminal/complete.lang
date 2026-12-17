@@ -1,0 +1,3 @@
+def pretendCoverage : Proof (Path (Result Inventory)
+  (survey atTabs onlyAX (report (nil Inspection))) (scanned emptyScan)) :=
+  refl (scanned emptyScan)

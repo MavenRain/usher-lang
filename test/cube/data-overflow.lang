@@ -1,0 +1,2 @@
+def huge : Proof (Flag) :=
+  fold (fun j => Flag) flagNo (fin 18446744073709551615 0)

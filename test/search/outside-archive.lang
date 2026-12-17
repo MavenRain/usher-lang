@@ -1,0 +1,2 @@
+def storeUnseen : Proof (Archive (Evidence panel)) :=
+  archive (Evidence panel) 2 entrySlots threeRecords (refl threeRecords)

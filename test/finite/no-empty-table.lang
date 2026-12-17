@@ -1,0 +1,2 @@
+def lostEmpty : Proof (Path (List (KeyIn vacant -> Fin 0))
+  (fst emptyAnswers) (nil (KeyIn vacant -> Fin 0))) := refl (nil (KeyIn vacant -> Fin 0))

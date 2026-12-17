@@ -1,0 +1,4 @@
+def choose : Proof (Nat -> Nat -> Flag) :=
+  fun n m => either (fun p => flagYes) (fun f => flagNo) (natEq Nat n m)
+def sameCode : Proof ((n m : Nat) -> Path Flag (choose n m) (choose n n)) :=
+  fun n m => refl (choose n m)

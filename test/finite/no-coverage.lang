@@ -1,0 +1,2 @@
+def claimCoverage : Proof (Fits QueryPoint 3 searchPoints (pack panel entryPair)) :=
+  refl observedPanel

@@ -1,0 +1,19 @@
+-- The new segment starts from the earlier ledger, including retired keys.
+def afterFront : Proof (List Event) := cons (routing recipient) (cons (routing field) (nil Event))
+def runLater : Proof (Path (Prod (Option Ledger) (Option Ledger))
+  (pair (runAfter afterFront (replay front))
+    (runAfter (cons (arrive panel initial) (nil Event)) (replay lost)))
+  (pair (some (recordAt recipient 3)) none)) :=
+  refl (pair (replay back) (absent Ledger))
+def extended : Proof Hist :=
+  continueHistory h1 afterFront (recordAt recipient 3) (refl (replay back))
+def fullWord : Proof (Path (Prod (List Event) State)
+  (pair (fst extended) (end extended)) (pair back (end h3))) :=
+  refl (pair back (end h3))
+def brokenWord : Proof (List Event) := cons (arrive panel updated) lost
+def stillBroken : Proof ((more : List Event) ->
+  Path (Option Ledger) (replay (cat Event more brokenWord)) none) :=
+  prefixStaysInvalid brokenWord (refl (absent Ledger))
+def recovery : Proof ((h : Hist) -> (es : List Event) ->
+  Path (Option Ledger) (replay (cat Event es (fst h)))
+    (runAfter es (found Ledger (fst (snd h))))) := resumeHistory

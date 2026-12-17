@@ -1,0 +1,3 @@
+def newFunds : Proof ((f : Failure) -> Path (Result Measurement)
+  (twoPanes f (budget 1 6)) (twoPanes f bothFunded)) :=
+  fun f => refl (twoPanes f bothFunded)

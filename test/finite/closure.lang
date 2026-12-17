@@ -1,0 +1,45 @@
+def mandatoryImage : Proof (QueryImage 3 searchPoints Flag) :=
+  snd (certifyQuery 3 searchPoints Flag acceptedHere (fin 3 0))
+def pairedImage : Proof (QueryImage 3 searchPoints (Prod Verdict Verdict)) :=
+  snd (certifyQuery 3 searchPoints (Prod Verdict Verdict) relatedHere (fin 3 1))
+def pairedThenMapped : Proof (QueryImage 3 searchPoints Verdict) :=
+  snd (certifyQuery 3 searchPoints Verdict combinedHere (fin 3 2))
+def genericCheck : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  (f : A -> B) ->
+  (q : Query A) -> (g : Reindex d) -> Path (VectorOf d B)
+  (rearrange d B g (profile d h B (mapQ A B f q)))
+  (fun i => f (profile d h A q (g i)))) :=
+  mapImage
+def twoAnswers : Proof ((p q : Query Verdict) -> (g : Reindex 3) ->
+  Path (VectorOf 3 (Prod Verdict Verdict))
+    (rearrange 3 (Prod Verdict Verdict) g
+      (profile 3 searchPoints (Prod Verdict Verdict) (pairQ Verdict Verdict p q)))
+    (fun i => pair (profile 3 searchPoints Verdict p (g i))
+      (profile 3 searchPoints Verdict q (g i)))) :=
+  pairImage 3 searchPoints Verdict Verdict
+def firstTwo : Proof (Query (Prod Verdict Verdict)) := pairQ Verdict Verdict seeQuestions seeMarks
+def bothAtOneSlot : Proof (Path (Prod Verdict Verdict)
+  (profile 3 searchPoints (Prod Verdict Verdict) firstTwo (fin 3 1))
+  (pair conflict yes)) := refl (pair conflict yes)
+def moreThanDiagonal : Proof ((v : VectorOf 3 (Prod Verdict Verdict)) ->
+  Path (VectorOf 3 (Prod Verdict Verdict))
+   (profile 3 searchPoints (Prod Verdict Verdict) (fst (fst (fst (snd (snd pairedImage)))) v)) v) :=
+  snd (fst (fst (snd (snd pairedImage))))
+def subjectText : Proof (Verdict -> Text) := fun v => flagIf (mandatory v) mark blank
+def TextBound : Proof (Query Verdict -> Type 0) := fun q => (g : Reindex 3) -> (i : Fin 3) ->
+  Occurs Text (profile 3 searchPoints Text (mapQ Verdict Text subjectText q) (g i))
+    (images Verdict Text subjectText (fst verdictAlphabet))
+def allBoundedInText : Proof ((q : Query Verdict) -> TextBound q) :=
+  mapRange 3 searchPoints Verdict Text subjectText verdictQueries
+-- Keep the concrete query linked by a path. This avoids unfolding the
+-- entire acquisition at an unknown point when checking the instance.
+def withTextBound : Proof ((q : Query Verdict) ->
+  Sigma (p : Query Verdict) (Prod (Path (Query Verdict) p q) (TextBound p))) :=
+  fun q => pack q (pair (refl q) (allBoundedInText q))
+def boundedEvenInText : Proof (Sigma (p : Query Verdict)
+  (Prod (Path (Query Verdict) p seeQuestions) (TextBound p))) := withTextBound seeQuestions
+def useTextBound : Proof ((q : Query Verdict) ->
+  Sigma (p : Query Verdict) (Prod (Path (Query Verdict) p q) (TextBound p)) -> TextBound q) :=
+  fun q cert => transport (fun i => TextBound (at (fst (snd cert)) i)) (snd (snd cert))
+def conflictAsText : Proof (Occurs Text blank (images Verdict Text subjectText (fst verdictAlphabet))) :=
+  allBoundedInText seeQuestions (stay 3) (fin 3 1)

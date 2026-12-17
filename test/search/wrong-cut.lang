@@ -1,0 +1,3 @@
+def earlierRead : Proof (Completed (Result (Sample panel ax))
+  (readAct h1 atRadio leaveCut panel ax previous receiveAX)
+  h1 (success (Sample panel ax) textSample) h1) := readAcross

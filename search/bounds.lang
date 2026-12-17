@@ -1,0 +1,59 @@
+-- A letter comes with its position, expressed as a split of a list.
+-- Repetition in the list can make the bound loose. The codes themselves
+-- are values, so repeated letters never create spurious classes.
+def Occurs : Proof ((A : Type 0) -> A -> List A -> Type 0) := fun A x xs =>
+  Sigma (before : List A) (Sigma (afterwards : List A)
+    (Path (List A) (cat A before (cons x afterwards)) xs))
+def Alphabet : Proof (Type 0 -> Type 0) := fun A =>
+  Sigma (xs : List A) ((x : A) -> Occurs A x xs)
+def atHead : Proof ((A : Type 0) -> (x : A) -> (xs : List A) ->
+  Occurs A x (cons x xs)) :=
+  fun A x xs => pack (nil A) (pack xs (refl (cons x xs)))
+def afterHead : Proof ((A : Type 0) -> (x a : A) -> (xs : List A) ->
+  Occurs A x xs -> Occurs A x (cons a xs)) :=
+  fun A x a xs p => pack (cons a (fst p)) (pack (fst (snd p))
+    (line (fun i => cons a (at (snd (snd p)) i))))
+def atLeft : Proof ((A : Type 0) -> (x : A) -> (xs ys : List A) ->
+  Occurs A x xs -> Occurs A x (cat A xs ys)) := fun A x xs ys p =>
+  pack (fst p) (pack (cat A (fst (snd p)) ys)
+    (coe (fun i => Path (List A)
+      (at (snd (catMonoid A) (fst p) (cons x (fst (snd p))) ys) i)
+      (cat A xs ys)) zero one
+      (line (fun i => cat A (at (snd (snd p)) i) ys))))
+def atRight : Proof ((A : Type 0) -> (x : A) -> (xs ys : List A) ->
+  Occurs A x ys -> Occurs A x (cat A xs ys)) :=
+  fun A x xs ys p => fold (fun prefixList => Occurs A x (cat A prefixList ys)) p
+    (fun a tail ih => afterHead A x a (cat A tail ys) ih) xs
+
+def expandList : Proof ((A B : Type 0) -> (A -> List B) -> List A -> List B) :=
+  fun A B f xs => fold (fun l => List B) (nil B)
+    (fun a tail rest => cat B (f a) rest) xs
+def inExpansion : Proof ((A B : Type 0) -> (f : A -> List B) -> (x : A) -> (y : B) ->
+  (xs : List A) -> Occurs A x xs -> Occurs B y (f x) ->
+  Occurs B y (expandList A B f xs)) := fun A B f x y xs p q =>
+  transport (fun i => Occurs B y (expandList A B f (at (snd (snd p)) i)))
+    (fold (fun l => Occurs B y (expandList A B f (cat A l (cons x (fst (snd p))))))
+      (atLeft B y (f x) (expandList A B f (fst (snd p))) q)
+      (fun a tail ih => atRight B y (f a)
+        (expandList A B f (cat A tail (cons x (fst (snd p))))) ih) (fst p))
+def images : Proof ((A B : Type 0) -> (A -> B) -> List A -> List B) :=
+  fun A B f => expandList A B (fun a => cons (f a) (nil B))
+def imageBound : Proof ((A B : Type 0) -> (f : A -> B) -> (xs : Alphabet A) ->
+  (x : A) -> Occurs B (f x) (images A B f (fst xs))) := fun A B f xs x =>
+  inExpansion A B (fun a => cons (f a) (nil B)) x (f x)
+    (fst xs) (snd xs x) (atHead B (f x) (nil B))
+def productAlphabet : Proof ((A B : Type 0) -> Alphabet A -> Alphabet B ->
+  Alphabet (Prod A B)) := fun A B xs ys =>
+  pack (expandList A (Prod A B) (fun a => images B (Prod A B)
+    (fun b => pair a b) (fst ys)) (fst xs))
+  (fun ab => inExpansion A (Prod A B)
+    (fun a => images B (Prod A B) (fun b => pair a b) (fst ys))
+    (fst ab) ab (fst xs) (snd xs (fst ab))
+    (imageBound B (Prod A B) (fun b => pair (fst ab) b) ys (snd ab)))
+def bitAlphabet : Proof (Alphabet Flag) :=
+  pack (cons flagNo (cons flagYes (nil Flag)))
+    (fun b => flagIf b (fun a => Occurs Flag a (cons flagNo (cons flagYes (nil Flag))))
+      (afterHead Flag flagYes flagNo (cons flagYes (nil Flag)) (atHead Flag flagYes (nil Flag)))
+      (atHead Flag flagNo (cons flagYes (nil Flag))))
+def verdictAlphabet : Proof (Alphabet Verdict) :=
+  productAlphabet Flag Flag bitAlphabet bitAlphabet

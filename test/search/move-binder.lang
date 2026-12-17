@@ -1,0 +1,2 @@
+def confuseBinders : Proof ((A : Type 0) -> Path (A -> A -> A)
+  (projectLeft A) (projectRight A)) := fun A => refl (projectLeft A)

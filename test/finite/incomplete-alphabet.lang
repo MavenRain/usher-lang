@@ -1,0 +1,2 @@
+def lostLetter : Proof (Occurs Verdict conflict (cons unknown (nil Verdict))) :=
+  pack (nil Verdict) (pack (nil Verdict) (refl (cons conflict (nil Verdict))))

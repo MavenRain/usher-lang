@@ -1,0 +1,9 @@
+def viewMention : Proof (Access -> Contributions panel) := fun a =>
+  fromReading panel (windowAt a currentScene buffer (moment 3) (revision 1))
+    (mention mark) sampleEntry
+def directMention : Proof (Path (Contributions panel)
+  (viewMention viewer) (literalReport panel mark firstId textSample)) :=
+  refl (literalReport panel mark firstId textSample)
+def protectMatch : Proof (Path (Prod (Contributions panel) (Contributions panel))
+  (pair (viewMention outsider) (viewMention expiredView))
+  (pair (quiet panel) (quiet panel))) := refl (pair (quiet panel) (quiet panel))

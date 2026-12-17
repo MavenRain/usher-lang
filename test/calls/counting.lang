@@ -1,0 +1,21 @@
+def inspectedIntents : Proof (ListedTruth 2 Intent (asksIntent 2 intentSites)) :=
+  listTruth 2 Intent (asksIntent 2 intentSites) pairSlots intentImage
+def inspectedRuns : Proof (ListedTruth 3 (Interaction Verdict) proposed) :=
+  listTruth 3 (Interaction Verdict) proposed threeSlots runImage
+def allRunResults : Proof (Alphabet (VectorOf 3 Flag)) :=
+  classesOf 3 Flag (snd inspectedRuns)
+def allIntentChanges : Proof (Alphabet (Reindex 2)) :=
+  changesOf 2 Flag (snd inspectedIntents)
+def motionContexts : Proof (FiniteContexts Instruction (waitAt 4 siteTimes) (thenMove 4 siteTimes)) :=
+  wordContexts Instruction (Fin 4) (Prod Hist Verdict) (waitAt 4 siteTimes)
+    (thenMove 4 siteTimes) (readEnd 4 Verdict endpoints) plainWords
+def motionPairs : Proof (Alphabet (Tw Instruction)) := fst motionContexts
+def addSuffix : Proof (Instruction -> Tw Instruction) :=
+  fun x => pair (waitAt 4 siteTimes) x
+def nestedChanges : Proof (Tw Instruction) :=
+  twMul Instruction (thenMove 4 siteTimes) (addSuffix endMove) (addSuffix startMove)
+def suffixResult : Proof (Prod Hist Verdict) :=
+  readEnd 4 Verdict endpoints (fin 4 0)
+    (sandwich Instruction (thenMove 4 siteTimes) nestedChanges (waitAt 4 siteTimes))
+def correctRightSide : Proof (Path (Prod Hist Verdict) suffixResult (pair h3 yes)) :=
+  refl (pair h3 yes)

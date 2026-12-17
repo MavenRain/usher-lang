@@ -1,0 +1,1 @@
+def affineAsData : Proof (Type 1) := Interaction (Ticket panel)

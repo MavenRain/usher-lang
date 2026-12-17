@@ -1,0 +1,9 @@
+-- Pool is the S4 operation for repeated reports of one condition.
+-- The other binary operations combine different conditions.
+def neg : Proof (Verdict -> Verdict) := fun v => pair (snd v) (fst v)
+def both : Proof (ProductOn Verdict) := fun a b =>
+  pair (bothTrue (fst a) (fst b)) (oneTrue (snd a) (snd b))
+def eitherVerdict : Proof (ProductOn Verdict) := fun a b =>
+  pair (oneTrue (fst a) (fst b)) (bothTrue (snd a) (snd b))
+def mandatory : Proof (Verdict -> Flag) := fun v => bothTrue (fst v) (invert (snd v))
+def requireAll : Proof (List Verdict -> Flag) := every Verdict mandatory

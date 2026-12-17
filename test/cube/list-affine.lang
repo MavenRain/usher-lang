@@ -1,0 +1,2 @@
+def collect : Proof ((t : Target) -> Ticket t -> List (Ticket t)) :=
+  fun t w => cons w (nil (Ticket t))

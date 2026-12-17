@@ -1,0 +1,1 @@
+def forged : Proof Failure := fin 7 0

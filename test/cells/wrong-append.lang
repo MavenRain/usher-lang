@@ -1,0 +1,3 @@
+def lastOnly : Proof (Path Verdict
+  (reportClass tags (appendReport tags (singleReport tags (tagged yes)) (tagged no))) no) :=
+  refl no

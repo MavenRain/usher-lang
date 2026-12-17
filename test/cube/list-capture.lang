@@ -1,0 +1,3 @@
+def repeated : Proof ((t : Target) -> (Ticket t -> Flag) -> Ticket t ->
+  List Flag -> Flag) := fun t use w xs =>
+    fold (fun ys => Flag) flagNo (fun x ys ih => use w) xs

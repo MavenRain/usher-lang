@@ -1,0 +1,1 @@
+def overrun : Proof RGBA := fullPixels (pair (fin 4 4) (fin 2 1))

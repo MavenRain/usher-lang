@@ -1,0 +1,107 @@
+-- Each request has one read and at most one model exchange. Keep
+-- both under its ID. Success also has a distinct sample ID.
+def RequestId : Proof (Type 0) := Identifier 18
+def requestId : Proof (Nat -> RequestId) := identify 18
+def Access : Proof (Type 0) := Prod Moment ModelId
+def access : Proof (Moment -> ModelId -> Access) := fun time who => pair time who
+def allows : Proof (Access -> Policy -> Flag) := fun a acl => permitted acl (fst a) (snd a)
+def AnswerLog : Proof (Target -> Source -> Type 0) := fun t s =>
+  Sigma (k : Schema) (Prod (Model s) (Prod (Question s k) (Call t s (Claim t (Answer k)))))
+
+-- Store dispatched bytes and their raw reply just once. A stopped
+-- request has only its question, policy, budget and failure. Replay
+-- takes the sample and policy from the enclosing record.
+def Sent : Proof (Type 0) := Prod Failure (Prod Bytes (Prod Nat (Result Bytes)))
+def Statement : Proof (Source -> Type 0) := fun s => Prod Moment
+  (Sigma (k : Schema) (Prod (Model s) (Prod (Question s k) (Prod Budget (Result Sent)))))
+def replayAt : Proof ((t : Target) -> (s : Source) -> (k : Schema) -> Policy -> Sample t s ->
+  Moment -> Model s -> Question s k -> Budget -> Result Sent -> Call t s (Claim t (Answer k))) :=
+  fun t s k acl x time m q funds sent =>
+  either (stopped t s (Claim t (Answer k)) funds)
+    (fun d => runAsk t s k (fst d) time funds acl (pair m (pair q (snd d))) x) sent
+def replayStatement : Proof ((t : Target) -> (s : Source) -> Policy -> Sample t s ->
+  Statement s -> AnswerLog t s) := fun t s acl x entry =>
+  pack (fst (snd entry)) (pair (fst (snd (snd entry))) (pair (fst (snd (snd (snd entry))))
+    (replayAt t s (fst (snd entry)) acl x (fst entry) (fst (snd (snd entry)))
+      (fst (snd (snd (snd entry)))) (fst (snd (snd (snd (snd entry)))))
+      (snd (snd (snd (snd (snd entry))))))))
+def byTime : Proof ((t : Target) -> (s : Source) -> Policy -> Sample t s ->
+  Access -> (A : Type 0) -> (AnswerLog t s -> Option A) -> Statement s -> Option A) :=
+  fun t s acl x a A project statement =>
+  flagIf (bothTrue (allows a acl) (natLe (snd (fst statement)) (snd (fst a))))
+    (project (replayStatement t s acl x statement)) none
+def SampleRecord : Proof (Target -> Source -> Type 0) := fun t s =>
+  Prod (Sample t s) (Option (Statement s))
+def Observation : Proof (Target -> Type 0) := fun t => Prod RequestId
+  (Sigma (s : Source) (Prod Request (Prod Policy (Result (SampleRecord t s)))))
+def observed : Proof ((t : Target) -> (s : Source) -> RequestId -> Request -> Policy ->
+  Sample t s -> Option (Statement s) -> Observation t) := fun t s id q acl x replyValue =>
+  pair id (pack s (pair q (pair acl (success (SampleRecord t s) (pair x replyValue)))))
+def missed : Proof ((t : Target) -> (s : Source) -> RequestId -> Request -> Policy ->
+  Failure -> Observation t) := fun t s id q acl f =>
+  pair id (pack s (pair q (pair acl (failure (SampleRecord t s) f))))
+def channelOf : Proof ((t : Target) -> Observation t -> Source) := fun t o => fst (snd o)
+def requestOf : Proof ((t : Target) -> Observation t -> Request) := fun t o => fst (snd (snd o))
+def policyOf : Proof ((t : Target) -> Observation t -> Policy) := fun t o => fst (snd (snd (snd o)))
+def materialOf : Proof ((t : Target) -> (o : Observation t) ->
+  Result (SampleRecord t (channelOf t o))) := fun t o => snd (snd (snd (snd o)))
+def sampleKey : Proof ((t : Target) -> Observation t -> Option SampleId) :=
+  fun t o => either (fun f => none) (fun r => some (fst (fst r))) (materialOf t o)
+def namedSample : Proof ((t : Target) -> SampleId -> Observation t -> Flag) :=
+  fun t i o => onOption SampleId Flag flagNo (sameId 11 i) (sampleKey t o)
+def distinctFrom : Proof ((t : Target) -> Observation t -> List (Observation t) -> Flag) :=
+  fun t o xs => invert (existsIn (Observation t) (fun x =>
+    oneTrue (sameId 18 (fst o) (fst x)) (onOption SampleId Flag flagNo
+      (fun i => namedSample t i x) (sampleKey t o))) xs)
+def separateIds : Proof ((t : Target) -> List (Observation t) -> Flag) :=
+  fun t xs => fold (fun l => Flag) flagYes
+    (fun o tail rest => bothTrue (distinctFrom t o tail) rest) xs
+def Evidence : Proof (Target -> Type 0) := fun t =>
+  Sigma (xs : List (Observation t)) (Holds (separateIds t xs))
+def emptyEvidence : Proof ((t : Target) -> Evidence t) := fun t =>
+  pack (nil (Observation t)) (refl flagYes)
+def seal : Proof ((t : Target) -> List (Observation t) -> Result (Evidence t)) := fun t xs =>
+  verified (Evidence t) (separateIds t xs) unbound (fun distinctProof =>
+    success (Evidence t) (pack xs distinctProof))
+
+-- These views of a private recording recheck the source policy.
+def visibleRecord : Proof ((t : Target) -> Access -> Observation t -> Flag) :=
+  fun t a o => bothTrue (allows a (policyOf t o))
+    (either (fun f => flagYes) (fun r =>
+      natLe (snd (fst (snd (fst (acquired t (channelOf t o) (fst r)))))) (snd (fst a)))
+      (materialOf t o))
+def lookupRecord : Proof ((t : Target) -> (A : Type 0) -> Access ->
+  (Observation t -> Flag) -> (Observation t -> Option A) -> Evidence t -> Option A) :=
+  fun t A a matches project e => fold (fun l => Option A) none
+    (fun o tail rest => flagIf (bothTrue (matches o) (visibleRecord t a o)) (project o) rest) (fst e)
+def sampleById : Proof ((t : Target) -> Access -> SampleId -> Evidence t ->
+  Option (SomeSample t)) := fun t a i =>
+  lookupRecord t (SomeSample t) a (namedSample t i)
+    (fun o => either (fun f => none) (fun r => some (pack (channelOf t o) (fst r)))
+      (materialOf t o))
+def requested : Proof ((t : Target) -> RequestId -> Observation t -> Flag) :=
+  fun t i o => sameId 18 i (fst o)
+
+-- A model gap retains the exact typed question. A missing reading
+-- has no model dispatch. Both name the requested area and channel.
+def Asked : Proof (Source -> Type 0) := fun s =>
+  Sigma (k : Schema) (Prod (Model s) (Question s k))
+def Gap : Proof (Type 0) := Prod RequestId (Sigma (s : Source)
+  (Prod Request (Prod (Option (Asked s)) Failure)))
+def readGap : Proof (RequestId -> (s : Source) -> Request -> Failure -> Gap) :=
+  fun id s q f => pair id (pack s (pair q (pair none f)))
+def modelGap : Proof (RequestId -> (s : Source) -> Request -> Asked s -> Failure -> Gap) :=
+  fun id s q ask f => pair id (pack s (pair q (pair (some ask) f)))
+def failedQuestion : Proof ((t : Target) -> (s : Source) -> RequestId -> Request ->
+  AnswerLog t s -> Option Gap) := fun t s id q y =>
+  either (fun f => some (modelGap id s q
+    (pack (fst y) (pair (fst (snd y)) (fst (snd (snd y))))) f))
+    (fun value => none) (snd (snd (snd (snd (snd y)))))
+def gapOf : Proof ((t : Target) -> Access -> Observation t -> Option Gap) := fun t a o =>
+  either (fun f => flagIf (allows a (policyOf t o))
+    (some (readGap (fst o) (channelOf t o) (requestOf t o) f)) none)
+    (fun r => onOption (Statement (channelOf t o)) (Option Gap) none
+      (byTime t (channelOf t o) (policyOf t o) (fst r) a Gap
+        (failedQuestion t (channelOf t o) (fst o) (requestOf t o))) (snd r)) (materialOf t o)
+def gapAt : Proof ((t : Target) -> Access -> RequestId -> Evidence t -> Option Gap) :=
+  fun t a id => lookupRecord t Gap a (requested t id) (gapOf t a)

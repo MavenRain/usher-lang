@@ -1,0 +1,3 @@
+def wrapReservation : Proof (Path (Option Budget)
+  (reserve funding inputBytes 18446744073709551615) (some (budget 1 2))) :=
+  refl (found Budget (budget 1 2))

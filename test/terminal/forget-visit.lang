@@ -1,0 +1,2 @@
+def eraseSelection : Proof (Path Visit (visit atTabs labelHint obscured crowded)
+  (noSelection (failure Target unbound))) := refl (noSelection (failure Target unbound))

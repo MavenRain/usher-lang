@@ -1,0 +1,3 @@
+-- Reading the second observer cannot return the first answer for every class.
+def misread : Proof (Path Flag (fst (traceReadout signalPackage) flagYes identityBit)
+  flagNo) := refl flagNo

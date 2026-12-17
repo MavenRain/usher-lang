@@ -1,0 +1,3 @@
+def useSurveyCut : Proof ((f : Failure) -> Path (Result Measurement)
+  (inspectRun (afterSwitch f)) (twoPanes f bothFunded)) :=
+  fun f => refl (inspectRun (afterSwitch f))

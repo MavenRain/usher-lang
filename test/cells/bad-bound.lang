@@ -1,0 +1,1 @@
+def tooFew : Proof (Coding Verdict (Fin 3)) := verdictCodes

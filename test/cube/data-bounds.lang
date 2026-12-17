@@ -1,0 +1,33 @@
+-- Two arguments of the 32-argument spine are the motive and the code.
+def entries30 : Proof (Fin 30 -> Nat) :=
+  fun j => fold (fun i => Nat)
+    0 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+    15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 j
+def edges30 : Proof (Path (Prod Nat Nat)
+  (pair (entries30 (fin 30 0)) (entries30 (fin 30 29))) (pair 0 29)) :=
+  refl (pair 0 29)
+def largest : Proof (Fin 18446744073709551615) :=
+  fin 18446744073709551615 18446744073709551614
+def impossible : Proof ((X : Type 0) -> Fin 0 -> X) :=
+  fun X i => fold (fun j => X) i
+
+-- At most one arm consumes w, including at a neutral input.
+def exclusive : Proof ((t : Target) -> (Ticket t -> Flag) -> Fin 2 -> Ticket t -> Flag) :=
+  fun t use j w => fold (fun i => Flag) (use w) (use w) j
+def resultAt : Proof (Flag -> Type 0) := fun b => flagIf b Unit Flag
+def different : Proof ((b : Flag) -> resultAt b) :=
+  fun b => flagIf b resultAt unit flagYes
+def selected : Proof (Path Flag (different flagNo) flagYes) := refl flagYes
+
+-- The body mentions more than sixteen free variables. The last one
+-- still matters after all previous arguments have been substituted.
+def anyBit : Proof ((a b c d e f g h j k l m n p q r s : Flag) -> Flag) :=
+  fun a b c d e f g h j k l m n p q r s =>
+    flagIf a flagYes (flagIf b flagYes (flagIf c flagYes (flagIf d flagYes
+    (flagIf e flagYes (flagIf f flagYes (flagIf g flagYes (flagIf h flagYes
+    (flagIf j flagYes (flagIf k flagYes (flagIf l flagYes (flagIf m flagYes
+    (flagIf n flagYes (flagIf p flagYes (flagIf q flagYes (flagIf r flagYes s)))))))))))))))
+def lastBit : Proof ((b : Flag) -> Path Flag
+  (anyBit flagNo flagNo flagNo flagNo flagNo flagNo flagNo flagNo
+          flagNo flagNo flagNo flagNo flagNo flagNo flagNo flagNo b) b) :=
+  fun b => refl b

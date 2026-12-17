@@ -1,0 +1,2 @@
+def hideDispute : Proof (Completed Verdict (fromHome challengeSteps) h1 yes h3) :=
+  challengeDone

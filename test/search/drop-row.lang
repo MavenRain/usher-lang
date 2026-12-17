@@ -1,0 +1,3 @@
+def dropRow : Proof (Path (Rows Target)
+  (locate Target showKey blankCatalog) (locate Target showKey beforeRead)) :=
+  refl (locate Target showKey blankCatalog)

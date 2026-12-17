@@ -1,0 +1,2 @@
+def changeRecorded : Proof (Completed (Prod Route Epoch) recordedTrip h1
+  (pair recipient (epoch 3)) h3) := recordedAgain

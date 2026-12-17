@@ -1,0 +1,4 @@
+def keepOnlyFirst : Proof (Path (Writer Endo Flag)
+  (thenCell Endo after Flag Flag (give Endo identityBit Flag flagYes)
+    (fun b => pair alwaysNo b))
+  (pair identityBit flagYes)) := refl (pair identityBit flagYes)

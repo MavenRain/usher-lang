@@ -1,0 +1,3 @@
+def ignoreLeft : Proof (Path Endo
+  (sandwich Endo after (pair alwaysNo identityBit) alwaysYes)
+  alwaysYes) := refl alwaysYes

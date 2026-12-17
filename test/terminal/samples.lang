@@ -1,0 +1,51 @@
+def early : Proof Stamp := stamp (moment 3) (moment 4) (refl flagYes) (some (revision 1))
+def recent : Proof Stamp := stamp (moment 5) (moment 6) (refl flagYes) (some (revision 2))
+def unknownTime : Proof Stamp := stamp (moment 5) (moment 6) (refl flagYes) none
+def span : Proof Interval := interval (moment 3) (moment 7) (refl flagYes)
+def laterSpan : Proof Interval := interval (moment 5) (moment 7) (refl flagYes)
+def currentScene : Proof SceneId := sceneId 5
+def label : Proof Scope := tabLabel
+def buffer : Proof Scope := atScroll (scroll 9)
+def part : Proof TextRange := textRange 1 3 (refl flagYes)
+def subrange : Proof Scope := range part
+def paneRegion : Proof Scope := region boxA
+def now : Proof Request := request buffer (moment 5) (some (revision 2))
+def previous : Proof Request := request buffer (moment 3) (some (revision 1))
+def noRevision : Proof Request := request buffer (moment 3) none
+def freshness : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair (fresh span now recent)
+    (pair (fresh span now early) (pair (fresh laterSpan previous early)
+    (pair (fresh span previous recent)
+    (pair (fresh span now unknownTime) (fresh span noRevision unknownTime))))))
+  (pair flagYes (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes)))))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes)))))
+def scopeChecks : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair (sameScope buffer (atScroll (scroll 10))) (pair (sameScope buffer label)
+    (pair (sameScope subrange (range (textRange 1 2 (refl flagYes))))
+    (pair (sameScope paneRegion (region (rect 13 8 2 1)))
+    (pair (sameScope wholeWindow paneRegion) (sameScope wholeWindow wholeWindow))))))
+  (pair flagNo (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes)))))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes)))))
+
+def unavailable : Proof (Payload ax) := accessible (axTree 1) none none
+def emptyText : Proof (Payload ax) := accessible (axTree 1) (some blank) none
+def withText : Proof (Payload ax) := accessible (axTree 1) (some mark) (some part)
+def missingIsDifferent : Proof (Path (Prod (Option Text) (Option Text))
+  (pair (textOf unavailable) (textOf emptyText)) (pair none (some blank))) :=
+  refl (pair (textOf unavailable) (textOf emptyText))
+def linked : Proof (Binding panel) := associate panel panel currentScene (refl panel)
+def windowLink : Proof Capture := capture fullRect boxA boxA (refl flagYes) intoPane
+def textSample : Proof (Sample panel ax) :=
+  sample panel ax (sampleId 11) early buffer linked (element 6) withText
+def shotSample : Proof (Sample panel shot) :=
+  sample panel shot (sampleId 12) recent buffer linked windowLink cropped
+def retainedBoth : Proof (Prod (SomeSample panel) (SomeSample panel)) :=
+  pair (pack ax textSample) (pack shot shotSample)
+def retainedStamps : Proof (Path (Prod Stamp Stamp)
+  (pair (acquired panel (fst (fst retainedBoth)) (snd (fst retainedBoth)))
+    (acquired panel (fst (snd retainedBoth)) (snd (snd retainedBoth))))
+  (pair early recent)) := refl (pair early recent)
+def preserveSample : Proof ((t : Target) -> (s : Source) -> (i : SampleId) ->
+  (a : Stamp) -> (r : Scope) -> (b : Binding t) -> (m : Basis s) -> (x : Payload s) ->
+  Path (Sample t s) (sample t s i a r b m x) (pair i (pair a (pair r (pair b (pair m x)))))) :=
+  fun t s i a r b m x => refl (sample t s i a r b m x)

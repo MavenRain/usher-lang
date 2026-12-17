@@ -1,0 +1,5 @@
+-- The target sets agree. Coverage and the survey stamp remain part of the answer.
+def fillMissingCoverage : Proof (Path (Result Inventory)
+  (continueWith Frozen Inventory (finishInventory partialScan noOrders)
+    (fun z => success Inventory (fst z)))
+  (success Inventory foundBoth)) := exactCoverage

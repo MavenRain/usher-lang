@@ -1,0 +1,22 @@
+def d4Bits : Proof ((a b c d : Flag) ->
+  Path (Prod Verdict (Prod Verdict (Prod Verdict Verdict)))
+    (pair (neg (pair a b)) (pair (both (pair a b) (pair c d))
+      (pair (eitherVerdict (pair a b) (pair c d)) (pool (pair a b) (pair c d)))))
+    (pair (pair b a) (pair (pair (bothTrue a c) (oneTrue b d))
+      (pair (pair (oneTrue a c) (bothTrue b d)) (pair (oneTrue a c) (oneTrue b d)))))) :=
+  fun a b c d => refl (pair (pair b a) (pair (pair (bothTrue a c) (oneTrue b d))
+    (pair (pair (oneTrue a c) (bothTrue b d)) (pair (oneTrue a c) (oneTrue b d)))))
+def doubleNeg : Proof ((x : Verdict) -> Path Verdict (neg (neg x)) x) := fun x => refl x
+def requirements : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (mandatory unknown) (pair (mandatory yes) (pair (mandatory no) (mandatory conflict))))
+  (pair flagNo (pair flagYes (pair flagNo flagNo)))) :=
+  refl (pair flagNo (pair flagYes (pair flagNo flagNo)))
+def separateOperations : Proof (Path (Prod Verdict (Prod Verdict (Prod Verdict Verdict)))
+  (pair (both yes no) (pair (eitherVerdict yes no) (pair (pool yes no) (pool unknown yes))))
+  (pair no (pair yes (pair conflict yes)))) :=
+  refl (pair no (pair yes (pair conflict yes)))
+def everyMandatory : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (requireAll (cons yes (cons yes (nil Verdict))))
+    (pair (requireAll (cons yes (cons unknown (nil Verdict))))
+      (requireAll (cons conflict (cons yes (nil Verdict))))))
+  (pair flagYes (pair flagNo flagNo))) := refl (pair flagYes (pair flagNo flagNo))

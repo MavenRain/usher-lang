@@ -1,0 +1,2 @@
+def wrongCatalogInput : Proof (Query Verdict) :=
+  fun t (e : Evidence panel) => unknown

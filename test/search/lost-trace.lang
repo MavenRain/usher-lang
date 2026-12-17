@@ -1,0 +1,2 @@
+def losesLog : Proof (Completed (Prod Route Epoch) tripAction h1 consoleResult h1) :=
+  tripDone

@@ -1,0 +1,2 @@
+def useEndpoint : Proof (Binding replacement) :=
+  associate replacement panel currentScene (refl (sameEndpoint replacement panel))

@@ -1,0 +1,43 @@
+-- Logs run newest first. Check a suffix by equality at each tail.
+-- Retain a segment or a refutation that works for every candidate.
+def Suffix : Proof ((A : Type 0) -> List A -> List A -> Type 0) := fun A xs ys =>
+  Sigma (frontPart : List A) (Path (List A) (cat A frontPart xs) ys)
+def fullSuffix : Proof ((A : Type 0) -> (xs ys : List A) ->
+  Path (List A) xs ys -> Suffix A xs ys) := fun A xs ys p => pack (nil A) p
+def emptySegment : Proof ((A : Type 0) -> (xs frontPart : List A) ->
+  Path (List A) (cat A frontPart xs) (nil A) -> Path (List A) xs (nil A)) :=
+  fun A xs frontPart =>
+  fold (fun l => Path (List A) (cat A l xs) (nil A) -> Path (List A) xs (nil A))
+    (fun p => p)
+    (fun a tail ih p => absurd (Path (List A) xs (nil A))
+      (bitDisjoint (goBack Flag flagYes flagNo (ap (nonempty A) p)))) frontPart
+def longer : Proof ((A : Type 0) -> (xs ys : List A) -> (a : A) ->
+  Suffix A xs ys -> Suffix A xs (cons a ys)) :=
+  fun A xs ys a pq => pack (cons a (fst pq)) (line (fun i => cons a (at (snd pq) i)))
+def rejectLonger : Proof ((A : Type 0) -> (xs ys : List A) -> (a : A) ->
+  (Path (List A) xs (cons a ys) -> Fin 0) -> (Suffix A xs ys -> Fin 0) ->
+  (frontPart : List A) -> Path (List A) (cat A frontPart xs) (cons a ys) -> Fin 0) :=
+  fun A xs ys a full rest frontPart =>
+  fold (fun l => Path (List A) (cat A l xs) (cons a ys) -> Fin 0) full
+    (fun b tail ih p => rest (pack tail (ap (restOf A) p))) frontPart
+def testSuffix : Proof ((A : Type 0) -> (xs ys : List A) -> (a : A) ->
+  Choice (Path (List A) xs (cons a ys)) -> Choice (Suffix A xs ys) ->
+  Choice (Suffix A xs (cons a ys))) := fun A xs ys a full rest =>
+  either (fun p => inl (fullSuffix A xs (cons a ys) p))
+    (fun unequal => either (fun q => inl (longer A xs ys a q))
+      (fun missing => inr (fun pq =>
+        rejectLonger A xs ys a unequal missing (fst pq) (snd pq))) rest) full
+def decideSuffix : Proof ((A : Type 0) -> DecisionOn A -> (xs ys : List A) ->
+  Choice (Suffix A xs ys)) := fun A d xs ys =>
+  fold (fun l => Choice (Suffix A xs l))
+    (liftChoice (Path (List A) xs (nil A)) (Suffix A xs (nil A))
+      (listDecision A d xs (nil A)) (fullSuffix A xs (nil A))
+      (fun pq => emptySegment A xs (fst pq) (snd pq)))
+    (fun a tail ih => testSuffix A xs tail a (listDecision A d xs (cons a tail)) ih) ys
+-- A refusal eliminates the truncation only into the empty proposition.
+def testMere : Proof ((P : Type 0) -> Choice P -> Choice (Trunc P)) := fun P c =>
+  either (fun p => inl (inc p))
+    (fun f => inr (fun q => recTrunc (Fin 0)
+      (fun x y => absurd (Path (Fin 0) x y) x) f q)) c
+def decideExtension : Proof ((h k : Hist) -> Choice (Extends h k)) := fun h k =>
+  testMere (SegmentOf h k) (decideSuffix Event eventDecision (fst h) (fst k))

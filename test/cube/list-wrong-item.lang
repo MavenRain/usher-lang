@@ -1,0 +1,1 @@
+def badList : Proof (List Flag) := cons 0 (nil Flag)

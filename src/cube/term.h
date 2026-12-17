@@ -15,8 +15,10 @@ typedef enum {
   K_PATH, K_LINE, K_AT, K_COMP, K_SEGMENT, K_TUBE,
   K_PAIR, K_FST, K_SND, K_SUM, K_INL, K_INR, K_CASE, K_SELECT,
   K_TRUNC, K_INC, K_SQUASH, K_REC, K_GLUE, K_GLUE_VAL, K_UNGLUE,
-  K_AFF, K_ONCE, K_TARGET, K_TICKET, K_GUARD, K_REQUIRE, K_DATA_TYPE,
-  K_USE_TYPE, K_DATA, K_USE, K_FAILURE, K_ACT
+  K_AFF, K_ONCE, K_TICKET, K_GUARD, K_REQUIRE, K_DATA_TYPE,
+  K_USE_TYPE, K_DATA, K_USE, K_FAILURE, K_ACT,
+  K_LIST, K_NIL, K_CONS, K_FOLD, K_FIN, K_CODE, K_TABLE, K_ARM,
+  K_NAT_EQ, K_NAT_LE, K_NAT_SUB, K_CHECK_ADD, K_CHECK_FIN, K_INDEX, K_DECIDE
 } Tag;
 
 typedef struct Node Node;
@@ -25,6 +27,7 @@ struct Node {
   uint64_t number;
   Node *ty, *a, *b, *c, *d;
   uint64_t support, newest, generation;
+  const uint64_t *free_ids;
   Node *image, *normal;
 };
 
@@ -102,6 +105,9 @@ int depends(K *k, Node *n, Node *x);
 int affine_family(K *k, Node *ty);
 Node *logic_form(K *k, const Spine *s, Node *hint);
 Node *logic_step(K *k, Node *n);
+Node *target_type(K *k);
+Node *data_form(K *k, const Spine *s, Node *hint);
+Node *data_step(K *k, Node *n);
 Node *projection(K *k, Node *v, int second);
 Node *equivalence(K *k, Node *a, Node *b);
 Node *equivalence_in(K *k, Node *a, Node *b, Node *u);

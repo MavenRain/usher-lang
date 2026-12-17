@@ -1,0 +1,1 @@
+def collapse : Proof (Apart yes yes) := differentByCounter flagYes flagYes

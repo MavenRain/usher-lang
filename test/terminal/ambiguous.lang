@@ -1,0 +1,2 @@
+def ambiguousFocus : Proof (Path (Option Target) (sole broadcast) (sole recipient)) :=
+  refl (sole recipient)

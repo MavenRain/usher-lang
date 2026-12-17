@@ -1,0 +1,24 @@
+def endLetters : Proof (Alphabet Endo) :=
+  functionAlphabet Flag Flag bitAlphabet flagDecision bitAlphabet flagNo
+def seeEnd : Proof (Flag -> Endo -> Flag) := fun b f => f b
+def distinguishEnd : Proof (Faithful Endo Flag Flag seeEnd) :=
+  fun x y eq => line (fun i => fun b => at (eq b) i)
+def endLaws : Proof (WordLaws Endo Flag Flag identityBit after seeEnd) :=
+  wordLaws Endo Flag Flag identityBit after seeEnd endLetters endoMonoid distinguishEnd
+def applyBit : Proof (Batch Endo -> Endo) := batchCode Endo identityBit after
+def flipTwice : Proof (Batch Endo) :=
+  pair (cons invert (cons invert (nil Endo))) unit
+def noOperations : Proof (Batch Endo) := give (List Endo) (nil Endo) Unit unit
+def sameEffect : Proof (Path Endo (applyBit flipTwice) (applyBit noOperations)) :=
+  line (fun i => fun b => at (flagIf b (fun x => Path Flag (invert (invert x)) x)
+    (refl flagYes) (refl flagNo)) i)
+def allSides : Proof (InContexts (Batch Endo) (Tw (List Endo)) Flag Flag
+  (surroundBatch Endo) (inspectBatch Endo Flag Flag identityBit after seeEnd)
+  flipTwice noOperations) :=
+  fst (wordExact Endo Flag Flag identityBit after seeEnd endLaws) flipTwice noOperations sameEffect
+def reversedSuffix : Proof (Path (Prod Flag Flag)
+  (pair (applyBit (surroundBatch Endo
+    (pair (cons invert (nil Endo)) (cons alwaysNo (nil Endo))) noOperations) flagYes)
+    (applyBit (surroundBatch Endo
+      (pair (cons alwaysNo (nil Endo)) (cons invert (nil Endo))) noOperations) flagYes))
+  (pair flagYes flagNo)) := refl (pair flagYes flagNo)

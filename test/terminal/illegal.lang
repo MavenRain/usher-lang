@@ -1,0 +1,3 @@
+def resurrected : Proof Hist :=
+  record (cons (arrive panel initial) lost) (recordAt unrouted 2)
+    (refl (found Ledger (recordAt unrouted 2)))

@@ -1,0 +1,22 @@
+def roundReason : Proof ((f : Failure) -> Path Failure
+  (onFailure Failure gone denied unsupported hidden unbound changed timeout f) f) :=
+  fun f => fold (fun g => Path Failure
+    (onFailure Failure gone denied unsupported hidden unbound changed timeout g) g)
+    (refl gone) (refl denied) (refl unsupported) (refl hidden) (refl unbound)
+    (refl changed) (refl timeout) f
+def preserveError : Proof ((A C : Type 0) -> (k : A -> Result C) -> (f : Failure) ->
+  Path (Result C) (continueWith A C (failure A f) k) (failure C f)) :=
+  fun A C k f => refl (failure C f)
+def useValue : Proof ((A C : Type 0) -> (k : A -> Result C) -> (x : A) ->
+  Path (Result C) (continueWith A C (success A x) k) (k x)) :=
+  fun A C k x => refl (k x)
+def runFailures : Proof (List (Result Unit)) :=
+  cons (failure Unit gone) (cons (failure Unit denied) (cons (failure Unit unsupported)
+    (cons (failure Unit hidden) (cons (failure Unit unbound)
+    (cons (failure Unit changed) (cons (failure Unit timeout) (nil (Result Unit))))))))
+def outcomes : Proof (Path (List (Option Failure))
+  (each (Result Unit) (Option Failure) (problem Unit) (cons (success Unit unit) runFailures))
+  (cons none (cons (some (fin Failure 0)) (cons (some (fin Failure 1))
+    (cons (some (fin Failure 2)) (cons (some (fin Failure 3)) (cons (some (fin Failure 4))
+    (cons (some (fin Failure 5)) (cons (some (fin Failure 6)) (nil (Option Failure))))))))))) :=
+  refl (each (Result Unit) (Option Failure) (problem Unit) (cons (success Unit unit) runFailures))

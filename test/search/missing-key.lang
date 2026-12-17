@@ -1,0 +1,1 @@
+def missingKey : Proof (KeyIn oneKey) := pack peer (refl flagYes)

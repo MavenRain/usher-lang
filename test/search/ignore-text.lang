@@ -1,0 +1,1 @@
+def favorModel : Proof (Path Verdict (mentions earlyView mark panel disputedLine) no) := refl no

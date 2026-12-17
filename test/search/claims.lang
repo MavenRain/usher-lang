@@ -1,0 +1,54 @@
+-- One byte for the four verdicts. A transcription has its own answer type.
+def oneByte : Proof (Byte -> Bytes) := fun b => cons b (nil Byte)
+def positiveReply : Proof (Result Bytes) := success Bytes (oneByte (fin 256 1))
+def negativeReply : Proof (Result Bytes) := success Bytes (oneByte (fin 256 2))
+def decodedReports : Proof (Path (Prod (Result Verdict)
+  (Prod (Result Verdict) (Prod (Result Verdict) (Result Verdict))))
+  (pair (decodeAnswer judgment (oneByte (fin 256 0)))
+    (pair (decodeAnswer judgment (oneByte (fin 256 1)))
+      (pair (decodeAnswer judgment (oneByte (fin 256 2))) (decodeAnswer judgment outputBytes))))
+  (pair (success Verdict unknown) (pair (success Verdict yes)
+    (pair (success Verdict no) (success Verdict conflict))))) :=
+  refl (pair (success Verdict unknown) (pair (success Verdict yes)
+    (pair (success Verdict no) (success Verdict conflict))))
+def malformedAnswers : Proof (Path (Prod (Result Verdict)
+  (Prod (Result Verdict) (Prod (Result Verdict) (Result Text))))
+  (pair (decodeAnswer judgment (nil Byte)) (pair (decodeAnswer judgment inputBytes)
+    (pair (decodeAnswer judgment (oneByte (fin 256 4)))
+      (decodeAnswer transcription (oneByte (fin 256 42))))))
+  (pair (failure Verdict unsupported) (pair (failure Verdict unsupported)
+    (pair (failure Verdict unsupported) (success Text mark))))) :=
+  refl (pair (failure Verdict unsupported) (pair (failure Verdict unsupported)
+    (pair (failure Verdict unsupported) (success Text mark))))
+
+def languageModel : Proof TextModel := model ax intended (revision 8)
+def layoutModel : Proof VisionModel := model shot intended (revision 9)
+def textPrompt : Proof (Question ax judgment) := askCondition ax pendingQuestion
+def layoutPrompt : Proof (Question shot judgment) := askCondition shot pendingQuestion
+def textTask : Proof (Inquiry ax judgment) :=
+  inquire ax judgment languageModel textPrompt inputBytes 1 positiveReply
+def imageTask : Proof (Inquiry shot judgment) :=
+  inquire shot judgment layoutModel layoutPrompt inputBytes 1 negativeReply
+def textClaim : Proof (Claim panel Verdict) :=
+  claim panel Verdict yes (pair (pack ax textSample) (nil (SomeSample panel)))
+    (cons (inl part) (nil Anchor)) (pack ax languageModel)
+def imageClaim : Proof (Claim panel Verdict) :=
+  claim panel Verdict no (pair (pack shot shotSample) (nil (SomeSample panel)))
+    (cons (inr boxA) (nil Anchor)) (pack shot layoutModel)
+def answerAX : Proof (Failure -> Budget -> Policy -> Call panel ax (Claim panel Verdict)) :=
+  fun f funds acl => runAsk panel ax judgment f (moment 7) funds acl textTask textSample
+def answerShot : Proof (Failure -> Budget -> Call panel shot (Claim panel Verdict)) :=
+  fun f funds => runAsk panel shot judgment f (moment 7) funds privatePolicy imageTask shotSample
+def matchingClaims : Proof ((f : Failure) ->
+  Path (Prod (Result (Claim panel Verdict)) (Result (Claim panel Verdict)))
+    (pair (snd (snd (answerAX f funding privatePolicy))) (snd (snd (answerShot f funding))))
+    (pair (success (Claim panel Verdict) textClaim) (success (Claim panel Verdict) imageClaim))) :=
+  fun f => refl (pair (success (Claim panel Verdict) textClaim) (success (Claim panel Verdict) imageClaim))
+def askAXDone : Proof ((f : Failure) -> Completed (Result (Claim panel Verdict))
+  (askText panel judgment h1 h2 leaveCut f (moment 7) funding privatePolicy textTask textSample)
+  h1 (success (Claim panel Verdict) textClaim) h2) :=
+  fun f => inc (pair (refl h1) (refl (pair (success (Claim panel Verdict) textClaim) h2)))
+def askShotDone : Proof ((f : Failure) -> Completed (Result (Claim panel Verdict))
+  (askImage panel judgment h2 h3 resumeCut f (moment 7) funding privatePolicy imageTask shotSample)
+  h2 (success (Claim panel Verdict) imageClaim) h3) :=
+  fun f => inc (pair (refl h2) (refl (pair (success (Claim panel Verdict) imageClaim) h3)))

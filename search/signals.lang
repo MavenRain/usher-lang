@@ -1,0 +1,88 @@
+-- Classes are words of length d over a finite answer alphabet. A
+-- context can permute, duplicate or omit slots. Apply it by lookup.
+def VectorOf : Proof (Nat -> Type 0 -> Type 0) := fun d A => Fin d -> A
+def rearrange : Proof ((d : Nat) -> (A : Type 0) ->
+  Reindex d -> VectorOf d A -> VectorOf d A) := fun d A g v i => v (g i)
+def readSlot : Proof ((d : Nat) -> (A X : Type 0) ->
+  (X -> VectorOf d A) -> Fin d -> X -> A) := fun d A X q i x => q x i
+def Rearranges : Proof ((d : Nat) -> (A X : Type 0) -> (Reindex d -> X -> X) ->
+  (X -> VectorOf d A) -> Type 0) := fun d A X move q =>
+  (g : Reindex d) -> (x : X) ->
+    Path (VectorOf d A) (q (move g x)) (rearrange d A g (q x))
+def Factors : Proof ((d : Nat) -> (A X : Type 0) -> (Reindex d -> X -> X) ->
+  (X -> VectorOf d A) -> Type 0) := fun d A X move q =>
+  Prod (Reaches X (VectorOf d A) q)
+  (Prod (Rearranges d A X move q)
+  (Prod (Readout X (Fin d) A (VectorOf d A) (readSlot d A X q) q)
+  (Prod (Preserves X (Reindex d) (VectorOf d A) move q)
+    (Exact X (Reindex d) (Fin d) A (VectorOf d A) move (readSlot d A X q) q))))
+def factorExact : Proof ((d : Nat) -> (A X : Type 0) -> (move : Reindex d -> X -> X) ->
+  (q : X -> VectorOf d A) -> Factors d A X move q ->
+  Exact X (Reindex d) (Fin d) A (VectorOf d A) move (readSlot d A X q) q) :=
+  fun d A X move q laws => snd (snd (snd (snd laws)))
+def seeSlot : Proof ((d : Nat) -> (A X : Type 0) -> (q : X -> VectorOf d A) ->
+  Readout X (Fin d) A (VectorOf d A) (readSlot d A X q) q) :=
+  fun d A X q => pack (fun i v => v i) (fun i x => refl (q x i))
+def factorSlots : Proof ((d : Nat) -> (A X : Type 0) -> (move : Reindex d -> X -> X) ->
+  (q : X -> VectorOf d A) -> Reaches X (VectorOf d A) q -> Rearranges d A X move q ->
+  Factors d A X move q) := fun d A X move q reaches step =>
+  pair reaches (pair step (pair (seeSlot d A X q)
+    (pair (preserveClasses X (Reindex d) (VectorOf d A) move q (pack (rearrange d A) step))
+      (exactClasses X (Reindex d) (Fin d) A (VectorOf d A) move (readSlot d A X q) q
+        (preserveClasses X (Reindex d) (VectorOf d A) move q (pack (rearrange d A) step))
+        (seeSlot d A X q)
+        (fun x y agree => transport (fun j => Path (VectorOf d A)
+          (at (step (stay d) x) j) (at (step (stay d) y) j))
+          (line (fun j => fun i => at (agree i (stay d)) j)))))))
+
+-- The full dual has an answer at each reindexing. Only constants
+-- are read. Shifting by g before reading i reads the old slot g i.
+def Tape : Proof (Nat -> Type 0 -> Type 0) := fun d A => Trace (Reindex d) A
+def roll : Proof ((d : Nat) -> (A : Type 0) -> Reindex d -> Tape d A -> Tape d A) :=
+  fun d A => shiftCell (Reindex d) (composeIndex d) A
+def sampleTape : Proof ((d : Nat) -> (A : Type 0) -> Tape d A -> VectorOf d A) :=
+  fun d A v i => v (fun j => i)
+def replayTape : Proof ((d : Nat) -> (A : Type 0) -> Fin d -> VectorOf d A -> Tape d A) :=
+  fun d A i v g => v (g i)
+def tapeFactors : Proof ((d : Nat) -> (A : Type 0) -> Fin d ->
+  Factors d A (Tape d A) (roll d A) (sampleTape d A)) := fun d A i =>
+  factorSlots d A (Tape d A) (roll d A) (sampleTape d A)
+    (pack (replayTape d A i) (fun v => refl v))
+    (fun g t => refl (rearrange d A g (sampleTape d A t)))
+def FiniteDual : Proof (Nat -> Type 0 -> Type 1) := fun d A =>
+  Prod (Alphabet A)
+  (Prod (Alphabet (Fin d) -> Alphabet (VectorOf d A))
+  (Prod (Monoid (Reindex d) (stay d) (composeIndex d))
+  (Prod (DualLaws (Reindex d) (stay d) (composeIndex d))
+    (Factors d A (Tape d A) (roll d A) (sampleTape d A)))))
+def finiteDual : Proof ((d : Nat) -> (A : Type 0) -> Alphabet A -> Fin d -> FiniteDual d A) :=
+  fun d A xs i => pair xs
+    (pair (fun slots => functionAlphabet (Fin d) A slots (codeDecision d) xs i)
+    (pair (indexMonoid d)
+    (pair (dualLaws (Reindex d) (stay d) (composeIndex d) (indexMonoid d))
+      (tapeFactors d A i))))
+
+-- A finite chart with d slots has at most n^d answer vectors for
+-- n letters and d^d possible changes of index. Keep the listings
+-- themselves. Repeated values in a listing give the same class.
+def ShiftLaws : Proof (Nat -> Type 0 -> Type 0) := fun d A =>
+  Prod ((v : VectorOf d A) -> Path (VectorOf d A) (rearrange d A (stay d) v) v)
+    ((g h : Reindex d) -> (v : VectorOf d A) ->
+      Path (VectorOf d A) (rearrange d A h (rearrange d A g v))
+        (rearrange d A (composeIndex d g h) v))
+def VectorBounds : Proof (Nat -> Type 0 -> Type 0) := fun d A =>
+  Prod (Alphabet (Fin d)) (Prod (Alphabet (Reindex d))
+    (Prod (Alphabet (VectorOf d A)) (ShiftLaws d A)))
+def vectorBounds : Proof ((d : Nat) -> (A : Type 0) -> Alphabet (Fin d) -> FiniteDual d A ->
+  VectorBounds d A) := fun d A slots dual =>
+  pair slots (pair (allFunctions (Fin d) (Fin d) slots (codeDecision d) slots)
+    (pair (fst (snd dual) slots)
+      (pair (fun v => refl v) (fun g h v => refl (rearrange d A (composeIndex d g h) v)))))
+def classesOf : Proof ((d : Nat) -> (A : Type 0) -> VectorBounds d A ->
+  Alphabet (VectorOf d A)) := fun d A b => fst (snd (snd b))
+def changesOf : Proof ((d : Nat) -> (A : Type 0) -> VectorBounds d A ->
+  Alphabet (Reindex d)) := fun d A b => fst (snd b)
+def shiftOrder : Proof ((d : Nat) -> (A : Type 0) -> VectorBounds d A ->
+  (g h : Reindex d) -> (v : VectorOf d A) ->
+  Path (VectorOf d A) (rearrange d A h (rearrange d A g v))
+    (rearrange d A (composeIndex d g h) v)) := fun d A b => snd (snd (snd (snd b)))

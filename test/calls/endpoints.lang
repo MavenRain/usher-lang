@@ -1,0 +1,47 @@
+def fourSlots : Proof (Alphabet (Fin 4)) :=
+  pack (images Verdict (Fin 4) encodeReport (fst verdictAlphabet))
+    (fun i => transport (fun j => Occurs (Fin 4) (at (snd (snd (snd verdictCodes)) i) j)
+      (images Verdict (Fin 4) encodeReport (fst verdictAlphabet)))
+      (imageBound Verdict (Fin 4) encodeReport verdictAlphabet (decodeReport i)))
+def endpointAt : Proof (Fin 4 -> Prod Hist Verdict) := fun i =>
+  fold (fun j => Prod Hist Verdict) (pair h1 unknown) (pair h2 yes)
+    (pair h3 yes) (pair h3 conflict) i
+def endpointKey : Proof (Prod Hist Verdict -> Fin 4) := fun x =>
+  fold (fun j => Fin 4) (fin 4 0) (fin 4 1)
+    (flagIf (snd (snd x)) (fin 4 3) (fin 4 2)) (cutKey (fst x))
+def endpoints : Proof (Chart (Prod Hist Verdict) 4) :=
+  pack endpointAt (pack endpointKey (fun i =>
+    fold (fun j => Path (Fin 4) (endpointKey (endpointAt j)) j)
+      (refl (fin 4 0)) (refl (fin 4 1)) (refl (fin 4 2)) (refl (fin 4 3)) i))
+def siteTimes : Proof (Fin 4 -> Hist) := timesAt 4 Verdict endpoints
+def Instruction : Proof (Type 0) := Passage 4 siteTimes
+def startMap : Proof (Table 4 4) := fun i =>
+  fold (fun j => Fin 4) (fin 4 1) (fin 4 1) (fin 4 2) (fin 4 3) i
+def endMap : Proof (Table 4 4) := fun i =>
+  fold (fun j => Fin 4) (fin 4 0) (fin 4 2) (fin 4 2) (fin 4 3) i
+def disputeMap : Proof (Table 4 4) := fun i =>
+  fold (fun j => Fin 4) (fin 4 0) (fin 4 1) (fin 4 3) (fin 4 3) i
+def startMove : Proof Instruction := pack startMap (fun i =>
+  fold (fun j => Extends (siteTimes j) (siteTimes (startMap j)))
+    leaveCut (idleCut h2) (idleCut h3) (idleCut h3) i)
+def endMove : Proof Instruction := pack endMap (fun i =>
+  fold (fun j => Extends (siteTimes j) (siteTimes (endMap j)))
+    (idleCut h1) resumeCut (idleCut h3) (idleCut h3) i)
+def disputeMove : Proof Instruction := pack disputeMap (fun i =>
+  fold (fun j => Extends (siteTimes j) (siteTimes (disputeMap j)))
+    (idleCut h1) (idleCut h2) (idleCut h3) (idleCut h3) i)
+def legA : Proof (Batch Instruction) := oneInstruction Instruction startMove
+def legB : Proof (Batch Instruction) := oneInstruction Instruction endMove
+def dispute : Proof (Batch Instruction) := oneInstruction Instruction disputeMove
+def sequenceOf : Proof (Batch Instruction -> Batch Instruction -> Batch Instruction) :=
+  fun x y => thenCell (List Instruction) (cat Instruction) Unit Unit x (fun u => y)
+def tripSteps : Proof (Batch Instruction) := sequenceOf legA legB
+def challengeSteps : Proof (Batch Instruction) := sequenceOf tripSteps dispute
+def seeEndAt : Proof (Batch Instruction -> Prod Hist Verdict) :=
+  inspectBatch Instruction (Fin 4) (Prod Hist Verdict) (waitAt 4 siteTimes)
+    (thenMove 4 siteTimes) (readEnd 4 Verdict endpoints) (fin 4 0)
+def distinguishBoth : Proof (Path (Prod (Prod Hist Verdict)
+  (Prod (Prod Hist Verdict) (Prod Hist Verdict)))
+  (pair (seeEndAt legA) (pair (seeEndAt tripSteps) (seeEndAt challengeSteps)))
+  (pair (pair h2 yes) (pair (pair h3 yes) (pair h3 conflict)))) :=
+  refl (pair (pair h2 yes) (pair (pair h3 yes) (pair h3 conflict)))

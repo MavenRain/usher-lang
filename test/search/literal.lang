@@ -1,0 +1,37 @@
+-- Match full scalar sequences, including prefixes and suffixes.
+def letterA : Proof Text := cons (fin 1112064 65) blank
+def letterB : Proof Text := cons (fin 1112064 66) blank
+def passage : Proof Text := cat (Fin 1112064) letterA (cat (Fin 1112064) mark letterB)
+def begins : Proof Text := cat (Fin 1112064) letterA mark
+def endsIn : Proof Text := cat (Fin 1112064) mark letterB
+def skippedMark : Proof Text := cat (Fin 1112064) letterA letterB
+def finds : Proof (Text -> Flag) := fun word => occursIn word passage
+def wordsInContext : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair (finds begins) (pair (finds mark) (pair (finds endsIn)
+    (pair (finds skippedMark) (pair (finds blank) (finds passage))))))
+  (pair flagYes (pair flagYes (pair flagYes (pair flagNo (pair flagNo flagYes)))))) :=
+  refl (pair flagYes (pair flagYes (pair flagYes (pair flagNo (pair flagNo flagYes)))))
+
+-- A negative model answer cannot blot out the text in its own sample.
+def disputedLine : Proof (Evidence panel) :=
+  pack (cons (syntheticReport 61 (mention mark) negativeReply) (nil (Observation panel))) (refl flagYes)
+def dispute : Proof (Path (Prod Verdict (Prod Flag (List RequestId)))
+  (pair (mentions earlyView mark panel disputedLine)
+    (pair (mandatory (mentions earlyView mark panel disputedLine))
+          (references panel earlyView (mention mark) disputedLine)))
+  (pair conflict (pair flagNo (cons (requestId 61) (cons (requestId 61) (nil RequestId)))))) :=
+  refl (pair conflict (pair flagNo (cons (requestId 61) (cons (requestId 61) (nil RequestId)))))
+def unversioned : Proof (Sample panel ax) :=
+  sample panel ax (sampleId 65) unknownTime buffer linked (element 6) withText
+def datedOnly : Proof (Evidence panel) :=
+  pack (cons (observed panel ax firstId noRevision privatePolicy unversioned none)
+    (nil (Observation panel))) (refl flagYes)
+def keepUncertain : Proof (Path (Prod Verdict (Option (SomeSample panel)))
+  (pair (mentions recentView mark panel datedOnly) (sampleById panel viewer (sampleId 65) datedOnly))
+  (pair unknown (some (pack ax unversioned)))) :=
+  refl (pair unknown (found (SomeSample panel) (pack ax unversioned)))
+def crossedSupports : Proof (Supports panel) :=
+  pair (pack ax textSample) (cons (pack shot shotSample) (nil (SomeSample panel)))
+def oneRevision : Proof (Path (Prod Flag Flag)
+  (pair (supportedHere panel earlyView crossedSupports) (supportedHere panel recentView crossedSupports))
+  (pair flagNo flagNo)) := refl (pair flagNo flagNo)

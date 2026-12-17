@@ -1,0 +1,3 @@
+def arbitraryRun : Proof (LegalProbes 1 Verdict
+  (singleton (RunPoint Verdict) (pair h3 (pair yes h1)))) :=
+  fun i => legalTrip

@@ -1,0 +1,4 @@
+-- An intent looks at a legal history. Wanted also requires a live target.
+def Intent : Proof (Type 1) := Hist -> Target -> hProp
+def Wanted : Proof (Intent -> Hist -> Type 0) := fun intent h =>
+  Sigma (t : Target) (Prod (Live h t) (fst (intent h t)))

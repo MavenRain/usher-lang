@@ -1,0 +1,2 @@
+def capturedByQuery : Proof (Ticket panel -> (t : Target) -> Evidence t -> Ticket panel) :=
+  fun w t e => w

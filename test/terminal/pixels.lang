@@ -1,0 +1,40 @@
+def dark : Proof RGBA := rgba (fin 256 0) (fin 256 0) (fin 256 0) (fin 256 255)
+def light : Proof RGBA := rgba (fin 256 1) (fin 256 2) (fin 256 3) (fin 256 255)
+def outside : Proof RGBA := rgba (fin 256 9) (fin 256 9) (fin 256 9) (fin 256 255)
+def imageA : Proof Shot :=
+  image 2 1 (refl flagYes) (refl flagYes)
+    (fun p => fold (fun i => RGBA) dark light (fst p))
+def pixelChecks : Proof (Path (Prod (Option RGBA) (Prod (Option RGBA) (Prod (Option RGBA) (Option RGBA))))
+  (pair (pixelAt imageA 0 0) (pair (pixelAt imageA 1 0)
+    (pair (pixelAt imageA 2 0) (pixelAt imageA 0 1))))
+  (pair (some dark) (pair (some light) (pair none none)))) :=
+  refl (pair (pixelAt imageA 0 0) (pair (pixelAt imageA 1 0)
+    (pair (pixelAt imageA 2 0) (pixelAt imageA 0 1))))
+
+-- Two rows. Only the second and third pixels of the second row belong to the pane.
+def fullRect : Proof Rect := rect 11 7 4 2
+def fullPixels : Proof (Pixels 4 2) := fun xy =>
+  fold (fun j => RGBA) outside
+    (fold (fun i => RGBA) outside dark light outside (fst xy)) (snd xy)
+def shiftX : Proof (Fin 2 -> Fin 4) := fun i => fold (fun j => Fin 4) (fin 4 1) (fin 4 2) i
+def shiftY : Proof (Fin 1 -> Fin 2) := fun i => fin 2 1
+def mapX : Proof (Axis 1 2 4) := pack shiftX (fun i =>
+  fold (fun v => Path (Option Nat) (checkedAdd 1 (indexOf v))
+     (found Nat (indexOf (shiftX v))))
+    (refl (found Nat 1)) (refl (found Nat 2)) i)
+def mapY : Proof (Axis 1 1 2) := pack shiftY (fun i =>
+  fold (fun v => Path (Option Nat) (checkedAdd 1 (indexOf v))
+     (found Nat (indexOf (shiftY v)))) (refl (found Nat 1)) i)
+def intoPane : Proof (Transform fullRect boxA) :=
+  pair (refl flagYes) (pair mapX mapY)
+def cropped : Proof Shot := crop fullRect boxA intoPane fullPixels
+def justPane : Proof (Path (Prod (Option RGBA) (Prod (Option RGBA) (Option RGBA)))
+  (pair (pixelAt cropped 0 0) (pair (pixelAt cropped 1 0) (pixelAt cropped 2 0)))
+  (pair (some dark) (pair (some light) none))) :=
+  refl (pair (pixelAt cropped 0 0) (pair (pixelAt cropped 1 0) (pixelAt cropped 2 0)))
+def rectChecks : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (inside fullRect boxA) (pair (inside boxA fullRect)
+    (pair (inside boxA (rect 12 8 0 1))
+      (inside (rect 18446744073709551615 0 2 1) (rect 18446744073709551615 0 1 1)))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo flagNo)))

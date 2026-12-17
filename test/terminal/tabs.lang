@@ -1,0 +1,21 @@
+def twoTabs : Proof (List Event) := cons (arrive remote background) multiple
+def selectedPeer : Proof (List Event) := cons (selectTab remote) twoTabs
+def switched : Proof LiveMap :=
+  cons (pair remote (surface behind flagYes view blank none))
+    (cons (pair panel (surface here flagNo view blank (some (runId 5))))
+      (cons (pair peer (surface beside flagNo (viewport flagYes (scroll 9) (rect 14 8 1 1))
+         blank none)) (nil Row)))
+def tabSelection : Proof (Path (Option Ledger) (replay selectedPeer)
+  (some (pair (state switched broadcast (epoch 1)) (nil Target)))) :=
+  refl (replay selectedPeer)
+def inconsistent : Proof (Path (Prod (Option Ledger) (Prod (Option Ledger) (Option Ledger)))
+  (pair (replay (cons (arrive peer (surface beside flagNo view blank none)) boot))
+    (pair (replay (cons (arrive remote (surface behind flagYes view blank none)) boot))
+      (replay (cons (selectTab remote) boot))))
+  (pair none (pair none none))) :=
+  refl (pair (absent Ledger) (pair (absent Ledger) (absent Ledger)))
+def reportPanel : Proof Notice := inr (pair panel (sampleId 9))
+def recorded : Proof (Path (Prod (Option Ledger) (Option Ledger))
+  (pair (replay (cons (notice reportPanel) front)) (replay (cons (notice reportPanel) lost)))
+  (pair (replay front) none)) :=
+  refl (pair (replay front) (absent Ledger))

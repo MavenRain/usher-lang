@@ -1,0 +1,2 @@
+def everyBitTrue : Proof (Path Flag
+  (answerOf ((x : Flag) -> Path Flag x flagYes) allFlags) flagYes) := refl flagYes

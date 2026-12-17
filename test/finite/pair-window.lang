@@ -1,0 +1,3 @@
+def noSharedDomain : Proof (BoundedQuery 3 searchPoints (Prod Verdict Verdict)) :=
+  pairBounded 3 searchPoints Verdict Verdict questionsHere
+    (boundedQuery 1 (singleton QueryPoint thePanel) Verdict verdictAlphabet seeMarks)

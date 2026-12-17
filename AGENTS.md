@@ -1,11 +1,13 @@
-# Working on usher-lang (S3)
+# Working on usher-lang (S6)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
 [host probe](probe/CAPABILITY.md), [status](docs/STATUS.md) and
 [validation](docs/VALIDATION.md). Read the [kernel rules](docs/KERNEL.md)
 and [entry limits](docs/SAFETY.md) for S2. Read [checked storage](docs/STORAGE.md)
-for S3. Start with
+for S3, [finite observations](docs/CELLS.md) for S4, the
+[terminal simulator](docs/TERMINAL.md) for S5 and
+[search and interactions](docs/SEARCH.md) for S6. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -20,6 +22,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 |---|---|
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
 | `build/langc check test/cube/ticket.lang` | The ticket transport laws check. |
+| `build/langc check formers/cells.lang` | The cell and dual laws, finite contexts and report quotient check. |
+| `make check-terminal` | Check the simulator and its clients, including refusals through files and SQLite. |
+| `make check-search` | Check the search, finite query and interaction libraries and clients. Check each refusal through files and SQLite. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
@@ -30,8 +35,8 @@ versions and the [kit guide](docs/host/README.md) for background.
 
 Keep the overflow inputs. Report any mismatch with the input, expected
 result and actual result. A trap on either side fails the comparison.
-Keep proof declarations out of the ABI. The terminal examples in the
-design describe future checks.
+Keep proof declarations out of the ABI. Use synthetic inputs for the
+simulator. There is no desktop binding or live delivery in this slice.
 
 ## Slices
 
@@ -43,9 +48,9 @@ that do not exist yet.
 | S1 | Done (2026-12-15): settled the open questions, wrote [SPEC.md](SPEC.md) and probed TinyCC, SQLite and twisted pairs. |
 | S2 | Check the [ruled interval](SPEC.md#2-equality-and-the-proof-kernel), cubical proofs, affine ticket use and safe lowering. See [status](docs/STATUS.md) for limits. |
 | S3 | [Store checked definitions](docs/STORAGE.md) in SQLite. Update them in transactions. Query by name or hash and export a single file. |
-| S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. Check the four-class report quotient. |
-| S5 | Check targets, histories, samples and inventories with in-language provider code (Q3; simulator first is a proposal, order open). |
-| S6 | Check evidence, queries, the pairing law, verdicts and the laws of interactions. |
+| S4 | Check [unary cells and duals](docs/CELLS.md), finite observational quotients, twisted finite monoids and the four report classes. |
+| S5 | Check targets, histories, behaviours and indexed acquisition with the [in-language simulator](docs/TERMINAL.md). All macOS choices remain open. |
+| S6 | Check [frozen catalogs, paired queries and completed interactions](docs/SEARCH.md). Use synthetic recordings. |
 | S7 | Check embedding spaces, valid vectors, scores, the union law, ranking and choice. |
 | S8 | Check tickets, gates, delivery and its obligations. Replay the worked request and its five intervening events. |
 | S9 | Produce a core Wasm executable exporting `run` with explicit host-operation imports for checked provider code. |

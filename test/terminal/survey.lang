@@ -1,0 +1,75 @@
+def atStart : Proof Cut := cut h1 currentScene span (some (revision 1))
+def atRedraw : Proof Cut := cut h4 currentScene span (some (revision 2))
+def atReuse : Proof Cut := cut h5 currentScene span (some (revision 2))
+def beforeVisit : Proof Hist :=
+  record twoTabs (pair (state (cons (pair remote background) panes) broadcast (epoch 1))
+    (nil Target)) (refl (replay twoTabs))
+def atTabs : Proof Cut := cut beforeVisit currentScene span (some (revision 1))
+def labelArea : Proof Rect := rect 12 1 2 1
+def labelHint : Proof Hint := hint currentScene labelArea (inl mark)
+def oldHint : Proof Hint := hint (sceneId 4) labelArea (inl mark)
+def screenshotHint : Proof Hint := hint currentScene boxA (inr cropped)
+def aSite : Proof Site := pair appA winA
+def bSite : Proof Site := pair appA (window 6)
+def inAX : Proof Area := pair aSite ax
+def inShot : Proof Area := pair aSite shot
+def absentAX : Proof Area := pair bSite ax
+def elsewhereShot : Proof Area := pair bSite shot
+def search : Proof Plan := cons inAX (cons inShot (cons absentAX (nil Area)))
+def named : Proof Findings := pair group (cons labelHint (nil Hint))
+def emptyScan : Proof Findings := pair (nil Target) (nil Hint)
+def namedAX : Proof Inspection := pair inAX (success Findings named)
+def reports : Proof (List Inspection) :=
+  cons namedAX (cons (pair inShot (failure Findings denied))
+    (cons (pair elsewhereShot (success Findings
+      (pair (cons remote (nil Target)) (cons screenshotHint (nil Hint))))) (nil Inspection)))
+def report : Proof (List Inspection -> Result SurveyReport) :=
+  fun items => success SurveyReport (pair currentScene (pair early items))
+def surveyCoverage : Proof Coverage :=
+  cons (pair inAX (some (success Unit unit)))
+    (cons (pair inShot (some (failure Unit denied)))
+      (cons (pair absentAX none) (nil InspectionStatus)))
+def checkedInventory : Proof ((i : Inventory) -> Holds (distinct (inventoryTargets i))) :=
+  fun i => snd (fst i)
+def twoTargets : Proof TargetSet := targetSet group (refl flagYes)
+def partialScan : Proof Inventory := inventory twoTargets (cons labelHint (nil Hint)) surveyCoverage early
+def inventoryLaw : Proof (Path (Result Inventory)
+  (survey atTabs search (report reports)) (success Inventory partialScan)) :=
+  refl (success Inventory partialScan)
+def onlyAX : Proof Plan := cons inAX (nil Area)
+def scanned : Proof (Findings -> Result Inventory) := fun findings =>
+  survey atTabs onlyAX (report (cons (pair inAX (success Findings findings)) (nil Inspection)))
+def oneCoverage : Proof (Option (Result Unit) -> Coverage) :=
+  fun outcome => cons (pair inAX outcome) (nil InspectionStatus)
+def inventoryFor : Proof (Option (Result Unit) -> Result Inventory) := fun status =>
+  success Inventory (inventory (targetSet (nil Target) (refl flagYes)) (nil Hint) (oneCoverage status) early)
+def absentVersusEmpty : Proof (Path (Prod (Result Inventory) (Result Inventory))
+  (pair (scanned emptyScan) (survey atTabs onlyAX (report (nil Inspection))))
+  (pair (inventoryFor (some (success Unit unit))) (inventoryFor none))) :=
+  refl (pair (inventoryFor (some (success Unit unit))) (inventoryFor none))
+def bothChannels : Proof (List Inspection) :=
+  cons namedAX (cons (pair inShot (success Findings (pair group (nil Hint)))) (nil Inspection))
+def uniqueTargets : Proof (Path (Result Inventory)
+  (survey atTabs (cons inAX (cons inShot (nil Area))) (report bothChannels))
+  (success Inventory (inventory twoTargets (cons labelHint (nil Hint))
+    (cons (pair inAX (some (success Unit unit)))
+      (cons (pair inShot (some (success Unit unit))) (nil InspectionStatus))) early))) :=
+  refl (survey atTabs (cons inAX (cons inShot (nil Area))) (report bothChannels))
+def repeatedTarget : Proof (Path (Result Inventory)
+  (scanned (pair (cons panel group) (nil Hint)))
+  (inventoryFor (some (failure Unit unbound)))) :=
+  refl (inventoryFor (some (failure Unit unbound)))
+def malformedSurvey : Proof (Path (Prod (Result Inventory) (Prod (Result Inventory) (Result Inventory)))
+  (pair (scanned (pair (cons replacement (nil Target)) (nil Hint)))
+    (pair (scanned (pair group (cons oldHint (nil Hint))))
+      (survey atTabs onlyAX (report (cons namedAX (cons namedAX (nil Inspection)))))))
+  (pair (inventoryFor (some (failure Unit unbound)))
+    (pair (inventoryFor (some (failure Unit changed)))
+      (inventoryFor (some (failure Unit unbound)))))) :=
+  refl (pair (inventoryFor (some (failure Unit unbound)))
+    (pair (inventoryFor (some (failure Unit changed))) (inventoryFor (some (failure Unit unbound)))))
+def surveyErrors : Proof (Path (Prod (Result Inventory) (Result Inventory))
+  (pair (survey atTabs search (failure SurveyReport timeout))
+    (survey atRedraw search (report reports)))
+  (pair (failure Inventory timeout) (failure Inventory changed))) :=
+  refl (pair (failure Inventory timeout) (failure Inventory changed))

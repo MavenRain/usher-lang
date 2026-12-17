@@ -1,0 +1,27 @@
+-- Forgetting the membership proof recovers the mapped query at every input.
+def returnMapped : Proof ((d : Nat) -> (h : Chart QueryPoint d) ->
+  (A B : Type 0) -> (f : A -> B) -> (decide : DecisionOn B) ->
+  (q : BoundedQuery d h A) -> Path (Query B)
+    (mapQ (Output A B f) B (fun z => fst z) (fst (rangeQuery d h A B f decide q)))
+    (mapQ A B f (fst q))) := recoverMapped
+def Marks : Proof (Type 0) := Output Verdict Text subjectText
+def certifiedMarks : Proof (BoundedQuery 3 searchPoints Marks) :=
+  rangeQuery 3 searchPoints Verdict Text subjectText textDecision questionsHere
+def markedSearch : Proof (SearchImage 3 searchPoints Marks) :=
+  searchImage 3 searchPoints Marks certifiedMarks threeSlots (fin 3 1)
+def markVectors : Proof (Alphabet (VectorOf 3 Marks)) :=
+  classesOf 3 Marks (fst (snd (snd markedSearch)))
+def markOf : Proof (Verdict -> Marks) := outputOf Verdict Text subjectText
+def oneBlank : Proof (Path Marks (markOf conflict) (markOf no)) :=
+  outputPath Verdict Text subjectText (markOf conflict) (markOf no) (refl blank)
+def acceptedText : Proof (Path (Prod Text Text)
+  (pair (fst (markOf yes)) (fst (fst (snd (snd certifiedMarks)) (fin 3 1))))
+  (pair mark blank)) := refl (pair mark blank)
+def separateMarks : Proof (Path Marks (markOf yes) (markOf conflict) -> Path Text mark blank) :=
+  fun p => line (fun i => fst (at p i))
+def returnLetter : Proof ((m : Marks) -> Sigma (v : Verdict) (Path Text (subjectText v) (fst m))) :=
+  preimageOf Verdict Text subjectText verdictAlphabet textDecision
+def actualMark : Proof (Path Text (subjectText (fst (returnLetter (markOf yes)))) mark) :=
+  snd (returnLetter (markOf yes))
+def marksAndDecisions : Proof (BoundedQuery 3 searchPoints (Prod Marks Flag)) :=
+  pairBounded 3 searchPoints Marks Flag certifiedMarks acceptedHere

@@ -1,0 +1,3 @@
+def keepExpired : Proof (Path (Option (SomeSample panel))
+  (sampleById panel expiredView (sampleId 11) entryPair) (some (pack ax textSample))) :=
+  refl (sampleById panel viewer (sampleId 11) entryPair)

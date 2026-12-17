@@ -1,0 +1,53 @@
+-- A key stands for an actual position in this inventory. Follow the
+-- two branches of the same equality decision used by hasKey.
+def includeKey : Proof ((t u : Target) -> (xs : List Target) ->
+  (c : Choice (Path Target t u)) -> (Holds (hasKey xs t) -> Occurs Target t xs) ->
+  Holds (matchKey t u (hasKey xs t) c) -> Occurs Target t (cons u xs)) :=
+  fun t u xs c ih => fold (fun b => Holds (matchKey t u (hasKey xs t) b) ->
+    Occurs Target t (cons u xs))
+    (fun p h => transport (fun i => Occurs Target t (cons (at p i) xs)) (atHead Target t xs))
+    (fun ne h => afterHead Target t u xs (ih h)) c
+def positionOf : Proof ((t : Target) -> (xs : List Target) ->
+  Holds (hasKey xs t) -> Occurs Target t xs) := fun t xs =>
+  fold (fun l => Holds (hasKey l t) -> Occurs Target t l)
+    (fun bad => absurd (Occurs Target t (nil Target)) (bitDisjoint bad))
+    (fun u tail => includeKey t u tail (targetDecision t u)) xs
+def keyOccurs : Proof ((d : TargetSet) -> (k : KeyIn d) -> Occurs Target (fst k) (fst d)) :=
+  fun d k => positionOf (fst k) (fst d) (snd k)
+def firstMatch : Proof ((t : Target) -> (rest : Flag) -> (c : Choice (Path Target t t)) ->
+  Holds (matchKey t t rest c)) := fun t rest c =>
+  fold (fun b => Holds (matchKey t t rest b)) (fun p => refl flagYes)
+    (fun ne => absurd (Holds rest) (ne (refl t))) c
+def laterMatch : Proof ((t u : Target) -> (rest : Flag) -> (c : Choice (Path Target t u)) ->
+  Holds rest -> Holds (matchKey t u rest c)) := fun t u rest c h =>
+  fold (fun b => Holds (matchKey t u rest b)) (fun p => refl flagYes) (fun ne => h) c
+def marked : Proof ((t : Target) -> (xs ys : List Target) ->
+  Holds (hasKey (cat Target xs (cons t ys)) t)) := fun t xs ys =>
+  fold (fun l => Holds (hasKey (cat Target l (cons t ys)) t))
+    (firstMatch t (hasKey ys t) (targetDecision t t))
+    (fun u tail => laterMatch t u (hasKey (cat Target tail (cons t ys)) t)
+      (targetDecision t u)) xs
+def fromPosition : Proof ((d : TargetSet) -> (t : Target) -> Occurs Target t (fst d) ->
+  KeyIn d) := fun d t w => pack t
+  (transport (fun i => Holds (hasKey (at (snd (snd w)) i) t)) (marked t (fst w) (fst (snd w))))
+def recoverKey : Proof ((d : TargetSet) -> (k : KeyIn d) ->
+  Path (KeyIn d) (fromPosition d (fst k) (keyOccurs d k)) k) :=
+  fun d k => line (fun i => pack (fst k)
+    (at (setFromDecision Flag flagDecision (hasKey (fst d) (fst k)) flagYes
+      (snd (fromPosition d (fst k) (keyOccurs d k))) (snd k)) i))
+
+-- Reading a vector gives all rows if the chart covers each input.
+-- This premise is about the complete (target, evidence) pair.
+def catalogPoint : Proof ((c : Catalog) -> KeyIn (fst c) -> QueryPoint) :=
+  fun c k => pack (fst k) (snd c k)
+def FitsCatalog : Proof ((d : Nat) -> Chart QueryPoint d -> Catalog -> Type 0) :=
+  fun d h c => (k : KeyIn (fst c)) -> Fits QueryPoint d h (catalogPoint c k)
+def readRows : Proof ((d : Nat) -> Chart QueryPoint d -> (A : Type 0) ->
+  VectorOf d A -> Catalog -> Rows A) := fun d h A v c =>
+  pack (fst c) (fun k => v (fst (snd h) (catalogPoint c k)))
+def RowsFactor : Proof ((d : Nat) -> Chart QueryPoint d -> Type 0 -> Type 0) :=
+  fun d h A => (q : Query A) -> (c : Catalog) -> FitsCatalog d h c ->
+  Path (Rows A) (readRows d h A (profile d h A q) c) (locate A q c)
+def rowsFactor : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  RowsFactor d h A) := fun d h A q c fits =>
+  line (fun i => pack (fst c) (fun k => q (fst (at (fits k) i)) (snd (at (fits k) i))))

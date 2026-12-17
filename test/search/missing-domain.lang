@@ -1,0 +1,3 @@
+def outOfInventory : Proof (Path (Result (Evidence remote))
+  (catalogEntry remote blankCatalog) (success (Evidence remote) (emptyEvidence remote))) :=
+  refl (catalogEntry remote blankCatalog)

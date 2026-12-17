@@ -1,0 +1,2 @@
+def unfinished : Proof (Sum Nat Flag -> Flag) :=
+  fun x => fold (fun v => Flag) (fun n => flagYes) x

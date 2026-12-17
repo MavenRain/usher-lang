@@ -1,0 +1,1 @@
+def quoteIsReport : Proof (Path Verdict (hasQuestion earlyView panel quoteEvidence) yes) := refl yes

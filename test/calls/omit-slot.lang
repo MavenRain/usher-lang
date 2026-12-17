@@ -1,0 +1,1 @@
+def untestedAnswer : Proof (Alphabet (VectorOf 2 Flag)) := allRunResults

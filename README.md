@@ -10,12 +10,29 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S6 search.** [Gather evidence once](docs/SEARCH.md). Ask two
+questions of the same catalog. Check that pairing their answers
+preserves every key. A failed read leaves a gap. Conflicting reports
+retain both sources. The interaction laws cover completed calls,
+including intervening events.
+
+**S5 terminal simulator.** Check how a [simulated provider](docs/TERMINAL.md)
+tracks terminal identities, changes routes and reads text or pixels.
+Switch away and back to see the epoch change. Reuse an endpoint to see
+why a cached sample cannot identify the replacement. These checks run
+inside the proof checker with synthetic inputs.
+
+**S4 finite observations.** Check [cell monads, duals and finite
+quotients](docs/CELLS.md). For one proposition at compatible revisions,
+the kernel checks why exactly four answers suffice when only the
+support and counterevidence bits are visible.
+
 **S3 checked storage.** TinyCC builds the checker and links SQLite.
 The checker verifies cubical proofs and rejects unsafe arithmetic
 before execution. Store checked definitions by hash, rename them and
 update their callers in one transaction. The evaluator and Wasm run
-the admitted scalar entries. Terminal search, providers, live tickets
-and execution proofs remain future work.
+the admitted scalar entries. Simulated search computes inside proofs.
+Ranking, live providers, delivery and execution proofs remain open.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -29,6 +46,8 @@ without lattice assumptions.
 | Task | Use | Example |
 |---|---|---|
 | Try the checker today | This checkout | Check univalence or compare `addPrice` in the evaluator and Wasm. |
+| Check a simulated read | `make check-terminal` | [Select a hidden tab and read it again](test/terminal/reread.lang). |
+| Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
 | Find, read or type into a terminal with checked delivery | Read the design now. The first checked delivery is planned for S8. | Answer the tab that asks a question in `orchard`, and refuse if the focus moved. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
@@ -39,6 +58,7 @@ From the repository root, use the tools in [PIN](PIN).
 ```text
 make build
 build/langc check test/cube/univalence.lang
+build/langc check formers/cells.lang
 build/langc check examples/entries.lang
 build/langc eval examples/entries.lang addPrice 19 23
 build/langc build examples/entries.lang -o build/entries.wasm

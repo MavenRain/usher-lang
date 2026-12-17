@@ -1,0 +1,47 @@
+-- Maps and pairs act on the same slots before or after any shift.
+-- Every word is realized in the new query space. An individual map
+-- need not be onto, even when its target has a finite alphabet.
+def answersIn : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  QueryImage d h A -> Alphabet A) := fun d h A p => fst (fst (snd p))
+def mapImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  (f : A -> B) -> (q : Query A) -> (g : Reindex d) -> Path (VectorOf d B)
+    (rearrange d B g (profile d h B (mapQ A B f q)))
+    (fun i => f (profile d h A q (g i)))) :=
+  fun d h A B f q g => refl (rearrange d B g (profile d h B (mapQ A B f q)))
+def pairImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+    (p : Query A) -> (q : Query B) -> (g : Reindex d) ->
+    Path (VectorOf d (Prod A B))
+      (rearrange d (Prod A B) g (profile d h (Prod A B) (pairQ A B p q)))
+      (fun i => pair (profile d h A p (g i)) (profile d h B q (g i)))) :=
+  fun d h A B p q g => refl (rearrange d (Prod A B) g (profile d h (Prod A B) (pairQ A B p q)))
+
+-- For an arbitrary codomain only the mapped letters are bounded.
+def mapRange : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  (f : A -> B) -> (p : QueryImage d h A) -> (q : Query A) -> (g : Reindex d) ->
+  (i : Fin d) -> Occurs B (profile d h B (mapQ A B f q) (g i))
+    (images A B f (fst (answersIn d h A p)))) := fun d h A B f p q g i =>
+  imageBound A B f (answersIn d h A p) (profile d h A q (g i))
+
+-- A bounded value carries its actual query and certified answer vector.
+-- The operations compute on those vectors and preserve their certificates.
+def BoundedQuery : Proof ((d : Nat) -> Chart QueryPoint d -> Type 0 -> Type 0) :=
+  fun d h A => Sigma (q : Query A) (Prod (Alphabet A)
+    (Sigma (v : VectorOf d A) (Path (VectorOf d A) (profile d h A q) v)))
+def boundedQuery : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  Alphabet A -> Query A -> BoundedQuery d h A) :=
+  fun d h A xs q => pack q (pair xs (pack (profile d h A q) (refl (profile d h A q))))
+def mapBounded : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  (A -> B) -> Alphabet B -> BoundedQuery d h A -> BoundedQuery d h B) :=
+  fun d h A B f ys q => pack (mapQ A B f (fst q))
+    (pair ys (pack (fun i => f (fst (snd (snd q)) i))
+      (line (fun j => fun i => f (at (snd (snd (snd q))) j i)))))
+def pairBounded : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  BoundedQuery d h A -> BoundedQuery d h B -> BoundedQuery d h (Prod A B)) :=
+  fun d h A B p q => pack (pairQ A B (fst p) (fst q))
+    (pair (productAlphabet A B (fst (snd p)) (fst (snd q)))
+      (pack (fun i => pair (fst (snd (snd p)) i) (fst (snd (snd q)) i))
+        (line (fun j => fun i => pair (at (snd (snd (snd p))) j i)
+          (at (snd (snd (snd q))) j i)))))
+def certifyQuery : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  BoundedQuery d h A -> Fin d -> Prod (BoundedQuery d h A) (QueryImage d h A)) :=
+  fun d h A b i => pair b (queryImage d h A (fst (snd b)) i)

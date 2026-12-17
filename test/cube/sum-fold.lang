@@ -1,0 +1,13 @@
+def reconstructSum : Proof ((A B : Type 0) -> Sum A B -> Sum A B) :=
+  fun A B v => either (fun x => inl x) (fun y => inr y) v
+def checkSum : Proof ((A B : Type 0) -> (v : Sum A B) ->
+  Path (Sum A B) (reconstructSum A B v) v) := fun A B v =>
+  fold (fun u => Path (Sum A B) (reconstructSum A B u) u)
+    (fun x => refl (reconstructSum A B (inl x)))
+    (fun y => refl (reconstructSum A B (inr y))) v
+def bothCases : Proof (Path (Prod Nat Nat)
+  (pair (fold (fun u => Nat) (fun x => x) (fun y => 3)
+    (reconstructSum Nat Flag (inl 7)))
+    (fold (fun u => Nat) (fun x => x) (fun y => 3)
+      (reconstructSum Nat Flag (inr flagNo))))
+  (pair 7 3)) := refl (pair 7 3)

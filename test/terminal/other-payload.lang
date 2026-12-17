@@ -1,0 +1,1 @@
+def wrongBody : Proof (Payload ax) := cropped

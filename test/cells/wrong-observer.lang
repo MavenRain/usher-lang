@@ -1,0 +1,4 @@
+-- A checked package cannot be reused with an unrelated observer.
+def switched : Proof DualPackage :=
+  pack (pack Endo (pair identityBit after))
+    (pack Flag (pack Flag (pack Flag (pack (fun b v => v identityBit) signals))))

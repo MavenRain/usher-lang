@@ -1,0 +1,2 @@
+def extraByte : Proof (Path (Result Verdict) (decodeAnswer judgment inputBytes)
+  (success Verdict yes)) := refl (success Verdict yes)

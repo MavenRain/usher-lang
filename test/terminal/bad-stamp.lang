@@ -1,0 +1,1 @@
+def backwards : Proof Stamp := stamp (moment 6) (moment 5) (refl flagYes) none

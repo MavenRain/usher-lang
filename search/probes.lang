@@ -1,0 +1,47 @@
+-- Charted intents and completed calls share the same truth observer.
+-- A chart round trip must recover the bit at each listed index.
+def recoverBit : Proof ((d : Nat) -> (v : VectorOf d Flag) -> (i j : Fin d) ->
+  Path (Fin d) j i -> Expresses (v i) (bitTruth (v j))) := fun d v i j eq =>
+  pair (fun p => coe (fun k => Holds (v (at eq k))) one zero p)
+    (fun p => transport (fun k => Holds (v (at eq k))) p)
+def asksIntent : Proof ((d : Nat) -> Chart (Prod Hist Target) d -> Probes d Intent) :=
+  fun d c intent i => intent (fst (fst c i)) (snd (fst c i))
+def intentTruth : Proof ((d : Nat) -> (c : Chart (Prod Hist Target) d) ->
+  Fin d -> TruthImage d Intent (asksIntent d c)) := fun d c start =>
+  truthImage d Intent (asksIntent d c) start
+    (fun v => pack (fun h t => bitTruth (v (fst (snd c) (pair h t))))
+      (fun i => recoverBit d v i (fst (snd c) (fst c i)) (snd (snd c) i)))
+
+-- Legal slots may have the same start and different outcomes. To
+-- realize a vector, test its bit and require an actual extension even
+-- away from the chart. Nothing asserts termination or determinism.
+def RunPoint : Proof (Type 0 -> Type 0) := fun A => Prod Hist (Prod A Hist)
+def LegalProbes : Proof ((d : Nat) -> (A : Type 0) -> Chart (RunPoint A) d -> Type 0) :=
+  fun d A c => (i : Fin d) -> Extends (fst (fst c i)) (snd (snd (fst c i)))
+def asksRun : Proof ((d : Nat) -> (A : Type 0) -> Chart (RunPoint A) d ->
+  Probes d (Interaction A)) := fun d A c p i =>
+  fst p (fst (fst c i)) (fst (snd (fst c i))) (snd (snd (fst c i)))
+def checkedRun : Proof (Hist -> Hist -> Flag -> hProp) := fun h k b =>
+  pack (Prod (Extends h k) (Holds b)) (fun x y => line (fun j =>
+    pair (at (truncProp (SegmentOf h k) (fst x) (fst y)) j)
+      (at (snd (bitTruth b) (snd x) (snd y)) j)))
+def admitRuns : Proof ((d : Nat) -> (A : Type 0) -> Chart (RunPoint A) d ->
+  VectorOf d Flag -> Interaction A) := fun d A c v =>
+  pack (fun h a k => checkedRun h k (v (fst (snd c) (pair h (pair a k)))))
+    (fun h a k p => fst p)
+def runTruth : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (RunPoint A) d) ->
+  LegalProbes d A c -> Fin d -> TruthImage d (Interaction A) (asksRun d A c)) :=
+  fun d A c legal start => truthImage d (Interaction A) (asksRun d A c) start
+  (fun v => pack (admitRuns d A c v) (fun i => pair
+    (fun p => pair (legal i) (fst (recoverBit d v i (fst (snd c) (fst c i)) (snd (snd c) i)) p))
+    (fun p => snd (recoverBit d v i (fst (snd c) (fst c i)) (snd (snd c) i)) (snd p))))
+
+-- Recorded runs with decidable answer equality are testable.
+def decideActual : Proof ((A : Type 0) -> DecisionOn A -> (h k : Hist) -> (ext : Extends h k) ->
+  (x : A) -> (u : Hist) -> (y : A) -> (w : Hist) ->
+  Choice (Completed A (actual A h k ext x) u y w)) := fun A dec h k ext x u y w =>
+  testMere (Prod (Path Hist h u) (OutcomePath A x k y w))
+    (requireBoth (Path Hist h u) (OutcomePath A x k y w)
+      (Prod (Path Hist h u) (OutcomePath A x k y w))
+      (historyDecision h u) (productDecision A Hist dec historyDecision (pair x k) (pair y w))
+      (fun a b => pair a b) (fun t => fst t) (fun t => snd t))

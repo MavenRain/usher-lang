@@ -1,0 +1,2 @@
+def extraCall : Proof (Path (Option Budget) (reserve (budget 0 3) inputBytes 1)
+  (some (budget 0 0))) := refl (found Budget (budget 0 0))

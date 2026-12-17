@@ -8,12 +8,17 @@ with warnings as errors. The C driver records calls, results and
 diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
 inputs and expected answers beside that file.
 
-| Check | S2 controls retained in S3 |
+| Check | Current result |
 |---|---|
 | Parser and original checker refusals | 9 and 19 |
 | Former lowering examples now refused | 5 |
-| Safety and kernel refusals | 38 and 75 |
-| Accepted kernel files | 34, no exports |
+| Safety and kernel refusals | 38 and 107 |
+| Accepted kernel files | 43, no exports |
+| Cell library and client | Both check, no exports, 33 refusals |
+| Terminal library and client | Both check, no exports, 72 refusals |
+| Search library and client | Both check, no exports, 72 refusals |
+| Finite query library and client | Both check, no exports, 24 refusals |
+| Interaction library and client | Both check, no exports, 24 refusals |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
 | Lowering | 16 files, 56 entries |
@@ -44,7 +49,65 @@ zero and reports success. The product of 4294967295 and 4294967297
 fits exactly. Squaring 4294967296 selects the failure arm. Both
 controls run in the evaluator and Wasm.
 
-## S3 checked storage
+## S4 cells and finite observations
+
+Run `build/langc check formers/cells.lang` for the [library](CELLS.md).
+After `make check`, `build/gate --cells` repeats the library and client
+cases. It writes `build/check/cells.txt`. The driver checks the library,
+then adds the [client](../test/cells/use.lang) to the source. It checks
+the combined file and requires empty IR and ABI output. For each
+[negative case](../test/cells/expect.txt) it appends just that fragment
+to the combined file. Both the file and the store must refuse the
+expected definition with the expected code.
+
+The cases cover cell and dual equations, missing evidence, both coding
+directions, reachability, invalid updates, observers and both directions
+of exactness. Constant functions detect the wrong order on the right.
+The report tests cover all four inputs, the empty context, both sides
+of a word and the loss of source tags in the projection. A separate
+group in `test/cube` adds four accepted files and 15 refusals for
+dependent cases, bounds, substitution and affine use.
+
+## S5 terminal simulator
+
+Run `make check-terminal` for the [simulator](TERMINAL.md) alone.
+It uses the same driver as the full gate. It writes
+`build/check/terminal.txt` and assembles the dependency list in
+[the driver](../test/gate.c). It checks the library first, then the
+combined program. It requires empty IR and ABI output. For each
+[refusal](../test/terminal/expect.txt) it adds one bad fragment
+and checks the code and definition name in both the file and store.
+
+The clients check legal prefixes, endpoint reuse, routes and epochs,
+sets of histories, observers, reindexing and the scope of each bound.
+They cover both sources, absent and empty text, pane crops, selection,
+missing coverage, redraws, all seven failures and the simulated budget.
+Five new kernel files and 17 refusals exercise the underlying rules
+for data, decisions and dependent sum elimination. These 17 cases
+name the failing definition in the third column. The driver checks
+that name for both file and store refusals.
+
+## S6 search and interactions
+
+Run `make check-search` for the three [search](SEARCH.md) suites.
+The driver saves `build/check/search.txt`. It checks the complete
+library together, then each part alone and with its client.
+Each program with its client must have empty
+ABI and IR. For each [search](../test/search/expect.txt),
+[finite query](../test/finite/expect.txt) and
+[interaction](../test/calls/expect.txt) refusal it appends one
+fragment. It checks the code and the failing definition through
+both the file and SQLite paths.
+
+The cases include two reads at one key, a tab change between survey
+and read, and a budget shared across keys. They test access to
+records before a reply and after expiry. They check paths for all
+rows, including empty evidence. The finite cases distinguish a
+changed input at an old key from a change of index. The call cases
+keep the result and the final history separate. See the
+[limits on observations](SEARCH.md#finite-observations).
+
+## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
 in fresh directories under `build/check/`. See [the format](STORAGE.md)
@@ -54,11 +117,39 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 50 files, including 34 kernel files |
-| Stored refusal controls | 146 matching error codes and empty definition graphs |
+| Accepted through SQLite | 64 files, including 43 kernel files and five combined programs |
+| Stored refusal controls | 403 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 145 proof erasure checks |
-| Focused checks | 302 passed |
+| Stored evaluation | 88 results and 5189 proof erasure checks |
+| Focused checks | 409 passed |
+
+S6 adds 1338, 1441 and 1063 proof erasure checks. Each assembled
+program counts its prerequisites again. The 50 additional focused
+checks load all three libraries and their clients in separate
+processes. They check references and hashes, reject changes to
+mandatory conditions and retain the graph on failure. They rename
+a query, export, reopen and use the pairing and domain laws. They
+reject a lost gap, a lost answer, a smaller domain, a changed row
+type and executable uses of proofs. A fourth store combines the
+query and interaction definitions and uses them together.
+
+S5 adds 27 kernel proof checks and 976 checks for the combined
+terminal file. That file includes the 145 cell definitions again.
+The 26 new focused checks add the library and client in separate
+processes. They reject stale reads and changes that ignore freshness
+or incarnation. They check dependency closure, rollback, rename and
+export. After reopening, they reuse the history proof, compare two
+histories, read the epoch and check both sample sources. Evaluation
+by hash and a run-time reference to the proof must fail.
+
+S4 adds 20 kernel, 145 library and 34 client proof erasure checks to
+the 145 in S3. It adds 31 focused checks. Separate processes add the
+library and client. A broken product and a change of source tags each
+break a proof and roll back. An incomplete change of a dependency
+fails. A complete replacement changes the affected hashes and keeps
+the report package hash. After a rename and export, the test checks
+old and new proof hashes. It classifies, updates and reads both
+packages. It rejects a wrong reading and a run-time use.
 
 The original checker runs first on each refusal. The store must reject
 the same input with the same code and a detail ID. The two higher-order
@@ -160,7 +251,7 @@ Q11 requires a complete single-file export. Finish and verify the
 snapshot before handing it off. The main file of a live WAL database
 is insufficient. See SQLite's [WAL notes](https://www.sqlite.org/wal.html)
 and [snapshot contract](https://www.sqlite.org/lang_vacuum.html).
-The [S3 tests](#s3-checked-storage) use real checked definitions.
+The [storage tests](#checked-storage) use real checked definitions.
 
 ## Interval
 

@@ -1,0 +1,3 @@
+-- The nonempty masking context agrees. Empty observation still separates.
+def onlyMasked : Proof (TwoSided Verdict pool Verdict bitsOnly yes no) :=
+  fun a b => refl (pool (pool a yes) b)

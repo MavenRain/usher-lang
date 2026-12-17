@@ -1,0 +1,2 @@
+def acceptRewind : Proof (Path Flag (answerOf (LegalTable 2 twoStarts bothStart)
+  (testTable 2 twoStarts pairSlots bothStart)) flagYes) := refl flagYes

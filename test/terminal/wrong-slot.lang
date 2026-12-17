@@ -1,0 +1,2 @@
+def omitted : Proof (Path (Fin 2) (classifyCell retainView past) (fin 2 0)) :=
+  refl (fin 2 0)

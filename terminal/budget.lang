@@ -1,0 +1,69 @@
+-- Q9 accounting for simulated, completed exchanges only. The choice
+-- of failure on exhaustion is an explicit argument.
+def Byte : Proof (Type 0) := Fin 256
+def Bytes : Proof (Type 0) := List Byte
+def ModelId : Proof (Type 0) := Identifier 17
+def modelId : Proof (Nat -> ModelId) := identify 17
+def Policy : Proof (Type 0) := Prod (List ModelId) (Prod Flag Moment)
+def policy : Proof (List ModelId -> Flag -> Moment -> Policy) :=
+  fun allowed excluded expiry => pair allowed (pair excluded expiry)
+def Submission : Proof (Target -> Source -> Type 0) := fun t s =>
+  Prod (Sample t s) (Prod Policy (Prod ModelId Bytes))
+def submission : Proof ((t : Target) -> (s : Source) -> Sample t s -> Policy ->
+  ModelId -> Bytes -> Submission t s) :=
+  fun t s sampleValue acl model bytes => pair sampleValue (pair acl (pair model bytes))
+def Transcript : Proof (Target -> Source -> Type 0) := fun t s =>
+  Prod (Submission t s) (Result Bytes)
+def Budget : Proof (Type 0) := Prod Nat Nat
+def budget : Proof (Nat -> Nat -> Budget) := fun calls bytes => pair calls bytes
+def Call : Proof (Target -> Source -> Type 0 -> Type 0) := fun t s A =>
+  Prod Budget (Prod (Option (Transcript t s)) (Result A))
+
+def byteCount : Proof (Bytes -> Option Nat) := fun bytes =>
+  fold (fun xs => Option Nat) (some 0)
+    (fun x tail count => onOption Nat (Option Nat) none (fun n => checkedAdd n 1) count) bytes
+def reserve : Proof (Budget -> Bytes -> Nat -> Option Budget) := fun funds sent limit =>
+  flagIf (natLe 1 (fst funds))
+    (onOption Nat (Option Budget) none (fun size =>
+      onOption Nat (Option Budget) none (fun cost =>
+        flagIf (natLe cost (snd funds))
+          (some (budget (natSub (fst funds) 1) (natSub (snd funds) cost))) none)
+        (checkedAdd size limit)) (byteCount sent)) none
+
+-- The source supplies its permitted destinations, an attestation that
+-- sensitive regions were excluded, and an exclusive retention deadline.
+def permitted : Proof (Policy -> Moment -> ModelId -> Flag) := fun acl time dest =>
+  bothTrue (fst (snd acl)) (bothTrue (invert (natLe (snd (snd (snd acl))) (snd time)))
+    (existsIn ModelId (sameId 17 dest) (fst acl)))
+def stopped : Proof ((t : Target) -> (s : Source) -> (A : Type 0) ->
+  Budget -> Failure -> Call t s A) :=
+  fun t s A funds f => pair funds (pair none (failure A f))
+def fitsReply : Proof (Nat -> Bytes -> Flag) := fun limit bytes =>
+  onOption Nat Flag flagNo (fun count => natLe count limit) (byteCount bytes)
+def accountReply : Proof ((A : Type 0) -> Failure -> Budget -> Nat -> Result Bytes ->
+  (Bytes -> Result A) -> Prod Budget (Result A)) :=
+  fun A exhausted funds limit ans decode => either
+    (fun f => pair funds (failure A f))
+    (fun bytes => flagIf (fitsReply limit bytes)
+      (pair funds (decode bytes)) (pair (budget 0 0) (failure A exhausted))) ans
+def privateLog : Proof ((t : Target) -> (s : Source) -> (A : Type 0) ->
+  Transcript t s -> Prod Budget (Result A) -> Call t s A) :=
+  fun t s A exchange result => pair (fst result) (pair (some exchange) (snd result))
+def simulateCall : Proof ((t : Target) -> (s : Source) -> (A : Type 0) -> Failure ->
+  Moment -> Budget -> Submission t s -> Nat -> Result Bytes -> (Bytes -> Result A) -> Call t s A) :=
+  fun t s A exhausted time funds req limit ans decode =>
+  flagIf (permitted (fst (snd req)) time (fst (snd (snd req))))
+    (onOption Budget (Call t s A) (stopped t s A funds exhausted)
+      (fun remaining => privateLog t s A (pair req ans)
+        (accountReply A exhausted remaining limit ans decode))
+      (reserve funds (snd (snd (snd req))) limit))
+    (stopped t s A funds denied)
+
+-- A private reader must recheck the policy from the original submission.
+-- A derived answer and its transcript have the same retention limit.
+def privateEvidence : Proof ((t : Target) -> (s : Source) -> (A : Type 0) ->
+  Moment -> ModelId -> Call t s A -> Option (Prod (Transcript t s) (Result A))) :=
+  fun t s A time who response => onOption (Transcript t s)
+    (Option (Prod (Transcript t s) (Result A))) none
+    (fun exchange => flagIf (permitted (fst (snd (fst exchange))) time who)
+      (some (pair exchange (snd (snd response)))) none) (fst (snd response))

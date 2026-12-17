@@ -1,0 +1,2 @@
+def doubleCount : Proof Inventory :=
+  inventory (targetSet (cons panel group) (refl flagYes)) (nil Hint) surveyCoverage early

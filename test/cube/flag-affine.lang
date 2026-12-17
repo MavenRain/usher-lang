@@ -1,0 +1,4 @@
+def captured : Proof ((t : Target) -> (Ticket t -> Flag) ->
+  Ticket t -> Flag -> Unit) :=
+  fun t use w b => flagIf b
+    ((fun (z : Flag) => fun (f : Flag) => Unit) (use w)) unit unit

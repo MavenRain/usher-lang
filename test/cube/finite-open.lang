@@ -1,0 +1,1 @@
+def uncheckedIndex : Proof ((n : Nat) -> Fin n) := fun n => fin n 0

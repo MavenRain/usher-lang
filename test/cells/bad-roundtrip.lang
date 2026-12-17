@@ -1,0 +1,10 @@
+-- Both reports with support are mapped to the same code.
+def collide : Proof (Verdict -> Fin 4) :=
+  fun r => flagIf (fst r) (fin 4 1) (encodeReport r)
+def collapseConflict : Proof (Coding Verdict (Fin 4)) :=
+  pack collide (pack decodeReport
+    (pair (casesBits (fun r => Path Verdict (decodeReport (collide r)) r)
+            (refl unknown) (refl yes) (refl no)
+            (line (fun i => decodeReport (collide conflict))))
+          (fun j => fold (fun i => Path (Fin 4) (collide (decodeReport i)) i)
+            (refl (fin 4 0)) (refl (fin 4 1)) (refl (fin 4 2)) (refl (fin 4 3)) j)))

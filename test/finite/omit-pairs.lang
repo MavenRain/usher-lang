@@ -1,0 +1,2 @@
+def noMixedPairs : Proof (Path (List Verdict) (fst (productAlphabet Flag Flag bitAlphabet bitAlphabet))
+  (cons unknown (cons conflict (nil Verdict)))) := refl (fst verdictAlphabet)

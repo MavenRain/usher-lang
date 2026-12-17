@@ -1,0 +1,3 @@
+-- The underlying verdicts differ even when the observations agree.
+def alsoOneVerdict : Proof (Path Verdict conflict no) :=
+  line (fun i => fst (returnLetter (at oneBlank i)))

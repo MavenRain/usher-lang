@@ -1,0 +1,1 @@
+def bright : Proof RGBA := rgba (fin 256 256) (fin 256 1) (fin 256 2) (fin 256 3)

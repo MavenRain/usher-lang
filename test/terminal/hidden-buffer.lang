@@ -1,0 +1,3 @@
+def hiddenText : Proof (Path (Option Failure)
+  (problem (Sample remote ax) (readAX atTabs remote previous labelReply)) none) :=
+  refl (absent Failure)

@@ -1,0 +1,2 @@
+def ignoreMarks : Proof (Path Marks (markOf yes) (markOf no)) :=
+  outputPath Verdict Text subjectText (markOf yes) (markOf no) (refl blank)

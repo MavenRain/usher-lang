@@ -1,0 +1,22 @@
+def Decision : Proof (Type 0 -> Type 0) := fun A => Sum A (A -> Fin 0)
+def testNumbers : Proof ((a b : Nat) -> Decision (Path Nat a b)) :=
+  fun a b => natEq Nat a b
+def testIndices : Proof ((n : Nat) -> (a b : Fin n) -> Decision (Path (Fin n) a b)) :=
+  fun n a b => natEq (Fin n) a b
+def decided : Proof ((A : Type 0) -> Decision A -> Flag) :=
+  fun A d => either (fun proof => flagYes) (fun refutation => flagNo) d
+def examples : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (decided (Path Nat 0 18446744073709551615) (testNumbers 0 18446744073709551615))
+    (pair (decided (Path Nat 9 9) (testNumbers 9 9))
+    (pair (decided (Path (Fin 256) (fin 256 254) (fin 256 255))
+      (testIndices 256 (fin 256 254) (fin 256 255)))
+      (decided (Path (Fin 1) (fin 1 0) (fin 1 0)) (testIndices 1 (fin 1 0) (fin 1 0))))))
+  (pair flagNo (pair flagYes (pair flagNo flagYes)))) :=
+  refl (pair flagNo (pair flagYes (pair flagNo flagYes)))
+def constructorPath : Proof (Path (Decision (Path Nat 7 7))
+  (testNumbers 7 7) (inl (refl 7))) := refl (testNumbers 7 7)
+def distinctCodes : Proof (Path (Decision (Path (Fin 8) (fin 8 2) (fin 8 3)))
+  (testIndices 8 (fin 8 2) (fin 8 3))
+  (inr (fun p => transport
+    (fun i => flagIf (natEq (indexOf (at p i)) 3) (Fin 0) Unit) unit))) :=
+  refl (testIndices 8 (fin 8 2) (fin 8 3))

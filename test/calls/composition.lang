@@ -1,0 +1,14 @@
+-- The second return value depends on the first. The two recorded
+-- segments are exactly one interaction at the original start.
+def remainingTrip : Proof (Route -> Prod Hist (Prod Route Epoch)) :=
+  fun r => pair h3 (pair r (epochOf (end h3)))
+def recordedTrip : Proof (Interaction (Prod Route Epoch)) :=
+  actual (Prod Route Epoch) h1 h3 (extendTwice h1 h2 h3 leaveCut resumeCut) consoleResult
+def joinRecorded : Proof (Path (Interaction (Prod Route Epoch)) tripAction recordedTrip) :=
+  joinActual Route (Prod Route Epoch) h1 h2 leaveCut field remainingTrip (fun r => resumeCut)
+def idleStartsHere : Proof ((x : Route) -> (k : Hist) -> Path hProp
+  (fst (actual Route h2 h2 (idleCut h2) field) h2 x k)
+  (fst (returnAct Route field) h2 x k)) :=
+  idleActual Route h2 field
+def recordedAgain : Proof (Completed (Prod Route Epoch) recordedTrip h1 consoleResult h3) :=
+  transport (fun i => Completed (Prod Route Epoch) (at joinRecorded i) h1 consoleResult h3) tripDone

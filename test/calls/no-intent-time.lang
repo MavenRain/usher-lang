@@ -1,0 +1,2 @@
+def forgetWhen : Proof (Path Flag (epochBits (fin 2 0)) (epochBits (fin 2 1))) :=
+  refl (epochBits (fin 2 0))

@@ -1,0 +1,25 @@
+-- Substitution must reach the marker at 32 free variables and at 33.
+def checkMarker : Proof ((Flag -> List Flag) -> Flag) :=
+  fun f => headOr Flag flagNo (f flagYes)
+def wideReads : Proof ((a b c d e f g h i j k l m n o p q r s t u v w x y z
+  a1 b1 c1 d1 e1 f1 : Flag) -> Prod Flag Flag) :=
+  fun a b c d e f g h i j k l m n o p q r s t u v w x y z a1 b1 c1 d1 e1 f1 =>
+  pair
+    (checkMarker (fun marker => cons marker
+      (cons a (cons b (cons c (cons d (cons e (cons f (cons g (cons h
+      (cons i (cons j (cons k (cons l (cons m (cons n (cons o (cons p
+      (cons q (cons r (cons s (cons t (cons u (cons v (cons w (cons x
+      (cons y (cons z (cons a1 (cons b1 (cons c1 (cons d1 (cons e1 (nil Flag)
+      ))))))) )))))))) )))))))) )))))))) ))
+    (checkMarker (fun marker => cons marker
+      (cons a (cons b (cons c (cons d (cons e (cons f (cons g (cons h
+      (cons i (cons j (cons k (cons l (cons m (cons n (cons o (cons p
+      (cons q (cons r (cons s (cons t (cons u (cons v (cons w (cons x
+      (cons y (cons z (cons a1 (cons b1 (cons c1 (cons d1 (cons e1 (cons f1 (nil Flag)
+      )))))))) )))))))) )))))))) )))))))) ))
+def exactAndFallback : Proof ((a b c d e f g h i j k l m n o p q r s t u v w x y z
+  a1 b1 c1 d1 e1 f1 : Flag) -> Path (Prod Flag Flag)
+  (wideReads a b c d e f g h i j k l m n o p q r s t u v w x y z a1 b1 c1 d1 e1 f1)
+  (pair flagYes flagYes)) :=
+  fun a b c d e f g h i j k l m n o p q r s t u v w x y z a1 b1 c1 d1 e1 f1 =>
+    refl (pair flagYes flagYes)

@@ -1,0 +1,130 @@
+-- The tag function has only one value by eta. Its domain fixes the kind.
+def Identifier : Proof (Nat -> Type 0) := fun k => Prod (Fin k -> Unit) Nat
+def identify : Proof ((k : Nat) -> Nat -> Identifier k) :=
+  fun k n => pair (fun unused => unit) n
+def Provider : Proof (Type 0) := Identifier 0
+def EndpointId : Proof (Type 0) := Identifier 1
+def Incarnation : Proof (Type 0) := Identifier 2
+def Application : Proof (Type 0) := Identifier 3
+def Window : Proof (Type 0) := Identifier 4
+def Tab : Proof (Type 0) := Identifier 5
+def Pane : Proof (Type 0) := Identifier 6
+def RunId : Proof (Type 0) := Identifier 7
+def Epoch : Proof (Type 0) := Identifier 8
+def Control : Proof (Type 0) := Identifier 9
+def SceneId : Proof (Type 0) := Identifier 10
+def SampleId : Proof (Type 0) := Identifier 11
+def Revision : Proof (Type 0) := Identifier 12
+def ScrollPosition : Proof (Type 0) := Identifier 13
+def Moment : Proof (Type 0) := Identifier 14
+def AXTree : Proof (Type 0) := Identifier 15
+def Element : Proof (Type 0) := Identifier 16
+def provider : Proof (Nat -> Provider) := identify 0
+def endpoint : Proof (Nat -> EndpointId) := identify 1
+def incarnation : Proof (Nat -> Incarnation) := identify 2
+def application : Proof (Nat -> Application) := identify 3
+def window : Proof (Nat -> Window) := identify 4
+def tab : Proof (Nat -> Tab) := identify 5
+def pane : Proof (Nat -> Pane) := identify 6
+def runId : Proof (Nat -> RunId) := identify 7
+def epoch : Proof (Nat -> Epoch) := identify 8
+def control : Proof (Nat -> Control) := identify 9
+def sceneId : Proof (Nat -> SceneId) := identify 10
+def sampleId : Proof (Nat -> SampleId) := identify 11
+def revision : Proof (Nat -> Revision) := identify 12
+def scroll : Proof (Nat -> ScrollPosition) := identify 13
+def moment : Proof (Nat -> Moment) := identify 14
+def axTree : Proof (Nat -> AXTree) := identify 15
+def element : Proof (Nat -> Element) := identify 16
+
+def target : Proof (Provider -> EndpointId -> Incarnation -> Target) :=
+  fun p e i => pair p (pair e i)
+def Site : Proof (Type 0) := Prod Application Window
+def Place : Proof (Type 0) := Prod Site (Prod Tab Pane)
+def place : Proof (Application -> Window -> Tab -> Pane -> Place) :=
+  fun a w b p => pair (pair a w) (pair b p)
+def Rect : Proof (Type 0) := Prod (Prod Nat Nat) (Prod Nat Nat)
+def rect : Proof (Nat -> Nat -> Nat -> Nat -> Rect) :=
+  fun x y width height => pair (pair x y) (pair width height)
+def Viewport : Proof (Type 0) := Prod Flag (Prod ScrollPosition Rect)
+def viewport : Proof (Flag -> ScrollPosition -> Rect -> Viewport) :=
+  fun exposed pos bounds => pair exposed (pair pos bounds)
+def Surface : Proof (Type 0) := Prod Place (Prod Flag (Prod Viewport (Prod Text (Option RunId))))
+def surface : Proof (Place -> Flag -> Viewport -> Text -> Option RunId -> Surface) :=
+  fun p selected v title run => pair p (pair selected (pair v (pair title run)))
+def Row : Proof (Type 0) := Prod Target Surface
+def LiveMap : Proof (Type 0) := List Row
+
+def Route : Proof (Type 0) := Sum Unit (Sum Control (Sum Target (List Target)))
+def unrouted : Proof Route := inl unit
+def other : Proof (Control -> Route) := fun c => inr (inl c)
+def single : Proof (Target -> Route) := fun t => inr (inr (inl t))
+def many : Proof (List Target -> Route) := fun ts => inr (inr (inr ts))
+
+def bothTrue : Proof (Flag -> Flag -> Flag) := fun a b => flagIf a b flagNo
+def oneTrue : Proof (Flag -> Flag -> Flag) := fun a b => flagIf a flagYes b
+def invert : Proof (Flag -> Flag) := fun a => flagIf a flagNo flagYes
+def sameBit : Proof (Flag -> Flag -> Flag) := fun a b => flagIf a b (invert b)
+def sameId : Proof ((k : Nat) -> Identifier k -> Identifier k -> Flag) :=
+  fun k x y => natEq (snd x) (snd y)
+def idReconstruction : Proof ((k : Nat) -> (x : Identifier k) ->
+  Path (Identifier k) (identify k (snd x)) x) := fun k x => refl x
+def sameEndpoint : Proof (Target -> Target -> Flag) := fun t u =>
+  bothTrue (sameId 0 (fst t) (fst u)) (sameId 1 (fst (snd t)) (fst (snd u)))
+def sameTarget : Proof (Target -> Target -> Flag) := fun t u =>
+  bothTrue (sameEndpoint t u) (sameId 2 (snd (snd t)) (snd (snd u)))
+def sameSite : Proof (Site -> Site -> Flag) := fun x y =>
+  bothTrue (sameId 3 (fst x) (fst y)) (sameId 4 (snd x) (snd y))
+def sameTab : Proof (Place -> Place -> Flag) := fun x y =>
+  bothTrue (sameSite (fst x) (fst y)) (sameId 5 (fst (snd x)) (fst (snd y)))
+def samePlace : Proof (Place -> Place -> Flag) := fun x y =>
+  bothTrue (sameTab x y) (sameId 6 (snd (snd x)) (snd (snd y)))
+
+def absent : Proof ((A : Type 0) -> Option A) := fun A => none
+def found : Proof ((A : Type 0) -> A -> Option A) := fun A x => some x
+def onOption : Proof ((A B : Type 0) -> B -> (A -> B) -> Option A -> B) :=
+  fun A B z f v => either (fun u => z) f v
+def available : Proof ((A : Type 0) -> Option A -> Flag) :=
+  fun A => onOption A Flag flagNo (fun v => flagYes)
+def each : Proof ((A B : Type 0) -> (A -> B) -> List A -> List B) :=
+  fun A B f xs => fold (fun l => List B) (nil B) (fun x t r => cons (f x) r) xs
+def keep : Proof ((A : Type 0) -> (A -> Flag) -> List A -> List A) :=
+  fun A p xs => fold (fun l => List A) (nil A)
+    (fun x t r => flagIf (p x) (cons x r) r) xs
+def every : Proof ((A : Type 0) -> (A -> Flag) -> List A -> Flag) :=
+  fun A p xs => fold (fun l => Flag) flagYes (fun x t r => bothTrue (p x) r) xs
+def existsIn : Proof ((A : Type 0) -> (A -> Flag) -> List A -> Flag) :=
+  fun A p xs => fold (fun l => Flag) flagNo (fun x t r => oneTrue (p x) r) xs
+def nonempty : Proof ((A : Type 0) -> List A -> Flag) :=
+  fun A => existsIn A (fun x => flagYes)
+def lookup : Proof (Target -> LiveMap -> Option Surface) := fun t rows =>
+  fold (fun l => Option Surface) none
+    (fun row tail rest => flagIf (sameTarget t (fst row)) (some (snd row)) rest) rows
+def isLive : Proof (LiveMap -> Target -> Flag) :=
+  fun rows t => available Surface (lookup t rows)
+def member : Proof (List Target -> Target -> Flag) :=
+  fun ts t => existsIn Target (sameTarget t) ts
+def distinct : Proof (List Target -> Flag) := fun ts =>
+  fold (fun l => Flag) flagYes (fun t tail rest => flagIf (member tail t) flagNo rest) ts
+def sameTargets : Proof (List Target -> List Target -> Flag) := fun ts us =>
+  bothTrue (every Target (member ts) us) (every Target (member us) ts)
+def selected : Proof (Surface -> Flag) := fun surf => fst (snd surf)
+def display : Proof (Surface -> Viewport) := fun surf => fst (snd (snd surf))
+def titleOf : Proof (Surface -> Text) := fun surf => fst (snd (snd (snd surf)))
+def runOf : Proof (Surface -> Option RunId) := fun surf => snd (snd (snd (snd surf)))
+
+def onRoute : Proof ((A : Type 0) -> A -> (Control -> A) ->
+  (Target -> A) -> (List Target -> A) -> Route -> A) :=
+  fun A z c f g r => either (fun u => z) (fun v => either c (fun w => either f g w) v) r
+def sole : Proof (Route -> Option Target) :=
+  onRoute (Option Target) none (fun c => none) (found Target) (fun ts => none)
+def sameRoute : Proof (Route -> Route -> Flag) :=
+  onRoute (Route -> Flag)
+    (onRoute Flag flagYes (fun c => flagNo) (fun t => flagNo) (fun ts => flagNo))
+    (fun c => onRoute Flag flagNo (sameId 9 c) (fun t => flagNo) (fun ts => flagNo))
+    (fun t => onRoute Flag flagNo (fun c => flagNo) (sameTarget t) (fun ts => flagNo))
+    (fun ts => onRoute Flag flagNo (fun c => flagNo) (fun t => flagNo) (sameTargets ts))
+def legalRoute : Proof (LiveMap -> Route -> Flag) := fun rows =>
+  onRoute Flag flagYes (fun c => flagYes) (isLive rows)
+    (fun ts => bothTrue (fold (fun l => Flag) flagNo (fun t tail r => nonempty Target tail) ts)
+      (bothTrue (distinct ts) (every Target (isLive rows) ts)))

@@ -1,0 +1,9 @@
+def deliveredInventory : Proof ((i : Inventory) -> (r : Result Progress) ->
+  Path (Result Inventory)
+    (continueWith Frozen Inventory (finishInventory i r) (fun z => success Inventory (fst z)))
+    (continueWith Progress Inventory r (fun w => success Inventory i))) := freezeSurvey
+def noOrders : Proof (Result Progress) := success Progress (pair funding emptyEvidence)
+def exactCoverage : Proof (Path (Result Inventory)
+  (continueWith Frozen Inventory (finishInventory partialScan noOrders)
+    (fun z => success Inventory (fst z)))
+  (success Inventory partialScan)) := deliveredInventory partialScan noOrders

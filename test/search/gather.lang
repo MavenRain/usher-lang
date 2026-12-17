@@ -1,0 +1,42 @@
+def allChannels : Proof Plan := cons inAX (cons inShot (nil Area))
+def fullCoverage : Proof Coverage :=
+  cons (pair inAX (some (success Unit unit)))
+    (cons (pair inShot (some (success Unit unit))) (nil InspectionStatus))
+def foundBoth : Proof Inventory :=
+  inventory twoTargets (cons labelHint (nil Hint)) fullCoverage early
+def earlierShot : Proof (Result (Reply shot)) := success (Reply shot)
+  (reply shot forPanel currentScene (sampleId 13) early buffer (pack windowLink fullPixels))
+def textOrder : Proof Order :=
+  order ax firstId previous privatePolicy receiveAX (some (pack judgment textTask))
+def imageOrder : Proof Order :=
+  order shot otherId previous privatePolicy earlierShot (some (pack judgment imageTask))
+def failedOrder : Proof Order :=
+  order ax firstId previous privatePolicy (failure (Reply ax) timeout) (some (pack judgment textTask))
+def panelOrders : Proof (List Order) := cons textOrder (cons imageOrder (nil Order))
+def askEach : Proof Requests := fun t =>
+  flagIf (sameTarget t panel) panelOrders (cons failedOrder (nil Order))
+def runSearch : Proof (Failure -> Budget -> Result Frozen) :=
+  fun f funds => collectAt atTabs allChannels askEach f funds foundBoth
+def Measurement : Proof (Type 0) :=
+  Prod Inventory (Prod Budget (Prod Verdict (Prod Verdict (Option Gap))))
+def measured : Proof (Frozen -> Result Measurement) := fun z =>
+  continueWith (Evidence panel) Measurement (catalogEntry panel (catalogOf z)) (fun a =>
+    continueWith (Evidence peer) Measurement (catalogEntry peer (catalogOf z)) (fun b =>
+      success Measurement (pair (fst z) (pair (remaining z)
+        (pair (hasQuestion earlyView panel a)
+          (pair (hasQuestion earlyView peer b) (gapAt peer viewer firstId b)))))))
+def inventoryDomain : Proof ((z : Frozen) ->
+  Path TargetSet (fst (catalogOf z)) (fst (fst z))) := fun z => refl (fst (fst z))
+def failureGap : Proof Gap := readGap firstId ax previous timeout
+def noModel : Proof (Observation peer) := missed peer ax firstId previous privatePolicy timeout
+def peerEvidence : Proof (Evidence peer) :=
+  pack (cons noModel (nil (Observation peer))) (refl flagYes)
+def bothFunded : Proof Budget := budget 2 6
+def inspectRun : Proof (Result Frozen -> Result Measurement) := fun result =>
+  continueWith Frozen Measurement result measured
+def fullRun : Proof ((f : Failure) -> Path (Result (Prod Inventory (Prod Budget (Prod Verdict
+  (Prod Verdict (Option Gap))))))
+  (inspectRun (runSearch f bothFunded))
+  (success (Prod Inventory (Prod Budget (Prod Verdict (Prod Verdict (Option Gap)))))
+    (pair foundBoth (pair (budget 0 0) (pair conflict (pair unknown (some failureGap))))))) :=
+  fun f => refl (inspectRun (runSearch f bothFunded))

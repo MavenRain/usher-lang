@@ -1,0 +1,2 @@
+def collidingRequests : Proof (Evidence panel) :=
+  pack (cons (missed panel ax otherId previous privatePolicy gone) twoRecords) (refl flagYes)

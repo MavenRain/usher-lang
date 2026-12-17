@@ -1,0 +1,1 @@
+def headOnly : Proof (Path Flag (compareLists short two) flagYes) := refl flagYes

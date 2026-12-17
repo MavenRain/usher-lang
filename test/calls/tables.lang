@@ -1,0 +1,37 @@
+-- A tabulated instruction is total on the listed starts. An idle leg
+-- is an allowed extension. It need not change the selected result.
+def twoStarts : Proof (Fin 2 -> Hist) := fun i => fold (fun j => Hist) h1 h3 i
+def bothEnd : Proof (Table 2 2) := fun i => fin 2 1
+def bothStart : Proof (Table 2 2) := fun i => fin 2 0
+def legalCase : Proof (Path (Prod Flag Flag)
+  (pair (answerOf (LegalTable 2 twoStarts bothEnd)
+    (testTable 2 twoStarts pairSlots bothEnd))
+    (answerOf (LegalTable 2 twoStarts bothStart)
+      (testTable 2 twoStarts pairSlots bothStart))) (pair flagYes flagNo)) :=
+  refl (pair flagYes flagNo)
+def forwardOnly : Proof (Passage 2 twoStarts) := pack bothEnd
+  (fun i => fold (fun j => Extends (twoStarts j) (twoStarts (bothEnd j)))
+    legalTrip (idleCut h3) i)
+def listedMoves : Proof (Alphabet (Passage 2 twoStarts)) :=
+  passageAlphabet 2 twoStarts pairSlots (fin 2 0)
+def listedForward : Proof (Occurs (Passage 2 twoStarts) forwardOnly (fst listedMoves)) :=
+  snd listedMoves forwardOnly
+def injectTables : Proof ((d : Nat) -> (h : Fin d -> Hist) -> (x y : Passage d h) ->
+  Path (Table d d) (fst x) (fst y) -> Path (Passage d h) x y) := equalPassages
+def stage1 : Proof (Table 3 3) := fun i =>
+  fold (fun j => Fin 3) (fin 3 1) (fin 3 1) (fin 3 2) i
+def stage2 : Proof (Table 3 3) := fun i =>
+  fold (fun j => Fin 3) (fin 3 0) (fin 3 2) (fin 3 2) i
+def leg1 : Proof (Passage 3 cutAt) :=
+  pack stage1 (fun i => fold (fun j => Extends (cutAt j) (cutAt (stage1 j)))
+    leaveCut (idleCut h2) (idleCut h3) i)
+def leg2 : Proof (Passage 3 cutAt) :=
+  pack stage2 (fun i => fold (fun j => Extends (cutAt j) (cutAt (stage2 j)))
+    (idleCut h1) resumeCut (idleCut h3) i)
+def firstThenSecond : Proof (Passage 3 cutAt) := thenMove 3 cutAt leg1 leg2
+def secondThenFirst : Proof (Passage 3 cutAt) := thenMove 3 cutAt leg2 leg1
+def orderedUpdates : Proof (Path (Prod (Fin 3) (Fin 3))
+  (pair (fst firstThenSecond (fin 3 0)) (fst secondThenFirst (fin 3 0)))
+  (pair (fin 3 2) (fin 3 1))) := refl (pair (fin 3 2) (fin 3 1))
+def legalMonoid : Proof (Monoid (Passage 3 cutAt) (waitAt 3 cutAt) (thenMove 3 cutAt)) :=
+  passageMonoid 3 cutAt

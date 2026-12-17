@@ -1,0 +1,23 @@
+def retirementChecks : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (everRetired panel h1) (pair (everRetired panel h5) (everRetired replacement h5)))
+  (pair flagNo (pair flagYes flagNo))) := refl (pair flagNo (pair flagYes flagNo))
+def retiredView : Proof Occurrence := occurrence (retired panel) h5 (refl flagYes)
+def eventView : Proof CellPackage := eventCells retiredView
+def retiredCode : Proof (Hist -> Flag) := fun h => classifyCell eventView (pair (fst h) unit)
+def retiredClasses : Proof (Path (Prod Nat (Prod Flag Flag))
+  (pair (cellBound eventView) (pair (retiredCode h0) (retiredCode h5)))
+  (pair 2 (pair flagNo flagYes))) := refl (pair 2 (pair flagNo flagYes))
+def retirementWitnesses : Proof (Reaches Hist Flag retiredCode) := fst (snd retiredView)
+def noExtraBit : Proof ((x y : Hist) -> Path Flag (retiredCode x) (retiredCode y) ->
+  CommonAgreement (retired panel) x y) := fst (snd (snd retiredView))
+def noLostBit : Proof ((x y : Hist) -> CommonAgreement (retired panel) x y ->
+  Path Flag (retiredCode x) (retiredCode y)) := snd (snd (snd retiredView))
+def replacementSteps : Proof (List Event) :=
+  cons (arrive replacement initial) (cons (retire panel) (nil Event))
+def retiredAfter : Proof (Path Flag
+  (advanceCell eventView (pair replacementSteps (nil Event)) (retiredCode h1))
+  (retiredCode h5)) := refl flagYes
+def differentPermissions : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (retiredCode h0) (pair (available Ledger (replay (cons (retire panel) (fst h0))))
+    (available Ledger (replay (cons (retire panel) (fst h1))))))
+  (pair (retiredCode h1) (pair flagNo flagYes))) := refl (pair flagNo (pair flagNo flagYes))

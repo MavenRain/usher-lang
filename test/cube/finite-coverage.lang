@@ -1,0 +1,2 @@
+def shortTable : Proof (Flag) :=
+  fold (fun i => Flag) flagYes flagNo flagYes (fin 4 0)

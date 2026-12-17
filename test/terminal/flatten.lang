@@ -1,0 +1,2 @@
+def flattened : Proof (Path (Result Target) (failure Target changed) (failure Target gone)) :=
+  refl (failure Target gone)

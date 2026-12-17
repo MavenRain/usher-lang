@@ -1,0 +1,10 @@
+def observations : Proof ((t : Target) -> (h : Hist) ->
+  Path (Prod (Option Surface) Route) (pair (terminal t h) (focused h))
+    (pair (lookup t (liveMap (end h))) (routeOf (end h)))) :=
+  fun t h => refl (pair (terminal t h) (focused h))
+def mapping : Proof ((A C : Type 0) -> (f : A -> C) -> (b : B A) -> (h : Hist) ->
+  Path C (mapB A C f b h) (f (b h))) :=
+  fun A C f b h => refl (f (b h))
+def simultaneous : Proof ((A C : Type 0) -> (b : B A) -> (c : B C) -> (h : Hist) ->
+  Path (Prod A C) (pairB A C b c h) (pair (b h) (c h))) :=
+  fun A C b c h => refl (pair (b h) (c h))

@@ -1,0 +1,2 @@
+def inspectTicket : Proof ((t : Target) -> Option (Ticket t) -> Flag) :=
+  fun t x => fold (fun v => Flag) (fun u => flagNo) (fun w => flagYes) x

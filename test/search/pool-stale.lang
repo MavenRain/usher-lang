@@ -1,0 +1,1 @@
+def mergeRedraw : Proof (Path Verdict (mix recentView) conflict) := refl conflict

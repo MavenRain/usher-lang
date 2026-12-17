@@ -1,0 +1,2 @@
+def reorderLegs : Proof (Path (Passage 3 cutAt) firstThenSecond secondThenFirst) :=
+  refl firstThenSecond

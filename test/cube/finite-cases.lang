@@ -1,0 +1,12 @@
+-- Check every arm against its own index, including arms unused at a literal.
+def twoCases : Proof ((P : Fin 2 -> Type 0) -> P (fin 2 0) -> P (fin 2 1) ->
+  (i : Fin 2) -> P i) := fun P a b i => fold P a b i
+def codeIdentity : Proof ((i : Fin 2) -> Path (Fin 2)
+  (twoCases (fun j => Fin 2) (fin 2 0) (fin 2 1) i) i) :=
+  fun i => twoCases (fun j => Path (Fin 2)
+    (twoCases (fun k => Fin 2) (fin 2 0) (fin 2 1) j) j)
+    (refl (fin 2 0)) (refl (fin 2 1)) i
+def bothCodes : Proof (Path (Prod Flag Flag)
+  (pair (twoCases (fun j => Flag) flagYes flagNo (fin 2 0))
+        (twoCases (fun j => Flag) flagYes flagNo (fin 2 1)))
+  (pair flagYes flagNo)) := refl (pair flagYes flagNo)

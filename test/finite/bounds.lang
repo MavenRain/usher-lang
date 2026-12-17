@@ -1,0 +1,15 @@
+def fourLetters : Proof (List Verdict) :=
+  cons unknown (cons no (cons yes (cons conflict (nil Verdict))))
+def verdictsListed : Proof (Path (List Verdict) (fst verdictAlphabet) fourLetters) :=
+  refl fourLetters
+def includesAll : Proof ((x : Verdict) -> Occurs Verdict x fourLetters) :=
+  snd verdictAlphabet
+def boundedPairs : Proof ((A B : Type 0) -> Alphabet A -> Alphabet B ->
+  Alphabet (Prod A B)) := productAlphabet
+def boundedImage : Proof ((A B : Type 0) -> (f : A -> B) -> (xs : Alphabet A) ->
+  (x : A) -> Occurs B (f x) (images A B f (fst xs))) := imageBound
+def atEitherEnd : Proof (Path (Prod (List Flag) (List Flag))
+  (pair (images Verdict Flag mandatory fourLetters) (fst bitAlphabet))
+  (pair (cons flagNo (cons flagNo (cons flagYes (cons flagNo (nil Flag)))))
+    (cons flagNo (cons flagYes (nil Flag))))) :=
+  refl (pair (images Verdict Flag mandatory fourLetters) (fst bitAlphabet))

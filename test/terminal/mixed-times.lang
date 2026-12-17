@@ -1,0 +1,2 @@
+def mixedTimes : Proof (Path (Prod (Option Surface) Route) (observePanel h2)
+  (pair (terminal panel h4) (focused h2))) := refl (observePanel h2)

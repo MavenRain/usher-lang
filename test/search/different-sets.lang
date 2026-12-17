@@ -1,0 +1,2 @@
+def changeKeys : Proof (fst (sameKeys (success SearchResult (pair partialScan beforeRead)))) :=
+  quietDomain

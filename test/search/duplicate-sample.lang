@@ -1,0 +1,1 @@
+def collidingSamples : Proof (Evidence panel) := pack (cons sameIdAgain twoRecords) (refl flagYes)

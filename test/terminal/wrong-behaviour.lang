@@ -1,0 +1,3 @@
+def frozenMap : Proof ((b : B Flag) -> (h : Hist) ->
+  Path Flag (mapB Flag Flag invert b h) (invert (b h1))) :=
+  fun b h => refl (invert (b h1))

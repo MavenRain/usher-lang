@@ -1,0 +1,2 @@
+def interchangeable : Proof (Path (SomeSample panel) (fromSource ax) (fromSource shot)) :=
+  refl (fromSource ax)

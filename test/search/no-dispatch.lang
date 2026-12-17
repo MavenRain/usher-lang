@@ -1,0 +1,25 @@
+def recordedStop : Proof (Failure -> Observation panel) := fun reason =>
+  snd (askAndRecord panel ax reason (moment 7) (budget 0 100) firstId previous
+    privatePolicy textSample (pack judgment textTask))
+-- A success without a transcript is not a dispatch receipt.
+def unsupportedResult : Proof localAnswer :=
+  pair (budget 1 0) (pair none (success (Claim panel Verdict) textClaim))
+def noPhantom : Proof (Path (Option (Result Sent))
+  (saveAttempt panel ax judgment timeout textTask unsupportedResult) none) :=
+  refl (absent (Result Sent))
+def noOfferedBytes : Proof ((reason : Failure) -> Path (Observation panel) (recordedStop reason)
+  (observed panel ax firstId previous privatePolicy textSample
+    (some (pair (moment 7) (pack judgment
+      (pair languageModel (pair textPrompt (pair (budget 0 100) (failure Sent reason))))))))) :=
+  fun reason => refl (recordedStop reason)
+def fromJob : Proof ((x : Sample panel ax) -> (time : Moment) -> (f : Failure) -> (funds : Budget) ->
+  (job : Inquiry ax judgment) -> (acl : Policy) ->
+  Path (AnswerLog panel ax)
+    (replayStatement panel ax acl x
+      (pair time (pack judgment (pair (fst job) (pair (fst (snd job))
+        (pair funds (success Sent (pair f (snd (snd job))))))))))
+    (pack judgment (pair (fst job) (pair (fst (snd job))
+      (runAsk panel ax judgment f time funds acl job x))))) :=
+  fun x time f funds job acl => refl (replayStatement panel ax acl x
+    (pair time (pack judgment (pair (fst job) (pair (fst (snd job))
+      (pair funds (success Sent (pair f (snd (snd job))))))))))

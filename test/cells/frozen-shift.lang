@@ -1,0 +1,4 @@
+-- Both samples become true. An unchanged class would still be false at false.
+def frozen : Proof (Path (DualType signalPackage)
+  (advanceTrace signalPackage alwaysYes (classifyDual firstSample))
+  identityBit) := refl identityBit

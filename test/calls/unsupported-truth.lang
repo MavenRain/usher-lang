@@ -1,0 +1,2 @@
+def unsupportedBit : Proof (Expresses flagYes rejectedBit) :=
+  pair (fun h => h) (fun p => refl flagYes)

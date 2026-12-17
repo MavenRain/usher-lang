@@ -1,0 +1,70 @@
+-- A harness question names a particular run. The last three cases
+-- concern a pending question, a visible diff and a literal mention.
+def Condition : Proof (Type 0) := Sum Text (Sum RunId (Sum Unit (Sum Unit Text)))
+def repository : Proof (Text -> Condition) := fun name => inl name
+def harness : Proof (RunId -> Condition) := fun id => inr (inl id)
+def pendingQuestion : Proof Condition := inr (inr (inl unit))
+def visibleDiff : Proof Condition := inr (inr (inr (inl unit)))
+def mention : Proof (Text -> Condition) := fun text => inr (inr (inr (inr text)))
+def textDecision : Proof (DecisionOn Text) :=
+  listDecision (Fin 1112064) (codeDecision 1112064)
+def conditionDecision : Proof (DecisionOn Condition) :=
+  sumDecision Text (Sum RunId (Sum Unit (Sum Unit Text))) textDecision
+    (sumDecision RunId (Sum Unit (Sum Unit Text)) (identifierDecision 7)
+      (sumDecision Unit (Sum Unit Text) unitDecision
+        (sumDecision Unit Text unitDecision textDecision)))
+
+-- The schema is closed. A question fixes both channel and answer type.
+def Schema : Proof (Type 0) := Sum Unit Unit
+def judgment : Proof Schema := inl unit
+def transcription : Proof Schema := inr unit
+def isJudgment : Proof (Schema -> Flag) := fun k =>
+  either (fun u => flagYes) (fun u => flagNo) k
+def Answer : Proof (Schema -> Type 0) := fun k => flagIf (isJudgment k) Verdict Text
+def ChannelTag : Proof (Source -> Type 0) := fun s => Fin (indexOf s) -> Unit
+def Model : Proof (Source -> Type 0) := fun s => Prod (ChannelTag s) (Prod ModelId Revision)
+def model : Proof ((s : Source) -> ModelId -> Revision -> Model s) :=
+  fun s id rev => pair (fun i => unit) (pair id rev)
+def TextModel : Proof (Type 0) := Model ax
+def VisionModel : Proof (Type 0) := Model shot
+def Question : Proof (Source -> Schema -> Type 0) :=
+  fun s k => Prod (ChannelTag s) (flagIf (isJudgment k) Condition Unit)
+def askCondition : Proof ((s : Source) -> Condition -> Question s judgment) :=
+  fun s c => pair (fun i => unit) c
+def askQuote : Proof ((s : Source) -> Question s transcription) :=
+  fun s => pair (fun i => unit) unit
+
+def Anchor : Proof (Type 0) := Sum TextRange Rect
+def Method : Proof (Type 0) := Sigma (s : Source) (Model s)
+def Supports : Proof (Target -> Type 0) := fun t => Prod (SomeSample t) (List (SomeSample t))
+def Claim : Proof (Target -> Type 0 -> Type 0) := fun t A =>
+  Prod A (Prod (Supports t) (Prod (List Anchor) Method))
+def claim : Proof ((t : Target) -> (A : Type 0) -> A -> Supports t -> List Anchor ->
+  Method -> Claim t A) := fun t A a xs marks how => pair a (pair xs (pair marks how))
+def SomeClaim : Proof (Target -> Type 0) := fun t => Sigma (s : Source)
+  (Sigma (k : Schema) (Prod (Question s k) (Claim t (Answer k))))
+def textMarks : Proof ((t : Target) -> Sample t ax -> List Anchor) := fun t x =>
+  onOption TextRange (List Anchor) (nil Anchor)
+    (fun r => cons (inl r) (nil Anchor)) (rangeOf (body t ax x))
+def cropMarks : Proof ((t : Target) -> Sample t shot -> List Anchor) := fun t x =>
+  cons (inr (cropBounds (fst (snd (snd (snd (snd x))))))) (nil Anchor)
+def anchors : Proof ((t : Target) -> (s : Source) -> Sample t s -> List Anchor) :=
+  fun t s => fold (fun i => Sample t i -> List Anchor) (textMarks t) (cropMarks t) s
+def fromSample : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  Model s -> Sample t s -> Answer k -> Claim t (Answer k)) := fun t s k m x a =>
+  claim t (Answer k) a (pair (pack s x) (nil (SomeSample t))) (anchors t s x) (pack s m)
+
+-- The private fixture wire format has exactly one byte for a verdict.
+-- For transcription each byte is a scalar in U+0000 through U+00FF.
+def decodeVerdict : Proof (Bytes -> Result Verdict) := fun bytes =>
+  fold (fun l => Result Verdict) (failure Verdict unsupported)
+    (fun b tail rest => flagIf (nonempty Byte tail) (failure Verdict unsupported)
+      (onOption (Fin 4) (Result Verdict) (failure Verdict unsupported)
+        (fun i => success Verdict (decodeReport i)) (checkedFin 4 (indexOf b)))) bytes
+def decodeText : Proof (Bytes -> Result Text) := fun bytes =>
+  fold (fun l => Result Text) (success Text (nil (Fin 1112064)))
+    (fun b tail r => onOption (Fin 1112064) (Result Text) (failure Text unsupported)
+      (fun c => continueWith Text Text r (fun rest => success Text (cons c rest)))
+      (checkedFin 1112064 (indexOf b))) bytes
+def decodeAnswer : Proof ((k : Schema) -> Bytes -> Result (Answer k)) := fun k =>
+  fold (fun j => Bytes -> Result (Answer j)) (fun u => decodeVerdict) (fun u => decodeText) k

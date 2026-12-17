@@ -1,0 +1,2 @@
+def forwardSuffix : Proof (Path (Prod Hist Verdict) suffixResult (pair h2 yes)) :=
+  refl (pair h2 yes)

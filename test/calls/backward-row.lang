@@ -1,0 +1,3 @@
+def rewindRow : Proof (Passage 2 twoStarts) := pack bothStart
+  (fun i => fold (fun j => Extends (twoStarts j) (twoStarts (bothStart j)))
+    (idleCut h1) legalTrip i)

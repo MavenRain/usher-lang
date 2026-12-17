@@ -1,0 +1,2 @@
+def rewindTime : Proof (Extends h3 h1) :=
+  inc (pack (nil Event) (refl back))

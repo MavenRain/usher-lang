@@ -1,0 +1,3 @@
+-- The two functions agree on constants. At the identity they return different bits.
+def leak : Proof (Path Flag (firstSample identityBit) (secondSample identityBit)) :=
+  refl flagNo

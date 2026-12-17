@@ -1,0 +1,2 @@
+-- The dual quotient has the right shape, but carries no presentation by itself.
+def bare : Proof DualPackage := signalQuotient

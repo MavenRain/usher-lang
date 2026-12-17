@@ -73,3 +73,35 @@ case-swap.lang CUBE_VARIANCE
 app-swap.lang CUBE_VARIANCE
 affine-sides.lang CUBE_AFFINE
 top-affine.lang CUBE_AFFINE
+flag-wrong-arm.lang CUBE_TYPE falseArm
+list-bad-step.lang CUBE_TYPE badStep
+list-capture.lang CUBE_CAPTURE repeated
+list-affine.lang CUBE_TYPE collect
+finite-range.lang CUBE_FIN offEnd
+finite-coverage.lang REFUSE_PARTIAL shortTable
+finite-motive.lang CUBE_TYPE wrongIndex
+data-overflow.lang REFUSE_PARTIAL huge
+finite-spine.lang CUBE_LIMIT over
+finite-empty.lang CUBE_FIN invented
+finite-open.lang CUBE_FIN uncheckedIndex
+finite-reuse.lang CUBE_AFFINE reused
+list-wrong-item.lang CUBE_TYPE badList
+list-variance.lang CUBE_VARIANCE unsafeStep
+flag-affine.lang CUBE_CAPTURE captured
+acquisition-kind-mix.lang CUBE_TYPE wrongProvider
+acquisition-partial.lang REFUSE_PARTIAL skipped
+acquisition-eighth.lang CUBE_FIN eighth
+acquisition-tag.lang CUBE_TYPE forged
+acquisition-width.lang CUBE_TYPE unsafeIndex
+acquisition-open.lang CUBE_TYPE wrongTest
+acquisition-affine.lang CUBE_AFFINE replayTicket
+acquisition-char.lang CUBE_FIN invalidText
+decision-arbitrary.lang CUBE_TYPE decideAll
+decision-capture.lang CUBE_CAPTURE capture
+decision-universe.lang CUBE_TYPE allTypes
+decision-width.lang CUBE_TYPE anotherIndex
+decision-wrong.lang CUBE_TYPE sameCode
+sum-fold-affine.lang CUBE_CAPTURE badType
+sum-fold-partial.lang REFUSE_PARTIAL unfinished
+sum-fold-ticket.lang CUBE_TYPE inspectTicket
+sum-fold-wrong.lang CUBE_TYPE swapSides

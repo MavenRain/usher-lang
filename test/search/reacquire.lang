@@ -1,0 +1,5 @@
+def acquireAgain : Proof (Path (Rows (Prod Target (Option Gap)))
+  (locate (Prod Target (Option Gap)) keyAndGap beforeRead)
+  (zipByKey Target (Option Gap) (locate Target showKey beforeRead)
+    (locate (Option Gap) showGap afterRead) (refl oneKey))) :=
+  locatePair Target (Option Gap) showKey showGap beforeRead

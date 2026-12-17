@@ -1,0 +1,3 @@
+def forwardRight : Proof (Path (Tw Endo)
+  (twMul Endo after (pair identityBit alwaysNo) (pair identityBit alwaysYes))
+  (pair identityBit alwaysNo)) := refl (pair identityBit alwaysNo)

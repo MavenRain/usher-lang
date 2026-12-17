@@ -1,0 +1,1 @@
+def hideConflict : Proof (Path Verdict (pool yes no) yes) := refl yes

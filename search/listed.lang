@@ -1,0 +1,56 @@
+-- A predicate on a finite type is decidable everywhere when it is
+-- decidable at each letter. Positions need not have unique proofs.
+def Throughout : Proof ((A : Type 0) -> (A -> Type 0) -> List A -> Type 0) :=
+  fun A P xs => (x : A) -> Occurs A x xs -> P x
+def noEntry : Proof ((A : Type 0) -> (x : A) -> (xs ys : List A) ->
+  Path (List A) (cat A xs (cons x ys)) (nil A) -> Fin 0) := fun A x xs ys =>
+  fold (fun l => Path (List A) (cat A l (cons x ys)) (nil A) -> Fin 0)
+    (fun p => bitDisjoint (goBack Flag flagYes flagNo (ap (nonempty A) p)))
+    (fun a tail ih p => bitDisjoint (goBack Flag flagYes flagNo (ap (nonempty A) p))) xs
+def includeEntry : Proof ((A : Type 0) -> (P : A -> Type 0) -> (a : A) -> (xs : List A) ->
+  P a -> Throughout A P xs -> (x : A) -> (ys zs : List A) ->
+  Path (List A) (cat A ys (cons x zs)) (cons a xs) -> P x) :=
+  fun A P a xs h t x ys zs =>
+  fold (fun l => Path (List A) (cat A l (cons x zs)) (cons a xs) -> P x)
+    (fun p => coe (fun i => P (headOr A a (at p i))) one zero h)
+    (fun b tail ih p => t x (pack tail (pack zs (ap (restOf A) p)))) ys
+def allEntries : Proof ((A : Type 0) -> (P : A -> Type 0) -> (a : A) -> (xs : List A) ->
+  P a -> Throughout A P xs -> Throughout A P (cons a xs)) :=
+  fun A P a xs h t x w =>
+    includeEntry A P a xs h t x (fst w) (fst (snd w)) (snd (snd w))
+def checkEntries : Proof ((A : Type 0) -> (P : A -> Type 0) ->
+  ((x : A) -> Choice (P x)) -> (xs : List A) -> Choice (Throughout A P xs)) :=
+  fun A P choose xs =>
+  fold (fun l => Choice (Throughout A P l))
+    (inl (fun x w => absurd (P x) (noEntry A x (fst w) (fst (snd w)) (snd (snd w)))))
+    (fun a tail ih => requireBoth (P a) (Throughout A P tail) (Throughout A P (cons a tail))
+      (choose a) ih (allEntries A P a tail)
+      (fun p => p a (atHead A a tail))
+      (fun p x w => p x (afterHead A x a tail w))) xs
+def decideAll : Proof ((A : Type 0) -> Alphabet A -> (P : A -> Type 0) ->
+  ((x : A) -> Choice (P x)) -> Choice ((x : A) -> P x)) := fun A entries P choose =>
+  liftChoice (Throughout A P (fst entries)) ((x : A) -> P x)
+    (checkEntries A P choose (fst entries)) (fun p x => p x (snd entries x)) (fun p x w => p x)
+
+-- Refine the list using a decidable proposition. Store its proof with
+-- each retained value. A different proof gives the very same entry.
+def admitted : Proof ((A : Type 0) -> (P : A -> Type 0) -> (x : A) ->
+  Choice (P x) -> List (Sigma (a : A) (P a))) :=
+  fun A P x c => either (fun p => cons (pack x p) (nil (Sigma (a : A) (P a))))
+    (fun f => nil (Sigma (a : A) (P a))) c
+def retainedEntry : Proof ((A : Type 0) -> (P : A -> Type 0) -> (x : A) -> isProp (P x) ->
+  (p : P x) -> (c : Choice (P x)) ->
+  Occurs (Sigma (a : A) (P a)) (pack x p) (admitted A P x c)) :=
+  fun A P x uniq p c =>
+  fold (fun q => Occurs (Sigma (a : A) (P a)) (pack x p) (admitted A P x q))
+    (fun v => pack (nil (Sigma (a : A) (P a))) (pack (nil (Sigma (a : A) (P a)))
+      (line (fun i => cons (pack x (at (uniq p v) i)) (nil (Sigma (a : A) (P a)))))))
+    (fun f => absurd (Occurs (Sigma (a : A) (P a)) (pack x p)
+      (nil (Sigma (a : A) (P a)))) (f p)) c
+def refineAlphabet : Proof ((A : Type 0) -> Alphabet A -> (P : A -> Type 0) ->
+  ((x : A) -> isProp (P x)) -> ((x : A) -> Choice (P x)) -> Alphabet (Sigma (a : A) (P a))) :=
+  fun A xs P uniq choose =>
+  pack (expandList A (Sigma (a : A) (P a)) (fun a => admitted A P a (choose a)) (fst xs))
+    (fun y => inExpansion A (Sigma (a : A) (P a)) (fun a => admitted A P a (choose a))
+      (fst y) y (fst xs) (snd xs (fst y))
+      (retainedEntry A P (fst y) (uniq (fst y)) (snd y) (choose (fst y))))

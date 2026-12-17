@@ -1,0 +1,49 @@
+-- A round supplies synthetic replies for each requested read. It
+-- uses one acquisition cut. The plan controls sites and channels.
+def Order : Proof (Type 0) := Prod RequestId (Sigma (s : Source) (Prod Request
+  (Prod Policy (Prod (Result (Reply s)) (Option (SomeInquiry s))))))
+def order : Proof ((s : Source) -> RequestId -> Request -> Policy ->
+  Result (Reply s) -> Option (SomeInquiry s) -> Order) :=
+  fun s i q acl raw question => pair i (pack s (pair q (pair acl (pair raw question))))
+def Requests : Proof (Type 0) := Target -> List Order
+def uniqueOrders : Proof (List Order -> Flag) := fun xs =>
+  fold (fun l => Flag) flagYes (fun x tail rest =>
+    bothTrue (invert (existsIn Order (fun y => sameId 18 (fst x) (fst y)) tail)) rest) xs
+def authorizedRead : Proof (Cut -> Plan -> (t : Target) -> (s : Source) ->
+  Request -> Result (Reply s) -> Result (Sample t s)) := fun c plan t s q raw =>
+  onOption Surface (Result (Sample t s)) (failure (Sample t s) gone)
+    (fun p => flagIf (existsIn Area (sameArea (pair (fst (fst p)) s)) plan)
+      (read c t s q raw) (failure (Sample t s) denied)) (terminal t (fst c))
+
+-- Never spend on a failed read or a reused sample ID. An inquiry
+-- which fails still leaves the original material in the record.
+def WorkAt : Proof (Target -> Type 0) := fun t => Prod Budget (List (Observation t))
+def keepReading : Proof ((t : Target) -> (s : Source) -> Failure -> Moment ->
+  WorkAt t -> RequestId -> Request -> Policy -> Option (SomeInquiry s) ->
+  Sample t s -> Prod Budget (Observation t)) := fun t s f time stateAt id q acl task x =>
+  flagIf (existsIn (Observation t) (namedSample t (fst x)) (snd stateAt))
+    (pair (fst stateAt) (missed t s id q acl unbound))
+    (onOption (SomeInquiry s) (Prod Budget (Observation t))
+      (pair (fst stateAt) (observed t s id q acl x none))
+      (askAndRecord t s f time (fst stateAt) id q acl x) task)
+def runOrder : Proof (Cut -> Plan -> Failure -> (t : Target) -> WorkAt t ->
+  RequestId -> (s : Source) -> Request -> Policy -> Result (Reply s) ->
+  Option (SomeInquiry s) -> Prod Budget (Observation t)) :=
+  fun c plan f t stateAt id s q acl raw task =>
+  either (fun reason => pair (fst stateAt) (missed t s id q acl reason))
+    (keepReading t s f (fst (snd (callOf c))) stateAt id q acl task)
+    (authorizedRead c plan t s q raw)
+def logOrder : Proof ((t : Target) -> WorkAt t -> Prod Budget (Observation t) -> WorkAt t) :=
+  fun t before r => pair (fst r) (cons (snd r) (snd before))
+def takeOrder : Proof (Cut -> Plan -> Failure -> (t : Target) -> Order -> WorkAt t -> WorkAt t) :=
+  fun c plan f t job before => logOrder t before
+    (runOrder c plan f t before (fst job) (fst (snd job)) (fst (snd (snd job)))
+      (fst (snd (snd (snd job)))) (fst (snd (snd (snd (snd job)))))
+      (snd (snd (snd (snd (snd job))))))
+def processOrders : Proof (Cut -> Plan -> Failure -> (t : Target) ->
+  List Order -> WorkAt t -> WorkAt t) := fun c plan f t jobs =>
+  fold (fun l => WorkAt t -> WorkAt t) (fun x => x)
+    (fun job tail more before => more (takeOrder c plan f t job before)) jobs
+def runOrders : Proof (Cut -> Plan -> Failure -> (t : Target) ->
+  List Order -> Budget -> WorkAt t) := fun c plan f t jobs funds =>
+  processOrders c plan f t jobs (pair funds (nil (Observation t)))

@@ -31,7 +31,7 @@ int fail(const char *format, ...) {
   return 0;
 }
 
-static int read_file(const char *path, char *data, size_t cap) {
+int read_file(const char *path, char *data, size_t cap) {
   FILE *f = fopen(path, "rb");
   if (!f) return fail("cannot open %s", path);
   size_t n = fread(data, 1, cap - 1, f);
@@ -157,14 +157,23 @@ static void review_text(void) {
   if (before == failures) puts("source text: ASCII");
 }
 
+static int refused_at(const char *path, const char *code, const char *subject) {
+  char prefix[224];
+  int n = snprintf(prefix, sizeof prefix, "langc: %s: %s: ", code, subject);
+  if (n < 0 || (size_t)n >= sizeof prefix) return fail("long diagnostic for %s", path);
+  if (strncmp(err, prefix, (size_t)n)) return fail("expected %s in %s, got %s", prefix, path, err);
+  return 1;
+}
+
 static void refused(const char *dir, unsigned min) {
-  char path[512], line[256], file[128], code[96], extra;
+  char path[512], line[352], file[128], code[96], subject[96], extra;
   unsigned n = 0;
   snprintf(path, sizeof path, "test/%s/expect.txt", dir);
   FILE *f = fopen(path, "r");
   if (!f) { fail("missing %s", path); return; }
   while (fgets(line, sizeof line, f)) {
-    if (sscanf(line, "%127s %95s %c", file, code, &extra) != 2) {
+    int fields = sscanf(line, "%127s %95s %95s %c", file, code, subject, &extra);
+    if (fields != 2 && fields != 3) {
       fail("bad refusal in %s, %s", dir, line);
       continue;
     }
@@ -177,7 +186,8 @@ static void refused(const char *dir, unsigned min) {
     if (!strcmp(file, "bad-refl.lang") &&
         !strstr(err, "the left side normalizes to 1201, the right side normalizes to 1200"))
       fail("missing normal forms in %s", err);
-    store_refusal(path, code);
+    if (fields == 3) refused_at(path, code, subject);
+    if (store_refusal(path, code) && fields == 3) refused_at(path, code, subject);
     if (!strcmp(dir, "ir") || !strcmp(dir, "safety")) {
       const char *guard = "build/check/unchanged.wasm";
       CALL(1, code, compiler, "ir", path);
@@ -197,6 +207,180 @@ typedef struct {
   FILE *calls, *answers;
   unsigned count;
 } Grid;
+
+/* Concatenate whole declarations. Keep a separate client for reopen. */
+static int assemble(const char *path, const char *const *parts) {
+  static char text[1048577];
+  size_t n = 0;
+  for (unsigned i = 0; parts[i]; i++) {
+    if (n + 2 >= sizeof text) return fail("%s too large", path);
+    if (!read_file(parts[i], text + n, sizeof text - n)) return 0;
+    n += strlen(text + n);
+    text[n++] = '\n';
+  }
+  text[n] = 0;
+  return write_file(path, text);
+}
+
+int terminal_sources(void) {
+  const char *library[] = {
+    "formers/cells.lang", "terminal/identity.lang", "terminal/history.lang",
+    "terminal/discrete.lang", "terminal/set.lang", "terminal/prefix.lang", "terminal/views.lang",
+    "terminal/acquisition.lang",
+    "terminal/survey.lang", "terminal/resolve.lang", "terminal/read.lang",
+    "terminal/budget.lang", "terminal/images.lang", "terminal/occurrence.lang", NULL
+  };
+  const char *uses[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/behaviour.lang",
+    "test/terminal/history.lang", "test/terminal/extensions.lang", "test/terminal/tabs.lang",
+    "test/terminal/prefix.lang",
+    "test/terminal/views.lang", "test/terminal/results.lang", "test/terminal/pixels.lang",
+    "test/terminal/samples.lang", "test/terminal/survey.lang", "test/terminal/resolve.lang",
+    "test/terminal/reading.lang", "test/terminal/reread.lang", "test/terminal/budget.lang",
+    "test/terminal/images.lang", "test/terminal/disagreement.lang", "test/terminal/window.lang",
+    "test/terminal/retention.lang", "test/terminal/discrete.lang", "test/terminal/collections.lang",
+    "test/terminal/set.lang", "test/terminal/bindings.lang", "test/terminal/occurrence.lang", NULL
+  };
+  return assemble("build/check/terminal-lib.lang", library) &&
+         assemble("build/check/terminal-use.lang", uses);
+}
+
+int search_sources(void) {
+  const char *interaction[] = {
+    "build/check/terminal-lib.lang", "test/cube/hprop.lang",
+    "search/act.lang", "search/laws.lang", "search/intent.lang", "search/subsets.lang", NULL
+  };
+  const char *vectors[] = {
+    "search/bounds.lang", "search/listed.lang", "search/vectors.lang", "search/signals.lang", NULL
+  };
+  const char *library[] = {
+    "build/check/interaction-base.lang", "search/verdict.lang", "search/claims.lang",
+    "search/ask.lang", "search/evidence.lang", "search/query.lang",
+    "search/provider.lang", "search/recording.lang", "search/conditions.lang",
+    "search/orders.lang", "search/gather.lang", "search/archives.lang", "search/frozen.lang", NULL
+  };
+  const char *fixtures[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
+    "test/terminal/tabs.lang", "test/terminal/pixels.lang", "test/terminal/samples.lang",
+    "test/terminal/survey.lang", "test/terminal/resolve.lang", "test/terminal/reading.lang",
+    "test/terminal/budget.lang", "test/terminal/disagreement.lang",
+    "test/search/act.lang", "test/search/verdict.lang",
+    "test/search/claims.lang", "test/search/privacy.lang", "test/search/evidence.lang",
+    "test/search/query.lang", "test/search/recording.lang", "test/search/conditions.lang", NULL
+  };
+  const char *uses[] = {
+    "build/check/search-fixtures.lang", "test/search/binders.lang",
+    "test/search/visibility.lang", "test/search/private-literal.lang",
+    "test/search/replay.lang", "test/search/no-dispatch.lang", "test/search/literal.lang",
+    "test/search/provider.lang", "test/search/gather.lang", "test/search/plan.lang",
+    "test/search/round.lang", "test/search/interleave.lang", "test/search/archives.lang",
+    "test/search/frozen.lang", "test/search/coverage.lang", NULL
+  };
+  const char *finite[] = {
+    "build/check/search-lib.lang", "build/check/vector-base.lang",
+    "search/profiles.lang", "search/closure.lang",
+    "search/rows.lang", "search/domain.lang", "search/certified.lang", "search/range.lang", NULL
+  };
+  const char *profiles[] = {
+    "build/check/search-fixtures.lang", "test/finite/bounds.lang", "test/finite/listed.lang",
+    "test/finite/signals.lang", "test/finite/vectors.lang", "test/finite/profiles.lang",
+    "test/finite/finite.lang", "test/finite/closure.lang", "test/finite/rows.lang",
+    "test/finite/domain.lang", "test/finite/triple.lang", "test/finite/certified.lang",
+    "test/finite/range.lang", NULL
+  };
+  const char *moves[] = {
+    "search/extensions.lang", "search/tables.lang",
+    "search/composition.lang", "search/words.lang", "search/endpoints.lang",
+    "search/execution.lang", "search/truth.lang", "search/probes.lang", NULL
+  };
+  const char *calls[] = {
+    "build/check/interaction-base.lang", "build/check/vector-base.lang",
+    "build/check/moves.lang", NULL
+  };
+  const char *complete[] = {"build/check/finite-lib.lang", "build/check/moves.lang", NULL};
+  const char *traces[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/behaviour.lang",
+    "test/terminal/history.lang", "test/terminal/views.lang", "test/search/act.lang",
+    "test/finite/listed.lang", "test/finite/triple.lang",
+    "test/calls/extensions.lang", "test/calls/tables.lang",
+    "test/calls/composition.lang", "test/calls/words.lang", "test/calls/endpoints.lang",
+    "test/calls/execution.lang", "test/calls/wide.lang", "test/calls/truth.lang",
+    "test/calls/probes.lang", "test/calls/counting.lang", NULL
+  };
+  return terminal_sources() &&
+         assemble("build/check/interaction-base.lang", interaction) &&
+         assemble("build/check/vector-base.lang", vectors) &&
+         assemble("build/check/search-lib.lang", library) &&
+         assemble("build/check/search-fixtures.lang", fixtures) &&
+         assemble("build/check/search-use.lang", uses) &&
+         assemble("build/check/finite-lib.lang", finite) &&
+         assemble("build/check/finite-use.lang", profiles) &&
+         assemble("build/check/moves.lang", moves) &&
+         assemble("build/check/search-all.lang", complete) &&
+         assemble("build/check/calls-lib.lang", calls) &&
+         assemble("build/check/calls-use.lang", traces);
+}
+
+/* Each client sees the same checked definitions. Keep the complete
+   input and check the subject of each refusal on both paths. */
+static void proof_suite(const char *name, const char *stem, const char *lib,
+                        const char *use, unsigned min) {
+  static char source[1048577];
+  const char *parts[] = {lib, use, NULL};
+  char client[128], path[256], test[256], row[320], file[128], code[64], subject[96], extra;
+  char seen[256][128];
+  unsigned n = 0;
+  snprintf(client, sizeof client, "build/check/%s.lang", name);
+  if (!OK(compiler, "check", lib) || !expected(lib, "ok\n") ||
+      !assemble(client, parts) || !read_file(client, source, sizeof source) ||
+      !OK(compiler, "check", client) ||
+      !expected(client, "ok\n") || !OK(compiler, "abi", client) || !expected(client, "") ||
+      !OK(compiler, "ir", client) || !expected(client, "") || !store_program(client, 1)) return;
+  size_t end = strlen(source);
+  if (end + 2 >= sizeof source) { fail("%s client too large", name); return; }
+  snprintf(path, sizeof path, "test/%s/expect.txt", name);
+  FILE *f = fopen(path, "r");
+  if (!f) { fail("missing %s refusal list", name); return; }
+  while (fgets(row, sizeof row, f)) {
+    if (sscanf(row, "%127s %63s %95s %c", file, code, subject, &extra) != 3 ||
+        strchr(file, '/') || n == sizeof seen / sizeof seen[0]) {
+      fail("bad %s refusal %s", name, row);
+      continue;
+    }
+    for (unsigned i = 0; i < n; i++)
+      if (!strcmp(seen[i], file)) fail("duplicate %s refusal %s", name, file);
+    snprintf(path, sizeof path, "test/%s/%s", name, file);
+    snprintf(test, sizeof test, "build/check/%s-%s", stem, file);
+    if (!read_file(path, source + end, sizeof source - end) || !write_file(test, source) ||
+        !CALL(1, code, compiler, "check", test) || !refused_at(test, code, subject) ||
+        !store_refusal(test, code) || !refused_at(test, code, subject)) continue;
+    strcpy(seen[n++], file);
+  }
+  if (ferror(f) || n < min) fail("missing %s refusals, got %u", name, n);
+  if (fclose(f)) fail("close %s refusal list", name);
+  printf("%s: library and client checked, %u refusals\n", name, n);
+}
+
+static void cells(void) {
+  proof_suite("cells", "cell", "formers/cells.lang", "test/cells/use.lang", 33);
+}
+
+static void terminal(void) {
+  if (terminal_sources())
+    proof_suite("terminal", "terminal", "build/check/terminal-lib.lang",
+                "build/check/terminal-use.lang", 72);
+}
+
+static void search(void) {
+  if (!search_sources() || !OK(compiler, "check", "build/check/search-all.lang") ||
+      !expected("build/check/search-all.lang", "ok\n")) return;
+  proof_suite("search", "search", "build/check/search-lib.lang",
+              "build/check/search-use.lang", 72);
+  proof_suite("finite", "finite", "build/check/finite-lib.lang",
+              "build/check/finite-use.lang", 24);
+  proof_suite("calls", "calls", "build/check/calls-lib.lang",
+              "build/check/calls-use.lang", 24);
+}
 
 static int scalar(const char *s) {
   size_t n = strspn(s, "0123456789");
@@ -611,13 +795,22 @@ static void review(void) {
 }
 
 int main(int argc, char **argv) {
-  int focused = argc >= 2 && !strcmp(argv[1], "--store");
+  int cell_only = argc >= 2 && !strcmp(argv[1], "--cells");
+  int terminal_only = argc >= 2 && !strcmp(argv[1], "--terminal");
+  int search_only = argc >= 2 && !strcmp(argv[1], "--search");
+  int focused = cell_only || terminal_only || search_only || (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
-  trace = fopen(focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
+  trace = fopen(cell_only ? "build/check/cells.txt" :
+                terminal_only ? "build/check/terminal.txt" :
+                search_only ? "build/check/search.txt" :
+                focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
-    store_tests();
+    if (cell_only) cells();
+    else if (terminal_only) terminal();
+    else if (search_only) search();
+    else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
     return failures != 0;
@@ -633,8 +826,11 @@ int main(int argc, char **argv) {
   refused("check", 19);
   refused("ir", 5);
   refused("safety", 38);
-  refused("cube", 75);
-  suite("test/cube", NULL, 34);
+  refused("cube", 107);
+  suite("test/cube", NULL, 43);
+  cells();
+  terminal();
+  search();
   suite("examples", "test/eval/expect.txt", 10);
   suite("test/safety", "test/safety/calls.txt", 6);
   bad_inputs();

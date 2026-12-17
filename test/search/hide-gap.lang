@@ -1,0 +1,3 @@
+def stillVisible : Proof ((f : Failure) -> Path (Result (Option Gap))
+  (firstGap (afterSwitch f)) (success (Option Gap) none)) :=
+  fun f => refl (success (Option Gap) none)

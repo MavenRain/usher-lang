@@ -1,0 +1,43 @@
+-- Selecting the tab is recorded even on an ambiguous follow-up.
+-- Success still needs a new read with this target's own binding.
+def selection : Proof Visit := visit atTabs labelHint obscured confirmed
+def selectedHistory : Proof Hist :=
+  record selectedPeer (fst (snd selection)) (refl (replay selectedPeer))
+def newCut : Proof Cut := cut selectedHistory currentScene span (some (revision 2))
+def seenRemote : Proof (Result (Reply ax)) :=
+  noticeAX (cons remote (nil Target)) currentScene recent buffer withText
+def reread : Proof (Path (Prod (Result Target) (Result (Sample remote ax)))
+  (pair (snd (snd selection)) (readAX newCut remote now seenRemote))
+  (pair (success Target remote)
+    (success (Sample remote ax) (sample remote ax (sampleId 11) recent buffer
+      (associate remote remote currentScene (refl remote)) (element 6) withText)))) :=
+  refl (pair (snd (snd selection)) (readAX newCut remote now seenRemote))
+def withPeer : Proof (List Event) := cons (routing (single peer)) multiple
+def atPeer : Proof Hist := record withPeer (pair (state panes (single peer) (epoch 2))
+  (nil Target)) (refl (replay withPeer))
+def independentOfFocus : Proof (Path (Prod Route (Result (Sample panel ax)))
+  (pair (focused atPeer)
+    (readAX (cut atPeer currentScene span (some (revision 1))) panel previous receiveAX))
+  (pair (single peer) (success (Sample panel ax) textSample))) :=
+  refl (pair (single peer) (success (Sample panel ax) textSample))
+def useFallback : Proof (Flag -> AX -> Option (Result (Sample panel shot))) :=
+  fun allowed data => snd (textRead atStart atRedraw panel noRevision allowed
+    (noticeAX forPanel currentScene early buffer data) (noticeShot buffer))
+def onlyIfMissing : Proof (Path (Prod (Option (Result (Sample panel shot)))
+  (Prod (Option (Result (Sample panel shot))) (Option (Result (Sample panel shot)))))
+  (pair (useFallback flagYes unavailable)
+    (pair (useFallback flagYes emptyText) (useFallback flagNo unavailable)))
+  (pair (some (success (Sample panel shot) shotSample)) (pair none none))) :=
+  refl (pair (useFallback flagYes unavailable)
+    (pair (useFallback flagYes emptyText) (useFallback flagNo unavailable)))
+def keepOriginal : Proof (Path (Result (Sample panel ax))
+  (fst (textRead atStart atRedraw panel noRevision flagYes
+    (noticeAX forPanel currentScene early buffer unavailable) (noticeShot buffer)))
+  (success (Sample panel ax) (sample panel ax (sampleId 11) early buffer
+    linked (element 6) unavailable))) :=
+  refl (success (Sample panel ax) (sample panel ax (sampleId 11) early buffer
+    linked (element 6) unavailable))
+def acrossRedraw : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (inspectAgain panel textSample shotSample)
+    (pair (consistentStamp early early) (consistentStamp unknownTime unknownTime)))
+  (pair flagYes (pair flagYes flagNo))) := refl (pair flagYes (pair flagYes flagNo))

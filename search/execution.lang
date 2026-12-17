@@ -1,0 +1,83 @@
+-- Interpret the chosen row of a class as an actual completed call.
+-- An instruction can branch on the full preceding slot, which includes
+-- the returned value. Its choice fixes the next start before bind.
+def playMove : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  MoveAt d A c -> Fin d -> Interaction A) := fun d A c x i =>
+  actual A (timesAt d A c i) (timesAt d A c (fst x i)) (snd x i) (snd (readEnd d A c i x))
+def TwoMoves : Proof (Type 1) := (d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  (x y : MoveAt d A c) -> (i : Fin d) -> Path (Interaction A)
+    (bindAct A A (playMove d A c x i) (fun a => playMove d A c y (fst x i)))
+    (playMove d A c (thenMove d (timesAt d A c) x y) i)
+def playTwo : Proof TwoMoves := fun d A c x y i =>
+  joinActual A A (timesAt d A c i) (timesAt d A c (fst x i)) (snd x i)
+    (snd (readEnd d A c i x)) (fun a => readEnd d A c (fst x i) y)
+    (fun a => snd y (fst x i))
+def CallWord : Proof ((d : Nat) -> (A : Type 0) -> Chart (Prod Hist A) d -> Type 0) :=
+  fun d A c => Batch (MoveAt d A c)
+def callClass : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  CallWord d A c -> MoveAt d A c) := fun d A c =>
+  batchCode (MoveAt d A c) (waitAt d (timesAt d A c)) (thenMove d (timesAt d A c))
+def executeWord : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  CallWord d A c -> Fin d -> Interaction A) := fun d A c w =>
+  playMove d A c (callClass d A c w)
+def composeWords : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  ProductOn (CallWord d A c)) := fun d A c x y =>
+  thenCell (List (MoveAt d A c)) (cat (MoveAt d A c)) Unit Unit x (fun u => y)
+def joinedClass : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  (x y : CallWord d A c) -> Path (MoveAt d A c)
+    (callClass d A c (composeWords d A c x y))
+    (thenMove d (timesAt d A c) (callClass d A c x) (callClass d A c y))) :=
+  fun d A c x y => foldBatchCat (MoveAt d A c) (waitAt d (timesAt d A c))
+    (thenMove d (timesAt d A c)) (passageMonoid d (timesAt d A c)) (fst x) (fst y)
+def replaceClass : Proof ((M : Type 0) -> (Y : Type 1) -> (f : M -> Y) ->
+  (x y : M) -> Path M x y -> (p : Y) -> Path Y p (f y) -> Path Y p (f x)) :=
+  fun M Y f x y e p q => coe (fun j => Path Y p (f (at e j))) one zero q
+def Executes : Proof ((M I A : Type 0) -> ProductOn M -> (M -> I -> I) ->
+  (M -> I -> Interaction A) -> Type 1) :=
+  fun M I A mul step run => (x y : M) -> (i : I) -> Path (Interaction A)
+    (bindAct A A (run x i) (fun a => run y (step x i))) (run (mul x y) i)
+def alongClasses : Proof ((X M I A : Type 0) -> (mul : ProductOn X) -> (combine : ProductOn M) ->
+  (q : X -> M) -> (step : M -> I -> I) -> (run : M -> I -> Interaction A) ->
+  ((x y : X) -> Path M (q (mul x y)) (combine (q x) (q y))) ->
+  Executes M I A combine step run ->
+  Executes X I A mul (fun x => step (q x)) (fun x => run (q x))) :=
+  fun X M I A mul combine q step run equiv concatenate x y i =>
+  replaceClass M (Interaction A) (fun t => run t i)
+    (q (mul x y)) (combine (q x) (q y)) (equiv x y)
+    (bindAct A A (run (q x) i) (fun a => run (q y) (step (q x) i))) (concatenate (q x) (q y) i)
+def RespectsMoves : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  (MoveAt d A c -> Fin d -> Interaction A) -> Type 1) :=
+  fun d A c => Executes (MoveAt d A c) (Fin d) A
+    (thenMove d (timesAt d A c)) (fun t => fst t)
+def FollowsWords : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) -> Type 1) :=
+  fun d A c => (run : MoveAt d A c -> Fin d -> Interaction A) -> RespectsMoves d A c run ->
+    Executes (CallWord d A c) (Fin d) A (composeWords d A c)
+      (fun w => fst (callClass d A c w)) (fun w => run (callClass d A c w))
+def WordComposition : Proof (Type 1) :=
+  (d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) -> FollowsWords d A c
+def followsWords : Proof WordComposition := fun d A c run respects =>
+  alongClasses (CallWord d A c) (MoveAt d A c) (Fin d) A
+    (composeWords d A c) (thenMove d (timesAt d A c)) (callClass d A c)
+    (fun x => fst x) run (joinedClass d A c) respects
+
+def Realizes : Proof (Type 1) := (d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  (w : CallWord d A c) -> (i : Fin d) -> Completed A (executeWord d A c w i)
+    (timesAt d A c i) (snd (readEnd d A c i (callClass d A c w)))
+    (fst (readEnd d A c i (callClass d A c w)))
+def realizes : Proof Realizes := fun d A c w i => actualHere A (timesAt d A c i)
+  (fst (readEnd d A c i (callClass d A c w))) (snd (callClass d A c w) i)
+  (snd (readEnd d A c i (callClass d A c w)))
+def EmptyCall : Proof (Type 1) := (d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  (i : Fin d) -> (a : A) -> (k : Hist) -> Path hProp
+    (fst (executeWord d A c (give (List (MoveAt d A c)) (nil (MoveAt d A c)) Unit unit) i)
+      (timesAt d A c i) a k)
+    (fst (returnAct A (snd (fst c i))) (timesAt d A c i) a k)
+def emptyCall : Proof EmptyCall := fun d A c i => idleActual A (timesAt d A c i) (snd (fst c i))
+def ExecutionLaws : Proof (Type 1) :=
+  Prod Realizes (Prod EmptyCall (Prod TwoMoves WordComposition))
+def executionLaws : Proof ExecutionLaws := pair realizes (pair emptyCall (pair playTwo followsWords))
+def CallImage : Proof ((d : Nat) -> (A : Type 0) -> Chart (Prod Hist A) d -> Type 1) :=
+  fun d A c => Prod (MoveWords d A c) ExecutionLaws
+def callImage : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (Prod Hist A) d) ->
+  Alphabet (Fin d) -> Fin d -> CallImage d A c) := fun d A c slots start =>
+  pair (moveWords d A c slots start) executionLaws

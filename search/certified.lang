@@ -1,0 +1,16 @@
+-- A covered catalog lets the observer recover all rows. The row
+-- alphabet includes every table on the inventory. Each answer vector
+-- gives one query class even if the listing repeats it.
+def SearchImage : Proof ((d : Nat) -> Chart QueryPoint d -> Type 0 -> Type 1) :=
+  fun d h A => Prod (BoundedQuery d h A)
+    (Prod (QueryImage d h A) (Prod (VectorBounds d A)
+      (Prod (RowsFactor d h A) ((keys : TargetSet) -> Alphabet (KeyIn keys -> A)))))
+def certifySearch : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  Alphabet (Fin d) -> Prod (BoundedQuery d h A) (QueryImage d h A) -> SearchImage d h A) :=
+  fun d h A slots p =>
+  pair (fst p) (pair (snd p)
+    (pair (vectorBounds d A slots (fst (snd (snd p))))
+      (pair (rowsFactor d h A) (fun keys => rowAlphabet keys A (fst (snd (fst p)))))))
+def searchImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A : Type 0) ->
+  BoundedQuery d h A -> Alphabet (Fin d) -> Fin d -> SearchImage d h A) :=
+  fun d h A b slots start => certifySearch d h A slots (certifyQuery d h A b start)

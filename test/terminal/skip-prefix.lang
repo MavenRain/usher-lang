@@ -1,0 +1,3 @@
+def resetOnError : Proof Hist :=
+  continueHistory h1 (cons (arrive panel updated) (nil Event))
+    (recordAt recipient 1) (refl (found Ledger (recordAt recipient 1)))

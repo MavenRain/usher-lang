@@ -1,0 +1,34 @@
+def localAnswer : Proof (Type 0) := Call panel ax (Claim panel Verdict)
+def privateAnswer : Proof (Failure -> localAnswer) :=
+  fun f => answerAX f funding privatePolicy
+def accounted : Proof ((f : Failure) -> Path localAnswer (privateAnswer f)
+  (pair (budget 1 0) (pair (some (pair outbound positiveReply))
+    (success (Claim panel Verdict) textClaim)))) := fun f => refl (privateAnswer f)
+def haltAsk : Proof (Budget -> Failure -> localAnswer) :=
+  stopped panel ax (Claim panel Verdict)
+def blockedClaims : Proof ((f : Failure) -> Path (Prod localAnswer (Prod localAnswer localAnswer))
+  (pair (answerAX f (budget 0 100) privatePolicy)
+    (pair (answerAX f (budget 4 2) privatePolicy) (answerAX f funding sensitive)))
+  (pair (haltAsk (budget 0 100) f)
+    (pair (haltAsk (budget 4 2) f) (haltAsk funding denied)))) :=
+  fun f => refl (pair (haltAsk (budget 0 100) f)
+    (pair (haltAsk (budget 4 2) f) (haltAsk funding denied)))
+def unavailableAX : Proof (Sample panel ax) :=
+  sample panel ax (sampleId 21) recent buffer linked (element 6) unavailable
+def noMaterial : Proof ((f : Failure) -> Path localAnswer
+  (runAsk panel ax judgment f (moment 7) funding privatePolicy textTask unavailableAX)
+  (haltAsk funding unsupported)) := fun f => refl (haltAsk funding unsupported)
+def oversizedAnswer : Proof ((f : Failure) -> Path localAnswer
+  (runAsk panel ax judgment f (moment 7) funding privatePolicy
+    (inquire ax judgment languageModel textPrompt inputBytes 1 (success Bytes inputBytes)) textSample)
+  (pair (budget 0 0) (pair (some (pair outbound (success Bytes inputBytes)))
+    (failure (Claim panel Verdict) f)))) :=
+  fun f => refl (pair (budget 0 0) (pair (found (Transcript panel ax)
+    (pair outbound (success Bytes inputBytes))) (failure (Claim panel Verdict) f)))
+def modelFailed : Proof ((exhausted reason : Failure) -> Path localAnswer
+  (runAsk panel ax judgment exhausted (moment 7) funding privatePolicy
+    (inquire ax judgment languageModel textPrompt inputBytes 1 (failure Bytes reason)) textSample)
+  (pair (budget 1 0) (pair (some (pair outbound (failure Bytes reason)))
+    (failure (Claim panel Verdict) reason)))) :=
+  fun f r => refl (pair (budget 1 0) (pair (found (Transcript panel ax)
+    (pair outbound (failure Bytes r))) (failure (Claim panel Verdict) r)))

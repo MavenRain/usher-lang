@@ -1,0 +1,2 @@
+def lostRoundTrip : Proof (Path Epoch (epochOf (end h1)) (epochOf (end h3))) :=
+  refl (epochOf (end h1))

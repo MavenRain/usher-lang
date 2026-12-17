@@ -1,0 +1,1 @@
+def finalStateOnly : Proof (Path Hist h1 returned) := refl h1

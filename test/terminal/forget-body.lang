@@ -1,0 +1,2 @@
+def sameSample : Proof (Fits (Sample panel ax) 1 (singleton (Sample panel ax) textSample)
+  (sample panel ax (sampleId 11) early buffer linked (element 6) emptyText)) := refl textSample

@@ -1,0 +1,57 @@
+def listedKey : Proof ((d : TargetSet) -> (k : KeyIn d) ->
+  Occurs Target (fst k) (fst d)) := keyOccurs
+def keysBack : Proof ((d : TargetSet) -> (k : KeyIn d) ->
+  Path (KeyIn d) (fromPosition d (fst k) (listedKey d k)) k) := recoverKey
+def directKeys : Proof (Path (Prod (KeyIn twoTargets) (KeyIn twoTargets))
+  (pair (fromPosition twoTargets panel (atHead Target panel (cons peer (nil Target))))
+    (fromPosition twoTargets peer (afterHead Target peer panel (cons peer (nil Target))
+      (atHead Target peer (nil Target)))))
+  (pair firstKey otherKey)) := refl (pair firstKey otherKey)
+
+-- The chart includes both blank readings. The coverage proof must
+-- work for every key and every proof of its membership.
+def fitsBlank : Proof (Target -> Type 0) :=
+  fun t => Fits QueryPoint 3 searchPoints (pack t (emptyEvidence t))
+def twoBlanks : Proof (Throughout Target fitsBlank group) :=
+  allEntries Target fitsBlank panel (cons peer (nil Target)) (refl thePanel)
+    (allEntries Target fitsBlank peer (nil Target) (refl thePeer)
+      (fun t w => absurd (fitsBlank t) (noEntry Target t (fst w) (fst (snd w)) (snd (snd w)))))
+def blankFits : Proof (FitsCatalog 3 searchPoints blankCatalog) :=
+  fun k => twoBlanks (fst k) (keyOccurs twoTargets k)
+def oneBlankFits : Proof (FitsCatalog 3 searchPoints beforeRead) :=
+  fun k => allEntries Target fitsBlank panel (nil Target) (refl thePanel)
+    (fun t w => absurd (fitsBlank t) (noEntry Target t (fst w) (fst (snd w)) (snd (snd w))))
+    (fst k) (keyOccurs oneKey k)
+def readBefore : Proof ((A : Type 0) -> (q : Query A) ->
+  Path (Rows A) (readRows 3 searchPoints A (profile 3 searchPoints A q) beforeRead)
+    (locate A q beforeRead)) :=
+  fun A q => rowsFactor 3 searchPoints A q beforeRead oneBlankFits
+def coveredRows : Proof ((A : Type 0) -> (q : Query A) ->
+  Path (Rows A) (readRows 3 searchPoints A (profile 3 searchPoints A q) blankCatalog)
+    (locate A q blankCatalog)) :=
+  fun A q => rowsFactor 3 searchPoints A q blankCatalog blankFits
+def answersFromSlots : Proof ((p q : Query Verdict) ->
+  Path (Rows (Prod Verdict Verdict))
+    (readRows 3 searchPoints (Prod Verdict Verdict)
+      (profile 3 searchPoints (Prod Verdict Verdict) (pairQ Verdict Verdict p q)) blankCatalog)
+    (zipByKey Verdict Verdict (locate Verdict p blankCatalog)
+      (locate Verdict q blankCatalog) (refl twoTargets))) :=
+  fun p q => coveredRows (Prod Verdict Verdict) (pairQ Verdict Verdict p q)
+def atBothKeys : Proof ((KeyIn twoTargets -> Prod Verdict Verdict) ->
+  Prod (Prod Verdict Verdict) (Prod Verdict Verdict)) :=
+  fun v => pair (v firstKey) (v otherKey)
+def pairFromSlots : Proof (Path (Prod (Prod Verdict Verdict) (Prod Verdict Verdict))
+  (atBothKeys (snd (readRows 3 searchPoints (Prod Verdict Verdict)
+    (profile 3 searchPoints (Prod Verdict Verdict) firstTwo) blankCatalog)))
+  (atBothKeys (snd (zipByKey Verdict Verdict (locate Verdict seeQuestions blankCatalog)
+    (locate Verdict seeMarks blankCatalog) (refl twoTargets))))) :=
+  refl (pair (pair unknown unknown) (pair unknown unknown))
+
+-- The same key with different evidence falls outside the chart.
+-- The projected row misses the gap present in the original catalog.
+def missedByChart : Proof (Path (Prod (Option Gap) (Option Gap))
+  (pair (snd (readRows 3 searchPoints (Option Gap)
+    (profile 3 searchPoints (Option Gap) showGap) afterRead) firstOnly)
+    (snd (locate (Option Gap) showGap afterRead) firstOnly))
+  (pair none (some (readGap otherId shot now hidden)))) :=
+  refl (pair (absent Gap) (found Gap (readGap otherId shot now hidden)))

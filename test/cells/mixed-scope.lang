@@ -1,0 +1,4 @@
+-- Evidence for q cannot stand in for evidence for p.
+def mix : Proof ((P : Type 0) -> (S : P -> Verdict -> Type 0) ->
+  (p q : P) -> Reports (S p) -> Report (S q) -> Reports (S p)) :=
+  fun P S p q xs r => appendReport (S p) xs r

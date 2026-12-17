@@ -1,0 +1,2 @@
+def trustRevision : Proof (Path Flag
+  (snd (reviewSamples panel textSample matchingShot flagYes)) flagNo) := refl flagNo

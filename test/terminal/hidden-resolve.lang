@@ -1,0 +1,2 @@
+def passiveSelection : Proof (Path (Result Target) (inspectLabel obscured) (success Target remote)) :=
+  refl (success Target remote)

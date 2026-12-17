@@ -1,0 +1,3 @@
+def zipUnlike : Proof (Rows (Prod Target Verdict)) :=
+  zipByKey Target Verdict (locate Target showKey blankCatalog)
+    (locate Verdict (pureQ Verdict unknown) beforeRead) (refl twoTargets)

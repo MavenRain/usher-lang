@@ -1,0 +1,1 @@
+def broadcastTwice : Proof (Path Flag (distinct (cons panel group)) flagYes) := refl flagYes

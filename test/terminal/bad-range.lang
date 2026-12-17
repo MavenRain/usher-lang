@@ -1,0 +1,1 @@
+def invalidRange : Proof TextRange := textRange 4 1 (refl flagYes)

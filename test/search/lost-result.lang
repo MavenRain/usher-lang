@@ -1,0 +1,2 @@
+def losesValue : Proof (Completed (Prod Route Epoch) tripAction h1 (pair field (epoch 1)) h3) :=
+  tripDone

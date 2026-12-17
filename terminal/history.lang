@@ -1,0 +1,123 @@
+-- The live map is keyed by complete target. Retired keys stay in the ledger.
+def State : Proof (Type 0) := Prod LiveMap (Prod Route Epoch)
+def state : Proof (LiveMap -> Route -> Epoch -> State) :=
+  fun rows r n => pair rows (pair r n)
+def liveMap : Proof (State -> LiveMap) := fun st => fst st
+def routeOf : Proof (State -> Route) := fun st => fst (snd st)
+def epochOf : Proof (State -> Epoch) := fun st => snd (snd st)
+def Ledger : Proof (Type 0) := Prod State (List Target)
+def origin : Proof Ledger := pair (state (nil Row) unrouted (epoch 0)) (nil Target)
+
+-- A notice records an observation or our request. It has no input authority.
+def Notice : Proof (Type 0) := Sum SceneId (Prod Target SampleId)
+def Event : Proof (Type 0) := Sum Row (Sum Target (Sum Row (Sum Route (Sum Target Notice))))
+def arrive : Proof (Target -> Surface -> Event) := fun t s => inl (pair t s)
+def retire : Proof (Target -> Event) := fun t => inr (inl t)
+def redraw : Proof (Target -> Surface -> Event) := fun t s => inr (inr (inl (pair t s)))
+def routing : Proof (Route -> Event) := fun r => inr (inr (inr (inl r)))
+def selectTab : Proof (Target -> Event) := fun t => inr (inr (inr (inr (inl t))))
+def notice : Proof (Notice -> Event) := fun n => inr (inr (inr (inr (inr n))))
+
+-- In one window the selected bit agrees within a tab. Distinct tabs
+-- cannot both be selected. Another window may have its own selection.
+def fitsTab : Proof (Surface -> Surface -> Flag) := fun a b =>
+  flagIf (sameTab (fst a) (fst b)) (sameBit (selected a) (selected b))
+    (invert (bothTrue (sameSite (fst (fst a)) (fst (fst b)))
+      (bothTrue (selected a) (selected b))))
+def fits : Proof (Row -> LiveMap -> Flag) := fun row rows =>
+  every Row (fun old => bothTrue (invert (sameEndpoint (fst row) (fst old)))
+    (fitsTab (snd row) (snd old))) rows
+def without : Proof (Target -> LiveMap -> LiveMap) := fun t =>
+  keep Row (fun row => invert (sameTarget t (fst row)))
+def putRow : Proof (Row -> LiveMap -> Ledger -> Option Ledger) := fun row rows book =>
+  flagIf (fits row rows)
+    (some (pair (state (cons row rows) (routeOf (fst book)) (epochOf (fst book))) (snd book)))
+    none
+def introduce : Proof (Ledger -> Row -> Option Ledger) := fun book row =>
+  flagIf (member (snd book) (fst row)) none (putRow row (liveMap (fst book)) book)
+def refresh : Proof (Ledger -> Row -> Option Ledger) := fun book row =>
+  flagIf (isLive (liveMap (fst book)) (fst row))
+    (putRow row (without (fst row) (liveMap (fst book))) book) none
+
+def changeRoute : Proof (Route -> State -> List Target -> Option Ledger) := fun r st old =>
+  flagIf (legalRoute (liveMap st) r)
+    (flagIf (sameRoute r (routeOf st)) (some (pair st old))
+      (onOption Nat (Option Ledger) none
+        (fun n => some (pair (state (liveMap st) r (epoch n)) old))
+        (checkedAdd (snd (epochOf st)) 1))) none
+def closeAt : Proof (Target -> State -> List Target -> LiveMap -> Option Ledger) :=
+  fun t st old rows =>
+    changeRoute (flagIf (legalRoute rows (routeOf st)) (routeOf st) unrouted)
+      (state rows (routeOf st) (epochOf st)) (cons t old)
+def lose : Proof (Ledger -> Target -> Option Ledger) := fun book t =>
+  flagIf (isLive (liveMap (fst book)) t)
+    (closeAt t (fst book) (snd book) (without t (liveMap (fst book)))) none
+
+def switchIn : Proof (Place -> Surface -> Surface) := fun p s =>
+  flagIf (sameSite (fst p) (fst (fst s)))
+    (surface (fst s) (sameTab p (fst s)) (display s) (titleOf s) (runOf s)) s
+def switchTab : Proof (Place -> State -> State) := fun p st =>
+  state (each Row Row (fun row => pair (fst row) (switchIn p (snd row))) (liveMap st))
+    (routeOf st) (epochOf st)
+def selectLive : Proof (Ledger -> Target -> Option Ledger) := fun book t =>
+  onOption Surface (Option Ledger) none
+    (fun s => some (pair (switchTab (fst s) (fst book)) (snd book)))
+    (lookup t (liveMap (fst book)))
+def observe : Proof (Ledger -> Notice -> Option Ledger) := fun book n =>
+  either (fun scene => some book)
+    (fun item => flagIf (isLive (liveMap (fst book)) (fst item)) (some book) none) n
+
+def advance : Proof (Ledger -> Event -> Option Ledger) := fun book event =>
+  either (introduce book) (fun a =>
+  either (lose book) (fun b =>
+  either (refresh book) (fun c =>
+  either (fun r => changeRoute r (fst book) (snd book)) (fun d =>
+  either (selectLive book) (observe book) d) c) b) a) event
+
+-- The newest event is first. A failed prefix has no continuation.
+def extendLog : Proof (Event -> Option Ledger -> Option Ledger) :=
+  fun event => onOption Ledger (Option Ledger) none (fun book => advance book event)
+def replay : Proof (List Event -> Option Ledger) := fun log =>
+  fold (fun l => Option Ledger) (some origin) (fun e tail r => extendLog e r) log
+def Hist : Proof (Type 0) := Sigma (log : List Event)
+  (Sigma (book : Ledger) (Path (Option Ledger) (replay log) (found Ledger book)))
+def record : Proof ((log : List Event) -> (book : Ledger) ->
+  Path (Option Ledger) (replay log) (found Ledger book) -> Hist) :=
+  fun log book proof => pack log (pack book proof)
+def end : Proof (Hist -> State) := fun h => fst (fst (snd h))
+def Live : Proof (Hist -> Target -> Type 0) := fun h t =>
+  Path Flag (isLive (liveMap (end h)) t) flagYes
+def B : Proof (Type 0 -> Type 0) := fun A => Hist -> A
+def terminal : Proof (Target -> B (Option Surface)) :=
+  fun t h => lookup t (liveMap (end h))
+def focused : Proof (B Route) := fun h => routeOf (end h)
+def mapB : Proof ((A C : Type 0) -> (A -> C) -> B A -> B C) :=
+  fun A C f b h => f (b h)
+def pairB : Proof ((A C : Type 0) -> B A -> B C -> B (Prod A C)) :=
+  fun A C b c h => pair (b h) (c h)
+
+-- Extend any prefix by a finite word. Replaying the whole word agrees
+-- with resuming at the old ledger. Failure persists under extension.
+def runAfter : Proof (List Event -> Option Ledger -> Option Ledger) :=
+  fun events before => fold (fun l => Option Ledger) before
+    (fun e tail r => extendLog e r) events
+def replayParts : Proof ((more earlier : List Event) ->
+  Path (Option Ledger) (replay (cat Event more earlier)) (runAfter more (replay earlier))) :=
+  fun more earlier => fold (fun es => Path (Option Ledger)
+    (replay (cat Event es earlier)) (runAfter es (replay earlier)))
+    (refl (replay earlier)) (fun e tail ih => ap (extendLog e) ih) more
+def prefixStaysInvalid : Proof ((earlier : List Event) -> Path (Option Ledger) (replay earlier) none ->
+  (more : List Event) -> Path (Option Ledger) (replay (cat Event more earlier)) none) :=
+  fun earlier failed more => fold (fun es => Path (Option Ledger)
+    (replay (cat Event es earlier)) none) failed (fun e tail ih => ap (extendLog e) ih) more
+def resumeHistory : Proof ((h : Hist) -> (es : List Event) ->
+  Path (Option Ledger) (replay (cat Event es (fst h)))
+    (runAfter es (found Ledger (fst (snd h))))) := fun h es =>
+  follow (Option Ledger) (replay (cat Event es (fst h))) (runAfter es (replay (fst h)))
+    (runAfter es (found Ledger (fst (snd h)))) (replayParts es (fst h))
+    (ap (runAfter es) (snd (snd h)))
+def continueHistory : Proof ((h : Hist) -> (es : List Event) -> (book : Ledger) ->
+  Path (Option Ledger) (runAfter es (found Ledger (fst (snd h)))) (found Ledger book) ->
+  Hist) := fun h es book valid => record (cat Event es (fst h)) book
+    (follow (Option Ledger) (replay (cat Event es (fst h)))
+      (runAfter es (found Ledger (fst (snd h)))) (found Ledger book) (resumeHistory h es) valid)

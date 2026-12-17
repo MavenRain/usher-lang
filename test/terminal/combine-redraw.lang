@@ -1,0 +1,2 @@
+def disregardRedraw : Proof (Path Flag (inspectAgain panel textSample shotSample) flagNo) :=
+  refl flagNo

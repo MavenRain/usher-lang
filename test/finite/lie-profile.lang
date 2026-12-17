@@ -1,0 +1,2 @@
+def replaceProfile : Proof (BoundedQuery 3 searchPoints Verdict) :=
+  recordSlots seeQuestions samePaneAgain (fun i => unknown) (refl expectedSlots)

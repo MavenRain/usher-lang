@@ -1,0 +1,149 @@
+-- These clients are checked again after the library is stored and reopened.
+def sequencing : Proof (Path (Writer Endo Flag)
+  (thenCell Endo after Flag Flag
+    (putCell Endo after Flag alwaysNo (give Endo identityBit Flag flagNo))
+    (fun b => pair alwaysYes flagYes))
+  (pair alwaysNo flagYes)) := refl (pair alwaysNo flagYes)
+def reobserve : Proof (Path (Prod Flag Flag)
+  (pair (extractCell Endo identityBit Flag (fun z => z flagYes))
+        (extendCell Endo after Flag Flag (fun z => z flagNo)
+          (fun v => v alwaysNo) alwaysYes))
+  (pair flagYes flagYes)) := refl (pair flagYes flagYes)
+
+-- The two right factors are different constant functions. They do not commute.
+def orderMatters : Proof (Path (Prod Endo Endo)
+  (pair (after alwaysNo alwaysYes) (after alwaysYes alwaysNo))
+  (pair alwaysNo alwaysYes)) := refl (pair alwaysNo alwaysYes)
+def rightOrder : Proof (Path (Prod (Tw Endo) Endo)
+  (pair (twMul Endo after (pair identityBit alwaysNo) (pair identityBit alwaysYes))
+    (sandwich Endo after
+      (twMul Endo after (pair identityBit alwaysNo) (pair identityBit alwaysYes))
+      identityBit))
+  (pair (pair identityBit alwaysYes) alwaysYes)) :=
+  refl (pair (pair identityBit alwaysYes) alwaysYes)
+-- At the unit the first two functions agree. A suffix changes the visible bit.
+def suffixMatters : Proof (Path (Prod (Prod Flag Flag) (Prod Flag Flag))
+  (pair (pair (atNo identityBit) (atNo alwaysNo))
+    (pair (atNo (sandwich Endo after (pair identityBit alwaysYes) identityBit))
+          (atNo (sandwich Endo after (pair identityBit alwaysYes) alwaysNo))))
+  (pair (pair flagNo flagNo) (pair flagYes flagNo))) :=
+  refl (pair (pair flagNo flagNo) (pair flagYes flagNo))
+
+def enumerateTw : Proof (Path (Prod (Fin 4) (Fin 4))
+  (fst (twCodes Endo 4 endoCodes) (pair alwaysNo alwaysYes))
+  (pair (fin 4 0) (fin 4 3))) := refl (pair (fin 4 0) (fin 4 3))
+def reportNumbers : Proof (Path (Prod (Prod (Fin 4) (Fin 4)) (Prod (Fin 4) (Fin 4)))
+  (pair (pair (encodeReport unknown) (encodeReport yes))
+        (pair (encodeReport no) (encodeReport conflict)))
+  (pair (pair (fin 4 0) (fin 4 1)) (pair (fin 4 2) (fin 4 3)))) :=
+  refl (pair (pair (fin 4 0) (fin 4 1)) (pair (fin 4 2) (fin 4 3)))
+
+-- Carry the quotient through a dependent function before using the class.
+def signalVia : Proof ((p : Quotient Signals Endo Flag Flag reindex sampleAt) ->
+  Signals -> fst p) := fun p v => fst (snd (snd p)) v
+def twoInputs : Proof (Path (Prod (Prod Endo Endo) (Prod Flag Flag))
+  (pair (pair (signalVia signalQuotient firstSample)
+              (signalVia signalQuotient secondSample))
+        (pair (firstSample identityBit) (secondSample identityBit)))
+  (pair (pair identityBit identityBit) (pair flagNo flagYes))) :=
+  refl (pair (pair identityBit identityBit) (pair flagNo flagYes))
+def shifted : Proof (Path (Prod Flag Flag)
+  (pair (sampleAt flagNo (reindex alwaysYes firstSample))
+        (sampleAt flagYes (reindex alwaysNo firstSample)))
+  (pair flagYes flagNo)) := refl (pair flagYes flagNo)
+
+-- One fixed scope. A bit stands for the retained source in this example.
+def tags : Proof (Verdict -> Type 0) := fun v => Flag
+def tagged : Proof (Verdict -> Report tags) := fun v => pack v flagNo
+def oneStep : Proof (Verdict -> Reports tags) :=
+  fun v => appendReport tags (emptyReports tags) (tagged v)
+def allFour : Proof (Path (Prod (Prod Verdict Verdict) (Prod Verdict Verdict))
+  (pair (pair (reportClass tags (oneStep unknown)) (reportClass tags (oneStep yes)))
+        (pair (reportClass tags (oneStep no)) (reportClass tags (oneStep conflict))))
+  (pair (pair unknown yes) (pair no conflict))) :=
+  refl (pair (pair unknown yes) (pair no conflict))
+def pooled : Proof (Path (Prod Verdict Verdict)
+  (pair (reportClass tags (appendReport tags (oneStep yes) (pack no flagYes)))
+        (reportClass tags (appendReport tags (oneStep no) (pack yes flagYes))))
+  (pair conflict conflict)) := refl (pair conflict conflict)
+def retainTags : Proof (Path (Prod Verdict (Words tags))
+  (pair (reportClass tags (appendReport tags (oneStep yes) (pack yes flagYes)))
+        (fst (appendReport tags (oneStep yes) (pack yes flagYes))))
+  (pair yes (cons (pack yes flagNo) (cons (pack yes flagYes) (nil (Report tags)))))) :=
+  line (fun i => pair yes (cons (pack yes flagNo) (cons (pack yes flagYes) (nil (Report tags)))))
+
+-- Use both packages through their projected types, operations and bounds.
+def d7 : Proof CellPackage := reportsFor Unit (fun p => tags) unit (fun v => flagNo)
+def classifyD7 : Proof (Reports tags -> CellType d7) := classifyCell d7
+def classifyDual : Proof (Signals -> DualType signalPackage) := classifyTrace signalPackage
+def projected : Proof (Path (Prod (CellType d7) (DualType signalPackage))
+  (pair (classifyD7 (oneStep conflict)) (classifyDual firstSample))
+  (pair conflict identityBit)) := refl (pair conflict identityBit)
+def packageBounds : Proof (Path (Prod Nat Nat)
+  (pair (cellBound d7) (dualBound signalPackage)) (pair 4 4)) := refl (pair 4 4)
+def applyPackage : Proof ((p : CellPackage) -> (c : Tw (fst (fst p))) ->
+  (x : CellInput p) -> Path (CellType p)
+    (classifyCell p (surrounding (fst (fst p)) (fst (snd p)) (snd (snd (fst p))) c x))
+    (advanceCell p c (classifyCell p x))) :=
+  fun p c x => advanceLaw p c x
+def beforeAfter : Proof (Path Verdict (advanceCell d7
+  (pair (fst (oneStep yes)) (fst (oneStep no))) unknown) conflict) := refl conflict
+
+-- Shift a class without the original signal. Read both projected answers.
+def applyDual : Proof ((p : DualPackage) -> (c : fst (fst p)) ->
+  (v : TraceInput p) -> Path (DualType p)
+    (classifyTrace p (shiftCell (fst (fst p)) (snd (snd (fst p))) (fst (snd p)) c v))
+    (advanceTrace p c (classifyTrace p v))) :=
+  fun p c v => advanceTraceLaw p c v
+def afterUpdate : Proof (Path (Prod (CellType d7) Flag)
+  (pair (fst (cellReadout d7) unit
+           (advanceCell d7 (pair (fst (oneStep yes)) (fst (oneStep no))) unknown))
+        (fst (traceReadout signalPackage) flagNo
+           (advanceTrace signalPackage alwaysYes (classifyDual firstSample))))
+  (pair conflict flagYes)) := refl (pair conflict flagYes)
+def readBack : Proof ((w : Reports tags) -> (v : Signals) -> (b : Flag) ->
+  Path (Prod Verdict Flag)
+    (pair (reportObserver tags unit w) (sampleAt b v))
+    (pair (fst (cellReadout d7) unit (classifyD7 w))
+          (fst (traceReadout signalPackage) b (classifyDual v)))) :=
+  fun w v b => line (fun i => pair
+    (at (snd (cellReadout d7) unit w) i) (at (snd (traceReadout signalPackage) b v) i))
+
+-- A masking context loses a distinction that the empty context sees.
+def distinguish : Proof (Path (Prod (Prod Verdict Verdict) (Prod Verdict Verdict))
+  (pair (pair (sandwich Verdict pool (pair conflict unknown) yes)
+              (sandwich Verdict pool (pair conflict unknown) no))
+        (pair (sandwich Verdict pool (twUnit Verdict unknown) yes)
+              (sandwich Verdict pool (twUnit Verdict unknown) no)))
+  (pair (pair conflict conflict) (pair yes no))) :=
+  refl (pair (pair conflict conflict) (pair yes no))
+def separated : Proof (Apart yes conflict) := differentByCounter flagYes flagYes
+def wordAgreement : Proof (InContexts (Reports tags) (Tw (Words tags)) Unit Verdict
+  (reportContext tags) (reportObserver tags)
+  (oneStep conflict) (appendReport tags (oneStep yes) (tagged no))) :=
+  snd (finiteAgreement tags (oneStep conflict) (appendReport tags (oneStep yes) (tagged no)))
+    (fun a b => refl (pool (pool a conflict) b))
+
+-- Rule out every candidate witness for these invalid quotients.
+def noRefinement : Proof (Separates Signals Endo Flag Flag Signals reindex sampleAt
+  (fun v => v) -> Fin 0) :=
+  fun sep => bitDisjoint (ap (fun (v : Signals) => v identityBit)
+    (sep firstSample secondSample sameSamples))
+def noCoarseUpdate : Proof (Updates Signals Endo Flag reindex
+  (fun v => sampleAt flagNo v) -> Fin 0) :=
+  fun u => bitDisjoint (preserveClasses Signals Endo Flag reindex
+    (fun v => sampleAt flagNo v) u (fun f => flagNo) firstSample (refl flagNo) alwaysYes)
+def noCoarseRead : Proof (Readout Signals Flag Flag Flag sampleAt
+  (fun v => sampleAt flagNo v) -> Fin 0) :=
+  fun reads => bitDisjoint (follow Flag flagNo (fst reads flagYes flagNo) flagYes
+    (snd reads flagYes (fun f => flagNo))
+    (goBack Flag flagYes (fst reads flagYes flagNo) (snd reads flagYes firstSample)))
+
+def firstTag : Proof (Unit -> Reports tags -> Flag) :=
+  fun i w => fold (fun xs => Flag) flagNo (fun r xs rest => snd r) (fst w)
+def noTagReadout : Proof (Readout (Reports tags) Unit Flag Verdict
+  firstTag (reportClass tags) -> Fin 0) :=
+  fun reads => bitDisjoint (follow Flag flagNo (fst reads unit yes) flagYes
+    (snd reads unit (singleReport tags (pack yes flagNo)))
+    (goBack Flag flagYes (fst reads unit yes)
+      (snd reads unit (singleReport tags (pack yes flagYes)))))

@@ -1,0 +1,65 @@
+def earlyView : Proof EvidenceWindow :=
+  windowAt viewer currentScene buffer (moment 3) (revision 1)
+def recentView : Proof EvidenceWindow :=
+  windowAt viewer currentScene buffer (moment 5) (revision 2)
+def tabView : Proof EvidenceWindow := windowAt viewer currentScene label (moment 3) (revision 1)
+def wrongSceneView : Proof EvidenceWindow := windowAt viewer (sceneId 4) buffer (moment 3) (revision 1)
+def tooOldView : Proof EvidenceWindow := windowAt viewer currentScene buffer (moment 5) (revision 1)
+def oldAccess : Proof EvidenceWindow := windowAt expiredView currentScene buffer (moment 3) (revision 1)
+def beforeDeadline : Proof EvidenceWindow :=
+  windowAt (access (moment 3) intended) currentScene buffer (moment 3) (revision 1)
+def mix : Proof (EvidenceWindow -> Verdict) := fun w => hasQuestion w panel threeRecords
+def compareRevisions : Proof (Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (mix earlyView) (pair (mix recentView) (hasQuestion earlyView panel quoteEvidence)))
+  (pair conflict (pair no unknown))) := refl (pair conflict (pair no unknown))
+def screenBeforePool : Proof (Path (Prod Verdict (Prod Verdict (Prod Verdict (Prod Verdict Verdict))))
+  (pair (mix tabView) (pair (mix wrongSceneView)
+    (pair (mix tooOldView) (pair (mix oldAccess) (mix beforeDeadline)))))
+  (pair unknown (pair unknown (pair unknown (pair unknown unknown))))) :=
+  refl (pair unknown (pair unknown (pair unknown (pair unknown unknown))))
+def bothSources : Proof (Path (List RequestId)
+  (references panel earlyView pendingQuestion threeRecords)
+  (cons firstId (cons otherId (nil RequestId)))) :=
+  refl (cons firstId (cons otherId (nil RequestId)))
+def bareObservations : Proof (Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (hasQuestion earlyView panel entryPair)
+    (pair (mentions earlyView mark panel entryPair)
+      (mentions earlyView (cons (fin 1112064 65) blank) panel entryPair)))
+  (pair unknown (pair yes unknown))) := refl (pair unknown (pair yes unknown))
+def missingMaterial : Proof (Evidence panel) :=
+  pack (cons (observed panel ax firstId now privatePolicy unavailableAX none)
+    (nil (Observation panel))) (refl flagYes)
+def noNegative : Proof (Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (mentions recentView mark panel missingMaterial)
+    (pair (hasQuestion recentView panel missingMaterial)
+      (showsDiff recentView panel (emptyEvidence panel))))
+  (pair unknown (pair unknown unknown))) := refl (pair unknown (pair unknown unknown))
+
+-- Distinct questions on the same pane. Every request and read has a fresh ID.
+def observedLine : Proof (Nat -> Sample panel ax) := fun n =>
+  sample panel ax (sampleId n) early buffer linked (element 6) withText
+def askOnce : Proof (Nat -> Inquiry ax judgment -> Observation panel) := fun n job =>
+  snd (askAndRecord panel ax timeout (moment 7) funding (requestId n)
+    previous privatePolicy (observedLine n) (pack judgment job))
+def syntheticReport : Proof (Nat -> Condition -> Result Bytes -> Observation panel) :=
+  fun n c replyBytes => askOnce n
+    (inquire ax judgment languageModel (askCondition ax c) inputBytes 1 replyBytes)
+def conditionSet : Proof (Evidence panel) := pack
+  (cons (syntheticReport 41 (repository mark) positiveReply)
+  (cons (syntheticReport 42 (harness (runId 5)) negativeReply)
+  (cons (syntheticReport 43 pendingQuestion positiveReply)
+  (cons (syntheticReport 44 visibleDiff negativeReply)
+  (cons (syntheticReport 45 (mention blank) positiveReply)
+    (nil (Observation panel))))))) (refl flagYes)
+def individualConditions : Proof (Path (Prod Verdict (Prod Verdict (Prod Verdict (Prod Verdict Verdict))))
+  (pair (inRepo earlyView mark panel conditionSet)
+    (pair (runningHarness earlyView (runId 5) panel conditionSet)
+      (pair (hasQuestion earlyView panel conditionSet)
+        (pair (showsDiff earlyView panel conditionSet) (mentions earlyView blank panel conditionSet)))))
+  (pair yes (pair no (pair yes (pair no yes))))) :=
+  refl (pair yes (pair no (pair yes (pair no yes))))
+def requiredOnly : Proof (Path (Prod Verdict (Prod Verdict Verdict))
+  (pair (required earlyView mark panel conditionSet)
+    (pair (inRepo earlyView blank panel conditionSet)
+          (runningHarness earlyView (runId 6) panel conditionSet)))
+  (pair yes (pair unknown unknown))) := refl (pair yes (pair unknown unknown))

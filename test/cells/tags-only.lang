@@ -1,0 +1,2 @@
+def tagsOnly : Proof (Quotient Signals Endo Flag Flag reindex sampleAt) :=
+  pack Endo (pack 4 (pack readSignals endoCodes))

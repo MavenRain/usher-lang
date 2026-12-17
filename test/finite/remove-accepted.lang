@@ -1,0 +1,3 @@
+def lostTrue : Proof (Path (List (Sigma (x : Flag) (Path Flag x flagYes)))
+  (fst positiveBits) (nil (Sigma (x : Flag) (Path Flag x flagYes)))) :=
+  refl (fst positiveBits)

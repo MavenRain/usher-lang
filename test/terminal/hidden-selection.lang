@@ -1,0 +1,2 @@
+def visitsMissing : Proof (Path (Option Ledger)
+  (replay (cons (selectTab replacement) front)) (replay front)) := refl (replay front)

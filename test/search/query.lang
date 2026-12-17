@@ -1,0 +1,44 @@
+-- The intent depends on the ideal history. A query gets only a key
+-- and its frozen record. Another visit to this pane has a new epoch.
+def firstEpoch : Proof Intent := fun h t => pack
+  (Path Epoch (epochOf (end h)) (epoch 1))
+  (setFromDecision Epoch (identifierDecision 8) (epochOf (end h)) (epoch 1))
+def wantedOnce : Proof (Wanted firstEpoch h1) :=
+  pack panel (pair (refl flagYes) (refl (epoch 1)))
+def sameRecord : Proof ((A : Type 0) -> (q : Query A) -> (t : Target) ->
+  (x y : Evidence t) -> Path (Evidence t) x y -> Path A (q t x) (q t y)) :=
+  equalEvidence
+def sameSearch : Proof ((A B : Type 0) -> (p : Query A) -> (q : Query B) ->
+  (c : Catalog) -> Path (Rows (Prod A B))
+    (locate (Prod A B) (pairQ A B p q) c)
+    (zipByKey A B (locate A p c) (locate B q c) (refl (fst c)))) := locatePair
+
+def firstKey : Proof (KeyIn twoTargets) := pack panel (refl flagYes)
+def otherKey : Proof (KeyIn twoTargets) := pack peer (refl flagYes)
+def blankCatalog : Proof Catalog := pack twoTargets (fun k => emptyEvidence (fst k))
+def oneKey : Proof TargetSet := targetSet (cons panel (nil Target)) (refl flagYes)
+def beforeRead : Proof Catalog := pack oneKey (fun k => emptyEvidence (fst k))
+def tableEntry : Proof ((t : Target) -> Evidence t) :=
+  fun t => pack (cons (missed t shot otherId now privatePolicy hidden)
+    (nil (Observation t))) (refl flagYes)
+def afterRead : Proof Catalog := pack oneKey (fun k => tableEntry (fst k))
+def showGap : Proof (Query (Option Gap)) := fun t => gapAt t viewer otherId
+def showKey : Proof (Query Target) := fun t e => t
+def keyAndGap : Proof (Query (Prod Target (Option Gap))) := pairQ Target (Option Gap) showKey showGap
+def keepEveryKey : Proof (Path (Rows (Prod Target (Option Gap)))
+  (locate (Prod Target (Option Gap)) keyAndGap blankCatalog)
+  (pack twoTargets (fun k => pair (fst k) none))) :=
+  refl (locate (Prod Target (Option Gap)) keyAndGap blankCatalog)
+def bothKeys : Proof (Path (Prod Target Target)
+  (pair (snd (locate Target showKey blankCatalog) firstKey)
+    (snd (locate Target showKey blankCatalog) otherKey)) (pair panel peer)) :=
+  refl (pair panel peer)
+def mapConstant : Proof (Path (Rows Verdict)
+  (locate Verdict (mapQ Verdict Verdict neg (pureQ Verdict yes)) blankCatalog)
+  (pack twoTargets (fun k => no))) := refl (locate Verdict (pureQ Verdict no) blankCatalog)
+def firstOnly : Proof (KeyIn oneKey) := pack panel (refl flagYes)
+def observedChange : Proof (Path (Prod (Option Gap) (Option Gap))
+  (pair (snd (locate (Option Gap) showGap beforeRead) firstOnly)
+    (snd (locate (Option Gap) showGap afterRead) firstOnly))
+  (pair none (some (readGap otherId shot now hidden)))) :=
+  refl (pair (absent Gap) (found Gap (readGap otherId shot now hidden)))

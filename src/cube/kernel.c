@@ -25,7 +25,7 @@ int cube_reserved(const char *name) {
     "fst", "snd", "Equiv", "Glue", "glue", "unglue", "ua",
     "isContr", "isProp", "isSet", "Trunc", "inc", "truncProp", "recTrunc",
     "Aff", "Once", "Ticket", "Target", "Guard", "require", "useId", "ticketData",
-    "UseId", "TicketData", "Failure", "Result", "Act", "split"
+    "UseId", "TicketData", "Failure", "Result", "Act", "split", "Text"
   };
   unsigned i;
   for (i = 0; i < sizeof names / sizeof names[0]; i++)
@@ -59,7 +59,7 @@ static void init(K *k, Machine *m) {
   k->nat = atom(k, K_NAT, k->u[0]);
   k->unit = atom(k, K_UNIT, k->u[0]);
   k->flag = atom(k, K_FLAG, k->u[0]);
-  k->target = atom(k, K_TARGET, k->u[0]);
+  k->target = target_type(k);
   k->data = atom(k, K_DATA_TYPE, k->u[0]);
   k->use = atom(k, K_USE_TYPE, k->u[0]);
   k->failure = atom(k, K_FAILURE, k->u[0]);
@@ -130,9 +130,11 @@ static Node *lambda(K *k, const Term *t, Node *hint) {
   v = bind_body(k, t, x, expected, 0);
   captured = k->touched;
   k->touched = saved | captured;
-  if (once) return node(k, K_LAM, hint, x, v, NULL, NULL);
-  if (captured)
+  if (!once && captured)
     return fail(k, "CUBE_CAPTURE", "a reusable function cannot capture affine data. Use Once");
+  /* With a known function type, bind_body checked any annotation and
+     checked v at the instantiated codomain. We can reuse that type. */
+  if (hint) return node(k, K_LAM, hint, x, v, NULL, NULL);
   return lam(k, x, v);
 }
 
@@ -271,6 +273,8 @@ static Node *primitive(K *k, const Spine *s, Node *hint) {
     return map_path(k, v, p);
   }
   v = kan_form(k, s);
+  if (v) return v;
+  v = data_form(k, s, hint);
   if (v) return v;
   v = logic_form(k, s, hint);
   if (v) return v;

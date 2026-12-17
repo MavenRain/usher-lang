@@ -1,0 +1,56 @@
+-- Search the supplied letters. A failed search rules out every
+-- witness on this list. A success supplies an actual input.
+def Seek : Proof ((A : Type 0) -> (A -> Type 0) -> List A -> Type 0) :=
+  fun A P xs => Sum (Sigma (a : A) (P a)) (Throughout A (fun a => P a -> Fin 0) xs)
+def seek : Proof ((A : Type 0) -> (P : A -> Type 0) -> ((x : A) -> Choice (P x)) ->
+  (xs : List A) -> Seek A P xs) := fun A P choose xs =>
+  fold (fun l => Seek A P l)
+    (inr (fun x w h => noEntry A x (fst w) (fst (snd w)) (snd (snd w))))
+    (fun x tail ih => either (fun p => inl (pack x p))
+      (fun noX => either (fun w => inl w)
+        (fun rest => inr (allEntries A (fun a => P a -> Fin 0) x tail noX rest))
+        ih) (choose x)) xs
+def decideSome : Proof ((A : Type 0) -> Alphabet A -> (P : A -> Type 0) ->
+  ((x : A) -> Choice (P x)) -> Choice (Sigma (a : A) (P a))) := fun A xs P choose =>
+  either (fun w => inl w) (fun f => inr (fun w => f (fst w) (snd xs (fst w)) (snd w)))
+    (seek A P choose (fst xs))
+def byDecision : Proof ((P : Type 0) -> Choice P -> Trunc P -> P) := fun P c t =>
+  either (fun w => w) (fun f => absurd P
+    (recTrunc (Fin 0) (fun x y => absurd (Path (Fin 0) x y) x) f t)) c
+
+-- The same output can come from several inputs. It carries only
+-- the proposition that some input maps to it.
+def Preimage : Proof ((A B : Type 0) -> (A -> B) -> B -> Type 0) :=
+  fun A B f b => Sigma (a : A) (Path B (f a) b)
+def Output : Proof ((A B : Type 0) -> (A -> B) -> Type 0) :=
+  fun A B f => Sigma (b : B) (Trunc (Preimage A B f b))
+def outputOf : Proof ((A B : Type 0) -> (f : A -> B) -> A -> Output A B f) :=
+  fun A B f a => pack (f a) (inc (pack a (refl (f a))))
+def outputPath : Proof ((A B : Type 0) -> (f : A -> B) -> (x y : Output A B f) ->
+  Path B (fst x) (fst y) -> Path (Output A B f) x y) := fun A B f x y p =>
+  line (fun i => pack (at p i) (at (overProperty B (fun b => Trunc (Preimage A B f b))
+    (fun b => truncProp (Preimage A B f b)) x y p) i))
+def preimageOf : Proof ((A B : Type 0) -> (f : A -> B) -> Alphabet A -> DecisionOn B ->
+  (z : Output A B f) -> Preimage A B f (fst z)) := fun A B f xs decide z =>
+  byDecision (Preimage A B f (fst z))
+    (decideSome A xs (fun a => Path B (f a) (fst z)) (fun a => decide (f a) (fst z))) (snd z)
+def listOutput : Proof ((A B : Type 0) -> (f : A -> B) -> (xs : Alphabet A) ->
+  (z : Output A B f) -> Preimage A B f (fst z) ->
+  Occurs (Output A B f) z (images A (Output A B f) (outputOf A B f) (fst xs))) :=
+  fun A B f xs z w => transport (fun i => Occurs (Output A B f)
+    (at (outputPath A B f (outputOf A B f (fst w)) z (snd w)) i)
+    (images A (Output A B f) (outputOf A B f) (fst xs)))
+    (imageBound A (Output A B f) (outputOf A B f) xs (fst w))
+def outputAlphabet : Proof ((A B : Type 0) -> (f : A -> B) -> Alphabet A ->
+  DecisionOn B -> Alphabet (Output A B f)) := fun A B f xs decide =>
+  pack (images A (Output A B f) (outputOf A B f) (fst xs))
+    (fun z => listOutput A B f xs z (preimageOf A B f xs decide z))
+def rangeQuery : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (A B : Type 0) ->
+  (f : A -> B) -> DecisionOn B -> BoundedQuery d h A -> BoundedQuery d h (Output A B f)) :=
+  fun d h A B f decide q => mapBounded d h A (Output A B f) (outputOf A B f)
+    (outputAlphabet A B f (fst (snd q)) decide) q
+def recoverMapped : Proof ((d : Nat) -> (h : Chart QueryPoint d) ->
+  (A B : Type 0) -> (f : A -> B) -> (decide : DecisionOn B) ->
+  (q : BoundedQuery d h A) -> Path (Query B)
+    (mapQ (Output A B f) B (fun z => fst z) (fst (rangeQuery d h A B f decide q)))
+    (mapQ A B f (fst q))) := fun d h A B f decide q => refl (mapQ A B f (fst q))

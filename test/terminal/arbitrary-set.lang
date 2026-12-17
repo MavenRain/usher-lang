@@ -1,0 +1,2 @@
+def uncheckedSet : Proof ((X : Type 0) -> isSet X) :=
+  fun X x y p q => refl p

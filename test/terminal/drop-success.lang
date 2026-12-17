@@ -1,0 +1,2 @@
+def noSuccess : Proof (Result Target -> Flag) :=
+  fun r => either (fun f => flagNo) r

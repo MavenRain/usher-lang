@@ -1,0 +1,39 @@
+-- Distinct identities can display the same surface.
+def panel : Proof Target := target (provider 1) (endpoint 2) (incarnation 3)
+def peer : Proof Target := target (provider 1) (endpoint 4) (incarnation 3)
+def remote : Proof Target := target (provider 8) (endpoint 2) (incarnation 3)
+def replacement : Proof Target := target (provider 1) (endpoint 2) (incarnation 4)
+def identityCases : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (sameTarget panel panel)
+    (pair (sameTarget panel peer) (pair (sameTarget panel remote) (sameTarget panel replacement))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo flagNo)))
+def appA : Proof Application := application 1
+def winA : Proof Window := window 2
+def tabA : Proof Tab := tab 3
+def paneA : Proof Pane := pane 4
+def here : Proof Place := place appA winA tabA paneA
+def beside : Proof Place := place appA winA tabA (pane 5)
+def behind : Proof Place := place appA winA (tab 4) paneA
+def elsewhere : Proof Place := place appA (window 6) tabA paneA
+def otherApp : Proof Place := place (application 7) winA tabA paneA
+def grouping : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (sameTab here beside) (pair (samePlace here beside)
+    (pair (sameTab here behind) (pair (sameTab here elsewhere) (sameTab here otherApp)))))
+  (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))
+
+def blank : Proof Text := nil (Fin 1112064)
+def mark : Proof Text := cons (fin 1112064 42) blank
+def boxA : Proof Rect := rect 12 8 2 1
+def view : Proof Viewport := viewport flagYes (scroll 9) boxA
+def initial : Proof Surface := surface here flagYes view blank (some (runId 5))
+def updated : Proof Surface := surface here flagYes view mark none
+def neighboring : Proof Surface := surface beside flagYes
+  (viewport flagYes (scroll 9) (rect 14 8 1 1)) blank none
+def background : Proof Surface := surface behind flagNo view blank none
+def panes : Proof LiveMap := cons (pair panel initial) (cons (pair peer neighboring) (nil Row))
+def lookups : Proof (Path (Prod (Option Surface) (Prod (Option Surface) (Option Surface)))
+  (pair (lookup panel panes) (pair (lookup peer panes) (lookup replacement panes)))
+  (pair (some initial) (pair (some neighboring) none))) :=
+  refl (pair (lookup panel panes) (pair (lookup peer panes) (lookup replacement panes)))

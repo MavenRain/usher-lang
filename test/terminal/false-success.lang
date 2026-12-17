@@ -1,0 +1,3 @@
+def timeoutRead : Proof (Path (Result (Sample panel ax))
+  (readHere (failure (Reply ax) timeout)) (success (Sample panel ax) textSample)) :=
+  refl (success (Sample panel ax) textSample)

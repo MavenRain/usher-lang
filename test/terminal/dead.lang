@@ -1,0 +1,1 @@
+def obsolete : Proof (Live h5 panel) := refl flagYes

@@ -1,0 +1,2 @@
+def ignoreUpdate : Proof (Path (VectorOf 2 Verdict)
+  (sampleTape 2 Verdict (roll 2 Verdict switchIndex echoLetters)) lettersAt) := refl lettersAt

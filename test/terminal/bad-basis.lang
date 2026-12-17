@@ -1,0 +1,2 @@
+def wrongOrigin : Proof (Sample panel ax) :=
+  sample panel ax (sampleId 11) early buffer linked windowLink withText

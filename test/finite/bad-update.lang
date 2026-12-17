@@ -1,0 +1,4 @@
+def wrongOrder : Proof ((g h : Reindex 3) -> (v : VectorOf 3 (Prod Verdict Verdict)) ->
+  Path (VectorOf 3 (Prod Verdict Verdict))
+    (rearrange 3 (Prod Verdict Verdict) h (rearrange 3 (Prod Verdict Verdict) g v))
+    (rearrange 3 (Prod Verdict Verdict) (composeIndex 3 h g) v)) := anyShift

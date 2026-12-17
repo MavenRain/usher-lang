@@ -1,0 +1,15 @@
+-- Structural induction. The step sees the exact tail in its hypothesis.
+def listInd : Proof ((A : Type 0) -> (P : List A -> Type 0) -> P (nil A) ->
+  ((x : A) -> (xs : List A) -> P xs -> P (cons x xs)) ->
+  (xs : List A) -> P xs) :=
+  fun A P z s xs => fold P z s xs
+def copyList : Proof ((A : Type 0) -> List A -> List A) :=
+  fun A xs => listInd A (fun ys => List A) (nil A) (fun x ys r => cons x r) xs
+def copyLaw : Proof ((A : Type 0) -> (xs : List A) ->
+  Path (List A) (copyList A xs) xs) :=
+  fun A xs => listInd A (fun ys => Path (List A) (copyList A ys) ys)
+    (refl (nil A)) (fun x ys ih => line (fun i => cons x (at ih i))) xs
+def copied : Proof (Path (List Flag)
+  (copyList Flag (cons flagYes (cons flagNo (nil Flag))))
+  (cons flagYes (cons flagNo (nil Flag)))) :=
+  refl (cons flagYes (cons flagNo (nil Flag)))

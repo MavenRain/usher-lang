@@ -1,0 +1,1 @@
+def inferNo : Proof (Path Verdict (hasQuestion recentView panel missingMaterial) no) := refl no

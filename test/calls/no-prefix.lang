@@ -1,0 +1,3 @@
+def ignoreContexts : Proof (Path (Prod Hist Verdict)
+  (seeEndAt (surroundBatch Instruction (pair (fst legA) (nil Instruction)) legB))
+  (seeEndAt legB)) := refl (seeEndAt legB)

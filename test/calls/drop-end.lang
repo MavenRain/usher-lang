@@ -1,0 +1,2 @@
+def onlyResult : Proof (Path (Prod Hist Verdict) (seeEndAt legA) (seeEndAt tripSteps)) :=
+  refl (seeEndAt legA)

@@ -1,0 +1,3 @@
+def wrongKey : Proof (Path Target (fst (fromPosition twoTargets peer
+  (afterHead Target peer panel (cons peer (nil Target)) (atHead Target peer (nil Target))))) panel) :=
+  refl panel

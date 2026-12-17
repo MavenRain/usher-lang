@@ -1,0 +1,18 @@
+def evidenceAt : Proof (Failure -> Moment -> ModelId ->
+  Option (Prod (Transcript panel ax) (Result Flag))) := fun f time who =>
+  privateEvidence panel ax Flag time who (modelCheck f funding outbound inbound)
+def savedResponse : Proof (Prod (Transcript panel ax) (Result Flag)) :=
+  pair packet (success Flag flagYes)
+def readPrivate : Proof ((f : Failure) ->
+  Path (Prod (Option (Prod (Transcript panel ax) (Result Flag)))
+    (Prod (Option (Prod (Transcript panel ax) (Result Flag)))
+      (Option (Prod (Transcript panel ax) (Result Flag)))))
+    (pair (evidenceAt f (moment 19) intended)
+      (pair (evidenceAt f (moment 20) intended) (evidenceAt f (moment 19) (modelId 9))))
+    (pair (some savedResponse) (pair none none))) :=
+  fun f => refl (pair (evidenceAt f (moment 19) intended)
+    (pair (evidenceAt f (moment 20) intended) (evidenceAt f (moment 19) (modelId 9))))
+def noExchange : Proof ((f : Failure) -> (who : ModelId) -> (time : Moment) ->
+  Path (Option (Prod (Transcript panel ax) (Result Flag)))
+    (privateEvidence panel ax Flag time who (blocked funding f)) none) :=
+  fun f who time => refl (absent (Prod (Transcript panel ax) (Result Flag)))

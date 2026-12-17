@@ -1,0 +1,31 @@
+-- A checked sum must retain absence on overflow, including after substitution.
+def bump : Proof (Nat -> Option Nat) := fun n => checkedAdd n 1
+def checkWords : Proof (Path (Prod (Option Nat) (Prod (Option Nat) (Prod Flag Flag)))
+  (pair (bump 18446744073709551614)
+    (pair (bump 18446744073709551615)
+      (pair (natLe 18446744073709551615 0) (natEq 7 7))))
+  (pair (some 18446744073709551615) (pair none (pair flagNo flagYes)))) :=
+  refl (pair (bump 18446744073709551614)
+    (pair (bump 18446744073709551615)
+      (pair (natLe 18446744073709551615 0) (natEq 7 7))))
+
+def byWidth : Proof ((w : Nat) -> Nat -> Option (Fin w)) :=
+  fun w i => checkedFin w i
+def checkWidths : Proof (Path (Prod (Option (Fin 0)) (Prod (Option (Fin 2)) (Option (Fin 2))))
+  (pair (byWidth 0 0) (pair (byWidth 2 1) (byWidth 2 2)))
+  (pair none (pair (some (fin 2 1)) none))) :=
+  refl (pair (byWidth 0 0) (pair (byWidth 2 1) (byWidth 2 2)))
+def offset : Proof ((w : Nat) -> Fin w -> Nat -> Nat) :=
+  fun w i n => natSub (indexOf i) n
+def atLimit : Proof (Path (Prod Nat Nat)
+  (pair (offset 3 (fin 3 2) 1) (offset 3 (fin 3 0) 2)) (pair 1 0)) :=
+  refl (pair 1 0)
+
+def title : Proof Text := cons (fin 1112064 65) (nil (Fin 1112064))
+def emptyField : Proof (Option Text) := some (nil (Fin 1112064))
+def missingField : Proof (Option Text) := none
+def present : Proof (Option Text -> Flag) :=
+  fun v => either (fun u => flagNo) (fun t => flagYes) v
+def meaning : Proof (Path (Prod Flag Flag)
+  (pair (present emptyField) (present missingField)) (pair flagYes flagNo)) :=
+  refl (pair flagYes flagNo)

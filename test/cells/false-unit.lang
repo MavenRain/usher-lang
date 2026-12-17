@@ -1,0 +1,2 @@
+def badUnit : Proof (Monoid Endo alwaysNo after) :=
+  pair (fun x => refl (pair x x)) (fun x y z => refl (after x (after y z)))

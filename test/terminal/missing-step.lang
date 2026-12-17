@@ -1,0 +1,2 @@
+def forgetReturn : Proof (Updates Attempt (Tw Steps) Segment stepContext classifySteps) :=
+  pack (fun p v => v) (fun p w => refl (classifySteps w))

@@ -1,0 +1,163 @@
+-- The order of the seven arms is the order in D3.
+def gone : Proof Failure := fin Failure 0
+def denied : Proof Failure := fin Failure 1
+def unsupported : Proof Failure := fin Failure 2
+def hidden : Proof Failure := fin Failure 3
+def unbound : Proof Failure := fin Failure 4
+def changed : Proof Failure := fin Failure 5
+def timeout : Proof Failure := fin Failure 6
+def failure : Proof ((A : Type 0) -> Failure -> Result A) := fun A f => inl f
+def success : Proof ((A : Type 0) -> A -> Result A) := fun A x => inr x
+def onFailure : Proof ((A : Type 0) -> A -> A -> A -> A -> A -> A -> A -> Failure -> A) :=
+  fun A a b c d e f g reason => fold (fun r => A) a b c d e f g reason
+def continueWith : Proof ((A C : Type 0) -> Result A -> (A -> Result C) -> Result C) :=
+  fun A C r k => either (failure C) k r
+def problem : Proof ((A : Type 0) -> Result A -> Option Failure) :=
+  fun A r => either (found Failure) (fun x => none) r
+
+def Channel : Proof (Type 0) := Fin 256
+def RGBA : Proof (Type 0) := Prod (Prod Channel Channel) (Prod Channel Channel)
+def rgba : Proof (Channel -> Channel -> Channel -> Channel -> RGBA) :=
+  fun r g b a => pair (pair r g) (pair b a)
+def Pixels : Proof (Nat -> Nat -> Type 0) := fun w h => Prod (Fin w) (Fin h) -> RGBA
+def Holds : Proof (Flag -> Type 0) := fun a => Path Flag a flagYes
+def Positive : Proof (Nat -> Type 0) := fun n => Holds (natLe 1 n)
+def Shot : Proof (Type 0) := Sigma (w : Nat) (Sigma (h : Nat)
+  (Prod (Positive w) (Prod (Positive h) (Pixels w h))))
+def image : Proof ((w h : Nat) -> Positive w -> Positive h -> Pixels w h -> Shot) :=
+  fun w h pw ph px => pack w (pack h (pair pw (pair ph px)))
+def pixelAt : Proof (Shot -> Nat -> Nat -> Option RGBA) := fun pic x y =>
+  onOption (Fin (fst pic)) (Option RGBA) none (fun i =>
+    onOption (Fin (fst (snd pic))) (Option RGBA) none
+      (fun j => some (snd (snd (snd (snd pic))) (pair i j)))
+      (checkedFin (fst (snd pic)) y)) (checkedFin (fst pic) x)
+
+-- Work in pane coordinates. Compare distances before adding offsets.
+def width : Proof (Rect -> Nat) := fun r => fst (snd r)
+def height : Proof (Rect -> Nat) := fun r => snd (snd r)
+def leftX : Proof (Rect -> Nat) := fun r => fst (fst r)
+def topY : Proof (Rect -> Nat) := fun r => snd (fst r)
+def room : Proof (Nat -> Nat -> Flag) := fun pos size =>
+  bothTrue (natLe 1 size) (available Nat (checkedAdd pos (natSub size 1)))
+def validRect : Proof (Rect -> Flag) := fun r =>
+  bothTrue (room (leftX r) (width r)) (room (topY r) (height r))
+def fitsAxis : Proof (Nat -> Nat -> Nat -> Nat -> Flag) := fun start size pos extent =>
+  bothTrue (natLe start pos)
+    (bothTrue (natLe extent size) (natLe (natSub pos start) (natSub size extent)))
+def inside : Proof (Rect -> Rect -> Flag) := fun frame clip =>
+  bothTrue (validRect clip) (bothTrue (validRect frame)
+    (bothTrue (fitsAxis (leftX frame) (width frame) (leftX clip) (width clip))
+              (fitsAxis (topY frame) (height frame) (topY clip) (height clip))))
+def Axis : Proof (Nat -> Nat -> Nat -> Type 0) := fun offset extent limit =>
+  Sigma (translate : Fin extent -> Fin limit) ((i : Fin extent) ->
+    Path (Option Nat) (checkedAdd offset (indexOf i)) (found Nat (indexOf (translate i))))
+def Transform : Proof (Rect -> Rect -> Type 0) := fun frame clip =>
+  Prod (Holds (inside frame clip))
+    (Prod (Axis (natSub (leftX clip) (leftX frame)) (width clip) (width frame))
+          (Axis (natSub (topY clip) (topY frame)) (height clip) (height frame)))
+
+def takeLeft : Proof ((a b : Flag) -> Holds (bothTrue a b) -> Holds a) :=
+  fun a b => flagIf a (fun x => Holds (bothTrue x b) -> Holds x)
+    (fun p => refl flagYes) (fun p => p)
+def takeRight : Proof ((a b : Flag) -> Holds (bothTrue a b) -> Holds b) :=
+  fun a b => flagIf a (fun x => Holds (bothTrue x b) -> Holds b)
+    (fun p => p) (fun p => transport (fun i => flagIf (at p i) (Holds b) Unit) unit)
+def positiveSize : Proof ((pos size : Nat) -> Holds (room pos size) -> Positive size) :=
+  fun pos size => takeLeft (natLe 1 size) (available Nat (checkedAdd pos (natSub size 1)))
+def cropImage : Proof ((r : Rect) -> Holds (validRect r) -> Pixels (width r) (height r) -> Shot) :=
+  fun r ok => image (width r) (height r)
+    (positiveSize (leftX r) (width r)
+      (takeLeft (room (leftX r) (width r)) (room (topY r) (height r)) ok))
+    (positiveSize (topY r) (height r)
+      (takeRight (room (leftX r) (width r)) (room (topY r) (height r)) ok))
+def crop : Proof ((frame clip : Rect) -> Transform frame clip ->
+  Pixels (width frame) (height frame) -> Shot) :=
+  fun frame clip tr px => cropImage clip
+    (takeLeft (validRect clip) (bothTrue (validRect frame)
+      (bothTrue (fitsAxis (leftX frame) (width frame) (leftX clip) (width clip))
+                (fitsAxis (topY frame) (height frame) (topY clip) (height clip)))) (fst tr))
+    (fun p => px (pair (fst (fst (snd tr)) (fst p)) (fst (snd (snd tr)) (snd p))))
+
+def TextRange : Proof (Type 0) := Sigma (lo : Nat) (Sigma (hi : Nat) (Holds (natLe lo hi)))
+def textRange : Proof ((lo hi : Nat) -> Holds (natLe lo hi) -> TextRange) :=
+  fun lo hi proof => pack lo (pack hi proof)
+def Interval : Proof (Type 0) := Sigma (lo : Moment) (Sigma (hi : Moment)
+  (Holds (natLe (snd lo) (snd hi))))
+def interval : Proof ((lo hi : Moment) -> Holds (natLe (snd lo) (snd hi)) -> Interval) :=
+  fun lo hi proof => pack lo (pack hi proof)
+def Stamp : Proof (Type 0) := Prod Interval (Option Revision)
+def stamp : Proof ((lo hi : Moment) -> Holds (natLe (snd lo) (snd hi)) ->
+  Option Revision -> Stamp) := fun lo hi proof rev => pair (interval lo hi proof) rev
+def Scope : Proof (Type 0) := Sum Unit (Sum ScrollPosition (Sum TextRange (Sum Rect Unit)))
+def tabLabel : Proof Scope := inl unit
+def atScroll : Proof (ScrollPosition -> Scope) := fun p => inr (inl p)
+def range : Proof (TextRange -> Scope) := fun r => inr (inr (inl r))
+def region : Proof (Rect -> Scope) := fun r => inr (inr (inr (inl r)))
+def wholeWindow : Proof Scope := inr (inr (inr (inr unit)))
+def Request : Proof (Type 0) := Prod Scope (Prod Moment (Option Revision))
+def request : Proof (Scope -> Moment -> Option Revision -> Request) :=
+  fun s start rev => pair s (pair start rev)
+
+def during : Proof (Interval -> Stamp -> Flag) := fun call a =>
+  bothTrue (natLe (snd (fst call)) (snd (fst (fst a))))
+    (natLe (snd (fst (snd (fst a)))) (snd (fst (snd call))))
+def matchesRevision : Proof (Option Revision -> Option Revision -> Flag) := fun want got =>
+  onOption Revision Flag flagYes (fun r => onOption Revision Flag flagNo (sameId 12 r) got) want
+def fresh : Proof (Interval -> Request -> Stamp -> Flag) := fun call want a =>
+  bothTrue (during call a) (bothTrue (natLe (snd (fst (snd want))) (snd (fst (fst a))))
+    (matchesRevision (snd (snd want)) (snd a)))
+
+def sameRect : Proof (Rect -> Rect -> Flag) := fun p q =>
+  bothTrue (bothTrue (natEq (leftX p) (leftX q)) (natEq (topY p) (topY q)))
+    (bothTrue (natEq (width p) (width q)) (natEq (height p) (height q)))
+def sameRange : Proof (TextRange -> TextRange -> Flag) := fun r s =>
+  bothTrue (natEq (fst r) (fst s)) (natEq (fst (snd r)) (fst (snd s)))
+def onScope : Proof ((A : Type 0) -> A -> (ScrollPosition -> A) ->
+  (TextRange -> A) -> (Rect -> A) -> A -> Scope -> A) := fun A label view text area full scope =>
+  either (fun u => label) (fun a => either view (fun b =>
+    either text (fun c => either area (fun u => full) c) b) a) scope
+def isLabel : Proof (Scope -> Flag) :=
+  onScope Flag flagYes (fun v => flagNo) (fun t => flagNo) (fun r => flagNo) flagNo
+def isWhole : Proof (Scope -> Flag) :=
+  onScope Flag flagNo (fun v => flagNo) (fun t => flagNo) (fun r => flagNo) flagYes
+def sameScope : Proof (Scope -> Scope -> Flag) :=
+  onScope (Scope -> Flag) isLabel
+    (fun v => onScope Flag flagNo (sameId 13 v) (fun t => flagNo) (fun r => flagNo) flagNo)
+    (fun t => onScope Flag flagNo (fun v => flagNo) (sameRange t) (fun r => flagNo) flagNo)
+    (fun r => onScope Flag flagNo (fun v => flagNo) (fun t => flagNo) (sameRect r) flagNo)
+    isWhole
+
+def Source : Proof (Type 0) := Fin 2
+def ax : Proof Source := fin 2 0
+def shot : Proof Source := fin 2 1
+def isAX : Proof (Source -> Flag) := fun s => fold (fun i => Flag) flagYes flagNo s
+def AX : Proof (Type 0) := Prod AXTree (Prod (Option Text) (Option TextRange))
+def Payload : Proof (Source -> Type 0) := fun s => flagIf (isAX s) AX Shot
+def accessible : Proof (AXTree -> Option Text -> Option TextRange -> Payload ax) :=
+  fun tree text bounds => pair tree (pair text bounds)
+def textOf : Proof (Payload ax -> Option Text) := fun a => fst (snd a)
+def rangeOf : Proof (Payload ax -> Option TextRange) := fun a => snd (snd a)
+
+-- Record the trusted association separately from displayed data.
+def Binding : Proof (Target -> Type 0) := fun t =>
+  Sigma (u : Target) (Prod SceneId (Path Target t u))
+def associate : Proof ((t u : Target) -> SceneId -> Path Target t u -> Binding t) :=
+  fun t u scene proof => pack u (pair scene proof)
+def Capture : Proof (Type 0) := Sigma (frame : Rect) (Sigma (paneBox : Rect)
+  (Sigma (clip : Rect) (Prod (Holds (inside paneBox clip)) (Transform frame clip))))
+def capture : Proof ((frame paneBox clip : Rect) -> Holds (inside paneBox clip) ->
+  Transform frame clip -> Capture) :=
+  fun frame paneBox clip within tr => pack frame (pack paneBox (pack clip (pair within tr)))
+def Basis : Proof (Source -> Type 0) := fun s => flagIf (isAX s) Element Capture
+def Sample : Proof (Target -> Source -> Type 0) := fun t s =>
+  Prod SampleId (Prod Stamp (Prod Scope (Prod (Binding t) (Prod (Basis s) (Payload s)))))
+def SomeSample : Proof (Target -> Type 0) := fun t => Sigma (s : Source) (Sample t s)
+def sample : Proof ((t : Target) -> (s : Source) -> SampleId -> Stamp -> Scope ->
+  Binding t -> Basis s -> Payload s -> Sample t s) :=
+  fun t s i a r b m x => pair i (pair a (pair r (pair b (pair m x))))
+def acquired : Proof ((t : Target) -> (s : Source) -> Sample t s -> Stamp) :=
+  fun t s x => fst (snd x)
+def scopeOf : Proof ((t : Target) -> (s : Source) -> Sample t s -> Scope) :=
+  fun t s x => fst (snd (snd x))
+def body : Proof ((t : Target) -> (s : Source) -> Sample t s -> Payload s) :=
+  fun t s x => snd (snd (snd (snd (snd x))))

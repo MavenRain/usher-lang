@@ -1,0 +1,36 @@
+-- The agent can still be looking at a different tab during the call.
+def atRadio : Proof Cut := cut h2 currentScene span (some (revision 1))
+def readAcross : Proof (Completed (Result (Sample panel ax))
+  (readAct h1 atRadio leaveCut panel ax previous receiveAX)
+  h1 (success (Sample panel ax) textSample) h2) :=
+  inc (pair (refl h1) (refl (pair (success (Sample panel ax) textSample) h2)))
+def surveyed : Proof (Completed (Result Inventory)
+  (surveyAct beforeVisit atTabs (idleCut beforeVisit) search (report reports))
+  beforeVisit (success Inventory partialScan) beforeVisit) :=
+  inc (pair (refl beforeVisit) (refl (pair (success Inventory partialScan) beforeVisit)))
+def resolved : Proof (Completed (Result Target)
+  (resolveAct beforeVisit atTabs (idleCut beforeVisit) labelHint direct)
+  beforeVisit (success Target panel) beforeVisit) :=
+  inc (pair (refl beforeVisit) (refl (pair (success Target panel) beforeVisit)))
+def afterVisit : Proof Hist :=
+  record selectedPeer (pair (state switched broadcast (epoch 1)) (nil Target)) tabSelection
+def changedVisit : Proof (VisitEnd atTabs (visit atTabs labelHint obscured direct) afterVisit) :=
+  refl (pair selectedPeer (fst (snd afterVisit)))
+def visibleFailure : Proof (Completed (Result Target)
+  (visitAct beforeVisit atTabs (idleCut beforeVisit) labelHint obscured direct)
+  beforeVisit (failure Target changed) afterVisit) :=
+  inc (pair (refl beforeVisit) (pair (refl (failure Target changed)) changedVisit))
+def freshTab : Proof Cut := cut afterVisit currentScene span (some (revision 1))
+def tabRecheck : Proof (Completed (Result Target)
+  (visitAct beforeVisit atTabs (idleCut beforeVisit) labelHint obscured confirmed)
+  beforeVisit (success Target remote) afterVisit) :=
+  inc (pair (refl beforeVisit) (pair (refl (success Target remote))
+    (refl (pair selectedPeer (fst (snd afterVisit))))))
+def readAfterVisit : Proof (Interaction (Result (Sample remote ax))) :=
+  readAct afterVisit freshTab (idleCut afterVisit) remote ax askLabel labelReply
+def remoteLabel : Proof (Sample remote ax) :=
+  sample remote ax (sampleId 11) early label
+    (associate remote remote currentScene (refl remote)) (element 6) emptyText
+def secondInspection : Proof (Completed (Result (Sample remote ax)) readAfterVisit
+  afterVisit (success (Sample remote ax) remoteLabel) afterVisit) :=
+  inc (pair (refl afterVisit) (refl (pair (success (Sample remote ax) remoteLabel) afterVisit)))

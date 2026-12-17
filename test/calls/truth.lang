@@ -1,0 +1,23 @@
+def twoPredicates : Proof (Probes 2 (Fin 2 -> hProp)) := fun f i => f i
+def truthValues : Proof (TruthImage 2 (Fin 2 -> hProp) twoPredicates) :=
+  truthImage 2 (Fin 2 -> hProp) twoPredicates (fin 2 0)
+    (fun v => pack (fun i => bitTruth (v i)) (fun i => pair (fun x => x) (fun x => x)))
+def rejectedBit : Proof hProp := bitTruth flagNo
+def unknownAtZero : Proof (Fin 2 -> hProp) := fun i =>
+  bitTruth (fold (fun j => Flag) flagNo flagYes i)
+def tested : Proof (Tested 2 (Fin 2 -> hProp) twoPredicates) :=
+  testByDecision 2 (Fin 2 -> hProp) twoPredicates unknownAtZero (fun i =>
+    flagDecision (fold (fun j => Flag) flagNo flagYes i) flagYes)
+def testVector : Proof (VectorOf 2 Flag) := observedBits 2 (Fin 2 -> hProp) twoPredicates tested
+def binaryTable : Proof (Path (Prod Flag Flag)
+  (pair (testVector (fin 2 0)) (testVector (fin 2 1))) (pair flagNo flagYes)) :=
+  refl (pair flagNo flagYes)
+def reconstructTruth : Proof ((v : VectorOf 2 Flag) -> Path (VectorOf 2 Flag)
+  (observedBits 2 (Fin 2 -> hProp) twoPredicates
+    (representTruth 2 (Fin 2 -> hProp) twoPredicates (fst truthValues) v)) v) :=
+  fst (snd (snd truthValues))
+def sameTruth : Proof ((x y : Tested 2 (Fin 2 -> hProp) twoPredicates) ->
+  AgreementAt 2 (Fin 2 -> hProp) twoPredicates x y ->
+  Path (VectorOf 2 Flag) (observedBits 2 (Fin 2 -> hProp) twoPredicates x)
+    (observedBits 2 (Fin 2 -> hProp) twoPredicates y)) :=
+  snd (snd (snd (snd (snd (snd truthValues)))))

@@ -1,0 +1,3 @@
+def freeSecondCall : Proof ((f : Failure) -> Path localAnswer
+  (answerAX f (fst (privateAnswer f)) privatePolicy) (privateAnswer f)) :=
+  fun f => refl (privateAnswer f)

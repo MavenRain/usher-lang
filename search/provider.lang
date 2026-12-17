@@ -1,0 +1,34 @@
+-- A simulated reply is observed at the end of a legal extension.
+-- Events before acquisition may include a change of keyboard focus.
+def surveyAct : Proof ((h : Hist) -> (c : Cut) -> Extends h (fst c) ->
+  Plan -> Result SurveyReport -> Interaction (Result Inventory)) :=
+  fun h c e plan r => actual (Result Inventory) h (fst c) e (survey c plan r)
+def resolveAct : Proof ((h : Hist) -> (c : Cut) -> Extends h (fst c) ->
+  Hint -> Result SceneLinks -> Interaction (Result Target)) :=
+  fun h c e hintValue r => actual (Result Target) h (fst c) e (resolve c hintValue r)
+def readAct : Proof ((h : Hist) -> (c : Cut) -> Extends h (fst c) ->
+  (t : Target) -> (s : Source) -> Request -> Result (Reply s) ->
+  Interaction (Result (Sample t s))) := fun h c e t s q r =>
+  actual (Result (Sample t s)) h (fst c) e (read c t s q r)
+
+-- An explicit visit includes any requested tab selection. Even a failed
+-- recheck must give the matching ledger and the whole extended log.
+def visitEvents : Proof (Visit -> List Event) := fun v =>
+  onOption Target (List Event) (nil Event) (fun t => cons (selectTab t) (nil Event)) (fst v)
+def VisitEnd : Proof (Cut -> Visit -> Hist -> Type 0) := fun c v k =>
+  Path (Prod (List Event) Ledger)
+    (pair (cat Event (visitEvents v) (fst (fst c))) (fst (snd v)))
+    (pair (fst k) (fst (snd k)))
+def selectionCut : Proof ((c : Cut) -> (v : Visit) -> (k : Hist) ->
+  VisitEnd c v k -> Extends (fst c) k) := fun c v k p =>
+  inc (pack (visitEvents v) (line (fun i => fst (at p i))))
+def visitResult : Proof ((h : Hist) -> (c : Cut) -> Extends h (fst c) ->
+  Visit -> Interaction (Result Target)) := fun h c e v =>
+  pack (fun u r k => mere (Prod (Path Hist h u)
+    (Prod (Path (Result Target) (snd (snd v)) r) (VisitEnd c v k))))
+    (fun u r k w => recTrunc (Extends u k) (truncProp (SegmentOf u k))
+      (fun z => transport (fun i => Extends (at (fst z) i) k)
+        (extendTwice h (fst c) k e (selectionCut c v k (snd (snd z))))) w)
+def visitAct : Proof ((h : Hist) -> (c : Cut) -> Extends h (fst c) ->
+  Hint -> Result SceneLinks -> Result SceneLinks -> Interaction (Result Target)) :=
+  fun h c e a pre post => visitResult h c e (visit c a pre post)

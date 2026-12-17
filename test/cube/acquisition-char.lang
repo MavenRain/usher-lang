@@ -1,0 +1,1 @@
+def invalidText : Proof Text := cons (fin 1112064 1112064) (nil (Fin 1112064))

@@ -1,0 +1,23 @@
+def group : Proof (List Target) := cons panel (cons peer (nil Target))
+def broadcast : Proof Route := many group
+def reversed : Proof Route := many (cons peer (cons panel (nil Target)))
+def field : Proof Route := other (control 5)
+def recipient : Proof Route := single panel
+def routeCases : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (sameRoute broadcast reversed) (pair (sameRoute field (other (control 6)))
+    (pair (sameRoute recipient broadcast) (pair (sameRoute recipient (single replacement))
+      (sameRoute unrouted field)))))
+  (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))
+def onlyOne : Proof (Path (Prod (Option Target) (Prod (Option Target) (Prod (Option Target) (Option Target))))
+  (pair (sole recipient) (pair (sole field) (pair (sole broadcast) (sole unrouted))))
+  (pair (some panel) (pair none (pair none none)))) :=
+  refl (pair (sole recipient) (pair (sole field) (pair (sole broadcast) (sole unrouted))))
+def allowed : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (legalRoute panes broadcast)
+    (pair (legalRoute panes (many (cons panel (nil Target))))
+      (pair (legalRoute panes (many (cons panel group)))
+        (pair (legalRoute panes (single replacement))
+          (legalRoute panes (many (cons remote group)))))))
+  (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo))))

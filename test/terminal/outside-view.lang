@@ -1,0 +1,2 @@
+def otherView : Proof (Fits SceneView 2 pictures (observePanel h4)) :=
+  refl (observePanel h4)

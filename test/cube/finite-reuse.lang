@@ -1,0 +1,2 @@
+def reused : Proof ((t : Target) -> (Ticket t -> Flag) -> Fin 2 -> Ticket t -> Prod Flag Flag) :=
+  fun t use j w => pair (fold (fun i => Flag) (use w) flagNo j) (use w)

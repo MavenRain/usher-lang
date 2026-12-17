@@ -1,0 +1,1 @@
+def misplace : Proof Place := place appA winA paneA tabA

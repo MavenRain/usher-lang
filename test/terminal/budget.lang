@@ -1,0 +1,52 @@
+-- Short synthetic byte strings. No network or model operation.
+def intended : Proof ModelId := modelId 1
+def destination : Proof (List ModelId) := cons intended (nil ModelId)
+def privatePolicy : Proof Policy := policy destination flagYes (moment 20)
+def sensitive : Proof Policy := policy destination flagNo (moment 20)
+def inputBytes : Proof Bytes := cons (fin 256 1) (cons (fin 256 2) (nil Byte))
+def outputBytes : Proof Bytes := cons (fin 256 3) (nil Byte)
+def outbound : Proof (Submission panel ax) :=
+  submission panel ax textSample privatePolicy intended inputBytes
+def inbound : Proof (Result Bytes) := success Bytes outputBytes
+def packet : Proof (Transcript panel ax) := pair outbound inbound
+def funding : Proof Budget := budget 2 3
+def availableFor : Proof (Path (Prod (Option Budget) (Prod (Option Budget) (Option Budget)))
+  (pair (reserve funding inputBytes 1) (pair (reserve funding inputBytes 2)
+    (reserve (budget 1 18446744073709551615) inputBytes 18446744073709551615)))
+  (pair (some (budget 1 0)) (pair none none))) :=
+  refl (pair (reserve funding inputBytes 1) (pair (reserve funding inputBytes 2)
+    (reserve (budget 1 18446744073709551615) inputBytes 18446744073709551615)))
+def decodeTest : Proof (Bytes -> Result Flag) := fun bytes =>
+  flagIf (nonempty Byte bytes) (success Flag flagYes) (failure Flag unsupported)
+def modelCheck : Proof (Failure -> Budget -> Submission panel ax -> Result Bytes -> Call panel ax Flag) :=
+  fun exhausted funds req ans =>
+    simulateCall panel ax Flag exhausted (moment 7) funds req 1 ans decodeTest
+def blocked : Proof (Budget -> Failure -> Call panel ax Flag) := fun funds f =>
+  pair funds (pair none (failure Flag f))
+def charge : Proof ((f : Failure) -> Path (Call panel ax Flag)
+  (modelCheck f funding outbound inbound)
+  (pair (budget 1 0) (pair (some packet) (success Flag flagYes)))) :=
+  fun f => refl (modelCheck f funding outbound inbound)
+def noDispatch : Proof ((f : Failure) -> Path (Prod (Call panel ax Flag) (Call panel ax Flag))
+  (pair (modelCheck f (budget 0 99) outbound inbound)
+    (modelCheck f (fst (modelCheck f funding outbound inbound)) outbound inbound))
+  (pair (blocked (budget 0 99) f) (blocked (budget 1 0) f))) :=
+  fun f => refl (pair (blocked (budget 0 99) f) (blocked (budget 1 0) f))
+def tooBig : Proof ((f : Failure) -> (decoder : Bytes -> Result Flag) ->
+  Path (Call panel ax Flag)
+    (simulateCall panel ax Flag f (moment 7) funding outbound 1 (success Bytes inputBytes) decoder)
+    (pair (budget 0 0) (pair (some (pair outbound (success Bytes inputBytes))) (failure Flag f)))) :=
+  fun f decoder => refl (simulateCall panel ax Flag f (moment 7) funding outbound 1
+    (success Bytes inputBytes) decoder)
+def privateOnly : Proof ((f : Failure) -> Path (Prod (Call panel ax Flag)
+  (Prod (Call panel ax Flag) (Call panel ax Flag)))
+  (pair (modelCheck f funding (submission panel ax textSample sensitive intended inputBytes) inbound)
+    (pair (modelCheck f funding
+      (submission panel ax textSample privatePolicy (modelId 9) inputBytes) inbound)
+      (simulateCall panel ax Flag f (moment 20) funding outbound 1 inbound decodeTest)))
+  (pair (blocked funding denied) (pair (blocked funding denied) (blocked funding denied)))) :=
+  fun f => refl (pair (blocked funding denied) (pair (blocked funding denied) (blocked funding denied)))
+def keepReply : Proof ((f g : Failure) -> Path (Call panel ax Flag)
+  (modelCheck f funding outbound (failure Bytes g))
+  (pair (budget 1 0) (pair (some (pair outbound (failure Bytes g))) (failure Flag g)))) :=
+  fun f g => refl (modelCheck f funding outbound (failure Bytes g))

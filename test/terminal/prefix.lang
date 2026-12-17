@@ -1,0 +1,39 @@
+-- A legal departure and return. The two ends have different epochs.
+def trip : Proof Schedule :=
+  pack h1 (pack (routing field) (pack h2 (pack (routing recipient)
+    (pack h3 (refl (pair away back))))))
+def depart : Proof Steps := cons flagNo (nil Flag)
+def returnOnly : Proof Steps := cons flagYes (nil Flag)
+def joined : Proof Steps := cons flagYes depart
+def twice : Proof Steps := cons flagNo depart
+def word : Proof (Steps -> Attempt) := fun xs => pair xs unit
+def phaseChecks : Proof (Path (Prod Stage (Prod Stage (Prod Stage (Prod Stage Stage))))
+  (pair (runSteps (nil Flag)) (pair (runSteps depart)
+    (pair (runSteps returnOnly) (pair (runSteps joined) (runSteps twice)))))
+  (pair startStage (pair middleStage (pair refusedStage (pair finalStage refusedStage))))) :=
+  refl (pair startStage (pair middleStage (pair refusedStage (pair finalStage refusedStage))))
+def historyImage : Proof CellPackage := prefixes trip
+def segment : Proof (Steps -> CellType historyImage) :=
+  fun xs => classifyCell historyImage (word xs)
+def five : Proof (Path (Prod Nat (Prod Segment (Prod Segment (Prod Segment (Prod Segment Segment)))))
+  (pair (cellBound historyImage)
+    (pair (segment (nil Flag)) (pair (segment depart) (pair (segment returnOnly)
+      (pair (segment joined) (segment twice))))))
+  (pair 5 (pair emptyStep (pair firstStep (pair lastStep (pair bothSteps impossible)))))) :=
+  refl (pair 5 (pair emptyStep (pair firstStep (pair lastStep (pair bothSteps impossible)))))
+def inContext : Proof (Path (Prod Segment Segment)
+  (pair (advanceCell historyImage (pair (nil Flag) depart) (segment returnOnly))
+        (advanceCell historyImage (pair (nil Flag) depart) (segment twice)))
+  (pair bothSteps impossible)) := refl (pair bothSteps impossible)
+def prefixRead : Proof (Steps -> Prod Stage (Option Hist)) :=
+  fun xs => fst (cellReadout historyImage) unit (segment xs)
+def readCuts : Proof (Path (Prod (Option Hist) (Prod (Option Hist) (Prod (Option Hist) (Option Hist))))
+  (pair (snd (prefixRead (nil Flag))) (pair (snd (prefixRead depart))
+    (pair (snd (prefixRead joined)) (snd (prefixRead returnOnly)))))
+  (pair (some h1) (pair (some h2) (pair (some h3) none)))) :=
+  refl (pair (snd (prefixRead (nil Flag))) (pair (snd (prefixRead depart))
+    (pair (snd (prefixRead joined)) (snd (prefixRead returnOnly)))))
+def sameRejection : Proof (Path (Prod Stage (Option Hist))
+  (prefixRead returnOnly) (prefixRead twice)) := refl (prefixRead twice)
+def feedLater : Proof (Path Segment (segment (cat Flag twice joined)) (segment twice)) :=
+  refl impossible

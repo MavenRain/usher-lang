@@ -1,0 +1,4 @@
+def forgetTail : Proof (Path (Words tags)
+  (cat (Report tags) (fst (singleReport tags (tagged yes)))
+    (fst (singleReport tags (tagged no))))
+  (fst (singleReport tags (tagged yes)))) := refl (fst (singleReport tags (tagged yes)))

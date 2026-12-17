@@ -1,0 +1,12 @@
+-- Lift a path through a family of propositions.
+def overProperty : Proof ((A : Type 0) -> (P : A -> Type 0) ->
+  ((a : A) -> isProp (P a)) -> (x y : Sigma (a : A) (P a)) ->
+  (p : Path A (fst x) (fst y)) -> PathP (fun i => P (at p i)) (snd x) (snd y)) :=
+  fun A P uniq x y p => transport (fun j => PathP (fun i => P (at p i)) (snd x)
+    (at (uniq (fst y) (transport (fun i => P (at p i)) (snd x)) (snd y)) j))
+    (line (fun j => coe (fun i => P (at p i)) zero j (snd x)))
+def subsetDecision : Proof ((A : Type 0) -> DecisionOn A -> (P : A -> Type 0) ->
+  ((a : A) -> isProp (P a)) -> DecisionOn (Sigma (a : A) (P a))) := fun A decide P uniq x y =>
+  liftChoice (Path A (fst x) (fst y)) (Path (Sigma (a : A) (P a)) x y) (decide (fst x) (fst y))
+    (fun p => line (fun i => pack (at p i) (at (overProperty A P uniq x y p) i)))
+    (fun p => line (fun i => fst (at p i)))

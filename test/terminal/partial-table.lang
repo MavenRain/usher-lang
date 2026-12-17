@@ -1,0 +1,3 @@
+def skipMiddle : Proof (ViewAgreement sharedViews capturedPanel
+  (fst tableWitness (fun j => fin 2 0))) :=
+  fun i g => refl (observePanel (cutAt (g i)))

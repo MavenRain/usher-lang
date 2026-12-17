@@ -1,0 +1,2 @@
+def ignoreBudget : Proof ((f : Failure) -> Path (Result Frozen)
+  (runSearch f (budget 0 6)) (runSearch f bothFunded)) := fun f => refl (runSearch f bothFunded)

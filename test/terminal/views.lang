@@ -1,0 +1,38 @@
+-- Both ends show the same surface and route. They have different histories.
+def cutAt : Proof (Fin 3 -> Hist) := fun j => fold (fun v => Hist) h1 h2 h3 j
+def cutKey : Proof (Hist -> Fin 3) := fun h =>
+  flagIf (sameId 8 (epochOf (end h)) (epoch 1)) (fin 3 0)
+    (flagIf (sameId 8 (epochOf (end h)) (epoch 2)) (fin 3 1) (fin 3 2))
+def cuts : Proof (Chart Hist 3) := pack cutAt (pack cutKey
+  (fun j => fold (fun i => Path (Fin 3) (cutKey (cutAt i)) i)
+    (refl (fin 3 0)) (refl (fin 3 1)) (refl (fin 3 2)) j))
+def SceneView : Proof (Type 0) := Prod (Option Surface) Route
+def picture : Proof (Fin 2 -> SceneView) := fun i =>
+  fold (fun j => SceneView) (observePanel h1) (observePanel h2) i
+def pictureKey : Proof (SceneView -> Fin 2) :=
+  fun x => flagIf (available Target (sole (snd x))) (fin 2 0) (fin 2 1)
+def pictures : Proof (Chart SceneView 2) := pack picture (pack pictureKey
+  (fun i => fold (fun j => Path (Fin 2) (pictureKey (picture j)) j)
+    (refl (fin 2 0)) (refl (fin 2 1)) i))
+def pictured : Proof (Covered 3 2 SceneView cuts pictures observePanel) :=
+  fun j => fold (fun i => Fits SceneView 2 pictures (observePanel (cutAt i)))
+    (refl (observePanel h1)) (refl (observePanel h2)) (refl (observePanel h3)) j
+def captureViews : Proof (Table 3 2) := tabulate 3 2 SceneView cuts pictures observePanel
+def captured : Proof (Path (Prod (Fin 2) (Prod (Fin 2) (Fin 2)))
+  (pair (captureViews (fin 3 0)) (pair (captureViews (fin 3 1)) (captureViews (fin 3 2))))
+  (pair (fin 2 0) (pair (fin 2 1) (fin 2 0)))) :=
+  refl (pair (fin 2 0) (pair (fin 2 1) (fin 2 0)))
+def viewLaws : Proof (WindowLaws 3 2 SceneView pictures) :=
+  windowLaws 3 2 SceneView pictures (fin 3 0)
+def fromTable : Proof ((i : Fin 3) ->
+  Path SceneView (picture (captureViews i)) (observePanel (cutAt i))) :=
+  readBehaviour 3 2 SceneView cuts pictures observePanel pictured
+def onMiddle : Proof (Reindex 3) := fun i => fin 3 1
+def moved : Proof (Path (Table 3 2) (shiftTable 3 2 onMiddle captureViews)
+  (fun i => fin 2 1)) := refl (shiftTable 3 2 onMiddle captureViews)
+def retainView : Proof CellPackage := records SceneView 2 pictures
+def past : Proof (CellInput retainView) := pair back (fin 2 1)
+def retained : Proof (Path SceneView
+  (fst (cellReadout retainView) unit
+    (advanceCell retainView (pair paint lost) (classifyCell retainView past)))
+  (observePanel h2)) := refl (observePanel h2)

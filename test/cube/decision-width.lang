@@ -1,0 +1,3 @@
+def anotherIndex : Proof (Sum (Path (Fin 2) (fin 2 0) (fin 2 1))
+  (Path (Fin 2) (fin 2 0) (fin 2 1) -> Fin 0)) :=
+  natEq (Fin 2) (fin 2 0) (fin 3 1)

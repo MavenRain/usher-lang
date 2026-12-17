@@ -1,0 +1,2 @@
+def replayTicket : Proof ((t : Target) -> Option (Ticket t) ->
+  Prod (Option (Ticket t)) (Option (Ticket t))) := fun t v => pair v v

@@ -1,0 +1,2 @@
+def capture : Proof ((t : Target) -> (Ticket t -> Nat) -> Ticket t -> Flag) :=
+  fun t f w => either (fun p => flagYes) (fun n => flagNo) (natEq Nat (f w) 0)

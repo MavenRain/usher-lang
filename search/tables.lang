@@ -1,0 +1,38 @@
+-- One class is a total transition table on the chosen slots. A row
+-- can only advance its own history. This is a subset of d^d tables.
+def LegalTable : Proof ((d : Nat) -> (Fin d -> Hist) -> Table d d -> Type 0) :=
+  fun d h t => (i : Fin d) -> Extends (h i) (h (t i))
+def Passage : Proof ((d : Nat) -> (Fin d -> Hist) -> Type 0) := fun d h =>
+  Sigma (t : Table d d) (LegalTable d h t)
+def uniqueTableProof : Proof ((d : Nat) -> (h : Fin d -> Hist) -> (t : Table d d) ->
+  isProp (LegalTable d h t)) := fun d h t p q =>
+  line (fun j => fun i => at (truncProp (SegmentOf (h i) (h (t i))) (p i) (q i)) j)
+def testTable : Proof ((d : Nat) -> (h : Fin d -> Hist) -> Alphabet (Fin d) ->
+  (t : Table d d) -> Choice (LegalTable d h t)) := fun d h slots t =>
+  decideAll (Fin d) slots (fun i => Extends (h i) (h (t i)))
+    (fun i => decideExtension (h i) (h (t i)))
+def passageAlphabet : Proof ((d : Nat) -> (h : Fin d -> Hist) -> Alphabet (Fin d) ->
+  Fin d -> Alphabet (Passage d h)) := fun d h slots start =>
+  refineAlphabet (Table d d)
+    (functionAlphabet (Fin d) (Fin d) slots (codeDecision d) slots start)
+    (LegalTable d h) (uniqueTableProof d h) (testTable d h slots)
+
+-- Paths of tables lift over legality. This also proves that dropping
+-- the proof embeds the classes into the stated finite code space.
+def equalPassages : Proof ((d : Nat) -> (h : Fin d -> Hist) -> (x y : Passage d h) ->
+  Path (Table d d) (fst x) (fst y) -> Path (Passage d h) x y) := fun d h x y p =>
+  line (fun i => pack (at p i)
+    (at (overProperty (Table d d) (LegalTable d h) (uniqueTableProof d h) x y p) i))
+
+def waitAt : Proof ((d : Nat) -> (h : Fin d -> Hist) -> Passage d h) :=
+  fun d h => pack (stay d) (fun i => idleCut (h i))
+def thenMove : Proof ((d : Nat) -> (h : Fin d -> Hist) -> ProductOn (Passage d h)) :=
+  fun d h x y => pack (composeIndex d (fst y) (fst x))
+    (fun i => extendTwice (h i) (h (fst x i)) (h (fst y (fst x i))) (snd x i) (snd y (fst x i)))
+def passageMonoid : Proof ((d : Nat) -> (h : Fin d -> Hist) ->
+  Monoid (Passage d h) (waitAt d h) (thenMove d h)) := fun d h =>
+  pair (fun x => line (fun i => pair
+    (at (equalPassages d h (thenMove d h (waitAt d h) x) x (refl (fst x))) i)
+    (at (equalPassages d h (thenMove d h x (waitAt d h)) x (refl (fst x))) i)))
+    (fun x y z => equalPassages d h (thenMove d h (thenMove d h x y) z)
+      (thenMove d h x (thenMove d h y z)) (refl (fst (thenMove d h (thenMove d h x y) z))))

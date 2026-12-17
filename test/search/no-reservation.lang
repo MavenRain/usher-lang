@@ -1,0 +1,3 @@
+def unearnedClaim : Proof (Observation panel) :=
+  recordAnswer panel ax judgment firstId previous privatePolicy textSample textTask
+    (privateAnswer timeout) timeout (moment 7) (budget 0 100) (refl (privateAnswer timeout))

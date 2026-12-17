@@ -1,0 +1,3 @@
+def leakTranscript : Proof (Path (Option (Transcript panel ax))
+  (exchangeAt panel ax outsider firstId threeRecords) (some (pair outbound positiveReply))) :=
+  originalTranscript

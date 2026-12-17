@@ -1,0 +1,1 @@
+def wrongChannel : Proof (Result (Sample panel ax)) := read atStart panel ax previous (noticeShot buffer)

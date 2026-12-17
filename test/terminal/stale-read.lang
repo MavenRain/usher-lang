@@ -1,0 +1,2 @@
+def reuseCache : Proof (Path (Result (Sample panel ax)) (readAX atRedraw panel previous receiveAX)
+  (success (Sample panel ax) textSample)) := refl (success (Sample panel ax) textSample)

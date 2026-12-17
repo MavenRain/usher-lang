@@ -1,0 +1,2 @@
+def tagByPlace : Proof (Path (Option Surface) (lookup replacement panes) (lookup panel panes)) :=
+  refl (lookup panel panes)

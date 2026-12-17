@@ -1,0 +1,2 @@
+def onlyTrace : Proof (Path (Prod Hist Verdict)
+  (seeEndAt tripSteps) (seeEndAt challengeSteps)) := refl (seeEndAt tripSteps)

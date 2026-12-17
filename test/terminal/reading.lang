@@ -1,0 +1,85 @@
+def forPanel : Proof (List Target) := cons panel (nil Target)
+def noticeAX : Proof (List Target -> SceneId -> Stamp -> Scope -> AX -> Result (Reply ax)) :=
+  fun recipients scene a scope tree => success (Reply ax)
+    (reply ax recipients scene (sampleId 11) a scope (pair (element 6) tree))
+def receiveAX : Proof (Result (Reply ax)) := noticeAX forPanel currentScene early buffer withText
+def noticeShot : Proof (Scope -> Result (Reply shot)) := fun scope =>
+  success (Reply shot) (reply shot forPanel currentScene (sampleId 12) recent scope
+    (pack windowLink fullPixels))
+def readHere : Proof (Result (Reply ax) -> Result (Sample panel ax)) :=
+  readAX atStart panel previous
+def liveRead : Proof (Path (Prod (Result (Sample panel ax)) (Result (Sample panel shot)))
+  (pair (read atStart panel ax previous receiveAX)
+    (read atRedraw panel shot now (noticeShot buffer)))
+  (pair (success (Sample panel ax) textSample) (success (Sample panel shot) shotSample))) :=
+  refl (pair (success (Sample panel ax) textSample) (success (Sample panel shot) shotSample))
+def getBoth : Proof (Path (Prod (Result (Sample panel ax)) (Result (Sample panel shot)))
+  (pair (readHere receiveAX) (snapshot atRedraw panel now (noticeShot buffer)))
+  (pair (read atStart panel ax previous receiveAX)
+    (read atRedraw panel shot now (noticeShot buffer)))) :=
+  refl (pair (readHere receiveAX) (snapshot atRedraw panel now (noticeShot buffer)))
+def axProblem : Proof (Result (Sample panel ax) -> Option Failure) := problem (Sample panel ax)
+def shotProblem : Proof (Result (Sample panel shot) -> Option Failure) := problem (Sample panel shot)
+def badRecipient : Proof (List Target -> Option Failure) := fun candidates =>
+  axProblem (readHere (noticeAX candidates currentScene early buffer withText))
+def bindings : Proof (Path (Prod (Option Failure) (Prod (Option Failure)
+  (Prod (Option Failure) (Option Failure))))
+  (pair (badRecipient (nil Target)) (pair (badRecipient group)
+    (pair (badRecipient (cons replacement (nil Target))) (badRecipient (cons peer (nil Target))))))
+  (pair (some unbound) (pair (some unbound) (pair (some changed) (some unbound))))) :=
+  refl (pair (found Failure unbound) (pair (found Failure unbound)
+    (pair (found Failure changed) (found Failure unbound))))
+def staleReads : Proof (Path (Prod (Option Failure) (Prod (Option Failure) (Option Failure)))
+  (pair (axProblem (readAX atReuse panel previous receiveAX))
+    (pair (axProblem (readAX atRedraw panel previous receiveAX))
+      (axProblem (readHere (noticeAX forPanel (sceneId 4) early buffer withText)))))
+  (pair (some gone) (pair (some changed) (some changed)))) :=
+  refl (pair (found Failure gone) (pair (found Failure changed) (found Failure changed)))
+def askLabel : Proof Request := request label (moment 3) none
+def labelReply : Proof (Result (Reply ax)) :=
+  noticeAX (cons remote (nil Target)) currentScene early label emptyText
+def hiddenLabel : Proof (Path (Result (Sample remote ax))
+  (readAX atTabs remote askLabel labelReply)
+  (success (Sample remote ax) (sample remote ax (sampleId 11) early label
+    (associate remote remote currentScene (refl remote)) (element 6) emptyText))) :=
+  refl (readAX atTabs remote askLabel labelReply)
+def cannotSee : Proof (Path (Prod (Option Failure) (Option Failure))
+  (pair (problem (Sample remote ax) (readAX atTabs remote previous labelReply))
+    (problem (Sample remote shot) (snapshot atTabs remote previous (noticeShot buffer))))
+  (pair (some hidden) (some hidden))) :=
+  refl (pair (found Failure hidden) (found Failure hidden))
+def scopes : Proof (Path (Prod (Option Failure) (Prod (Option Failure) (Option Failure)))
+  (pair (axProblem (readHere (noticeAX forPanel currentScene early label withText)))
+    (pair (axProblem (readAX atStart panel (request (atScroll (scroll 2)) (moment 3) none)
+      (noticeAX forPanel currentScene early (atScroll (scroll 2)) withText)))
+      (shotProblem (snapshot atRedraw panel (request wholeWindow (moment 5) none)
+        (noticeShot wholeWindow)))))
+  (pair (some changed) (pair (some changed) (some unsupported)))) :=
+  refl (pair (found Failure changed) (pair (found Failure changed) (found Failure unsupported)))
+def askRange : Proof Request := request subrange (moment 3) none
+def needsRange : Proof (Path (Prod (Result (Sample panel ax)) (Option Failure))
+  (pair (readAX atStart panel askRange (noticeAX forPanel currentScene early subrange withText))
+    (axProblem (readAX atStart panel askRange
+      (noticeAX forPanel currentScene early subrange unavailable))))
+  (pair (success (Sample panel ax)
+    (sample panel ax (sampleId 11) early subrange linked (element 6) withText))
+    (some unsupported))) :=
+  refl (pair (success (Sample panel ax)
+    (sample panel ax (sampleId 11) early subrange linked (element 6) withText))
+    (found Failure unsupported))
+def askRegion : Proof Request := request paneRegion (moment 5) none
+def regionRead : Proof (Path (Result (Sample panel shot))
+  (snapshot atRedraw panel askRegion (noticeShot paneRegion))
+  (success (Sample panel shot)
+    (sample panel shot (sampleId 12) recent paneRegion linked windowLink cropped))) :=
+  refl (snapshot atRedraw panel askRegion (noticeShot paneRegion))
+def wrongPane : Proof (Path (Option Failure)
+  (problem (Sample peer shot) (snapshot (cut beforeVisit currentScene span (some (revision 2)))
+    peer now (success (Reply shot) (reply shot (cons peer (nil Target)) currentScene
+      (sampleId 12) recent buffer (pack windowLink fullPixels))))) (some unbound)) :=
+  refl (found Failure unbound)
+def allFailures : Proof ((f : Failure) ->
+  Path (Prod (Result (Sample panel ax)) (Result (Sample panel shot)))
+    (pair (readHere (failure (Reply ax) f)) (snapshot atRedraw panel now (failure (Reply shot) f)))
+    (pair (failure (Sample panel ax) f) (failure (Sample panel shot) f))) :=
+  fun f => refl (pair (failure (Sample panel ax) f) (failure (Sample panel shot) f))

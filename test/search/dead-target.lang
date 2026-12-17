@@ -1,0 +1,2 @@
+def notLive : Proof (Wanted (fun h t => pack Unit (fun x y => refl unit)) h5) :=
+  pack panel (pair (refl flagYes) unit)

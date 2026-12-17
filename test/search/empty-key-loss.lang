@@ -1,0 +1,2 @@
+def dropEmptyPeer : Proof (Completed (Result SearchResult) quietScan
+  beforeVisit (success SearchResult (pair partialScan beforeRead)) beforeVisit) := quietResult

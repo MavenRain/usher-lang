@@ -1,0 +1,10 @@
+-- Reusing the same inner binder still requires comparing its two bodies.
+def projectLeft : Proof ((A : Type 0) -> A -> A -> A) := fun A x y => x
+def projectRight : Proof ((A : Type 0) -> A -> A -> A) := fun A x y => y
+def renamedLeft : Proof ((A : Type 0) -> A -> A -> A) := fun A u v => u
+def independentBinders : Proof ((A : Type 0) -> Path (A -> A -> A)
+  (projectLeft A) (renamedLeft A)) := fun A => refl (projectLeft A)
+def withSharedBinder : Proof ((A : Type 0) -> A -> Flag -> A) := fun A a b => a
+def abstractOverFlag : Proof ((A : Type 0) -> (x y : A) -> Path A x y ->
+  Path (Flag -> A) (withSharedBinder A x) (withSharedBinder A y)) :=
+  fun A x y p => line (fun i => withSharedBinder A (at p i))

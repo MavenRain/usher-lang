@@ -1,0 +1,157 @@
+-- A schedule fixes two actual events and checks both extensions.
+-- The newest label is at the head, as for the events in Hist.
+def Schedule : Proof (Type 0) := Sigma (h : Hist) (Sigma (e : Event)
+  (Sigma (k : Hist) (Sigma (f : Event) (Sigma (l : Hist)
+    (Path (Prod (List Event) (List Event))
+      (pair (fst k) (fst l)) (pair (cons e (fst h)) (cons f (fst k))))))))
+def Steps : Proof (Type 0) := List Flag
+def Attempt : Proof (Type 0) := Writer Steps Unit
+def Stage : Proof (Type 0) := Fin 4
+def startStage : Proof Stage := fin 4 0
+def middleStage : Proof Stage := fin 4 1
+def finalStage : Proof Stage := fin 4 2
+def refusedStage : Proof Stage := fin 4 3
+def Segment : Proof (Type 0) := Fin 5
+def emptyStep : Proof Segment := fin 5 0
+def firstStep : Proof Segment := fin 5 1
+def lastStep : Proof Segment := fin 5 2
+def bothSteps : Proof Segment := fin 5 3
+def impossible : Proof Segment := fin 5 4
+
+-- The observer can see the current stage and the corresponding history.
+def tick : Proof (Flag -> Stage -> Stage) := fun b s =>
+  fold (fun j => Stage)
+    (flagIf b refusedStage middleStage) (flagIf b finalStage refusedStage)
+    refusedStage refusedStage s
+def runSteps : Proof (Steps -> Stage) := fun xs =>
+  fold (fun ys => Stage) startStage (fun b tail r => tick b r) xs
+def historyAt : Proof (Schedule -> Stage -> Option Hist) := fun plan j =>
+  fold (fun s => Option Hist) (some (fst plan)) (some (fst (snd (snd plan))))
+    (some (fst (snd (snd (snd (snd plan)))))) none j
+def readPrefix : Proof (Schedule -> Unit -> Attempt -> Prod Stage (Option Hist)) :=
+  fun plan u w => pair (runSteps (fst w)) (historyAt plan (runSteps (fst w)))
+def stepContext : Proof (Tw Steps -> Attempt -> Attempt) := surrounding Steps Unit (cat Flag)
+
+-- The event at the second position can still occur after an earlier first
+-- event. A word outside the factors of the schedule can never be repaired.
+def prependStep : Proof (Flag -> Segment -> Segment) := fun b q =>
+  fold (fun i => Segment) (flagIf b lastStep firstStep)
+    (flagIf b bothSteps impossible) impossible impossible impossible q
+def summarize : Proof (Steps -> Segment) := fun xs =>
+  fold (fun l => Segment) emptyStep (fun b tail q => prependStep b q) xs
+def classifySteps : Proof (Attempt -> Segment) := fun w => summarize (fst w)
+def mergeSteps : Proof (ProductOn Segment) := fun q r =>
+  fold (fun i => Segment) r (prependStep flagNo r) (prependStep flagYes r)
+    (prependStep flagYes (prependStep flagNo r)) impossible q
+def showStage : Proof (Segment -> Stage) := fun q =>
+  fold (fun i => Stage) startStage middleStage refusedStage finalStage refusedStage q
+
+def stageStep : Proof ((b : Flag) -> (q : Segment) ->
+  Path Stage (tick b (showStage q)) (showStage (prependStep b q))) :=
+  fun b q => flagIf b (fun x => Path Stage (tick x (showStage q)) (showStage (prependStep x q)))
+    (fold (fun v => Path Stage (tick flagYes (showStage v)) (showStage (prependStep flagYes v)))
+      (refl refusedStage) (refl finalStage) (refl refusedStage)
+      (refl refusedStage) (refl refusedStage) q)
+    (fold (fun v => Path Stage (tick flagNo (showStage v)) (showStage (prependStep flagNo v)))
+      (refl middleStage) (refl refusedStage) (refl refusedStage)
+      (refl refusedStage) (refl refusedStage) q)
+def stageLaw : Proof ((xs : Steps) -> Path Stage (runSteps xs) (showStage (summarize xs))) :=
+  fun xs => fold (fun l => Path Stage (runSteps l) (showStage (summarize l)))
+    (refl startStage)
+    (fun b tail ih => follow Stage (tick b (runSteps tail))
+      (tick b (showStage (summarize tail))) (showStage (prependStep b (summarize tail)))
+      (ap (tick b) ih) (stageStep b (summarize tail))) xs
+
+-- The second label cannot be followed by either label. Two first
+-- labels also fail, for every possible older word.
+def Dead : Proof ((Segment -> Segment) -> Type 0) :=
+  fun f => (r : Segment) -> Path Segment (f r) impossible
+def exhaust : Proof ((f : Segment -> Segment) -> Path Segment (f emptyStep) impossible ->
+  Path Segment (f firstStep) impossible -> Path Segment (f lastStep) impossible ->
+  Path Segment (f bothSteps) impossible -> Path Segment (f impossible) impossible -> Dead f) :=
+  fun f a b c d e r => fold (fun i => Path Segment (f i) impossible) a b c d e r
+def afterLast : Proof ((b : Flag) -> Dead (fun q => prependStep b (prependStep flagYes q))) :=
+  fun b => exhaust (fun q => prependStep b (prependStep flagYes q))
+    (refl impossible) (refl impossible) (refl impossible) (refl impossible) (refl impossible)
+def repeatedFirst : Proof (Dead (fun q => prependStep flagNo (prependStep flagNo q))) :=
+  exhaust (fun q => prependStep flagNo (prependStep flagNo q))
+    (refl impossible) (refl impossible) (refl impossible) (refl impossible) (refl impossible)
+def throughMerge : Proof ((b : Flag) -> (q r : Segment) ->
+  Path Segment (prependStep b (mergeSteps q r)) (mergeSteps (prependStep b q) r)) :=
+  fun b q r => fold (fun x => Path Segment
+    (prependStep b (mergeSteps x r)) (mergeSteps (prependStep b x) r))
+    (flagIf b (fun z => Path Segment (prependStep z r) (mergeSteps (prependStep z emptyStep) r))
+      (refl (prependStep flagYes r)) (refl (prependStep flagNo r)))
+    (flagIf b (fun z => Path Segment (prependStep z (prependStep flagNo r))
+      (mergeSteps (prependStep z firstStep) r))
+      (refl (prependStep flagYes (prependStep flagNo r))) (repeatedFirst r))
+    (afterLast b r) (afterLast b (prependStep flagNo r)) (refl impossible) q
+def summarizeCat : Proof ((xs ys : Steps) ->
+  Path Segment (summarize (cat Flag xs ys)) (mergeSteps (summarize xs) (summarize ys))) :=
+  fun xs ys => fold (fun l =>
+    Path Segment (summarize (cat Flag l ys)) (mergeSteps (summarize l) (summarize ys)))
+    (refl (summarize ys))
+    (fun b tail ih => follow Segment (prependStep b (summarize (cat Flag tail ys)))
+      (prependStep b (mergeSteps (summarize tail) (summarize ys)))
+      (mergeSteps (prependStep b (summarize tail)) (summarize ys))
+      (ap (prependStep b) ih) (throughMerge b (summarize tail) (summarize ys))) xs
+
+def stepUpdates : Proof (Updates Attempt (Tw Steps) Segment stepContext classifySteps) :=
+  pack (fun p q => mergeSteps (mergeSteps (summarize (fst p)) q) (summarize (snd p)))
+    (fun p w => follow Segment (classifySteps (stepContext p w))
+      (mergeSteps (summarize (cat Flag (fst p) (fst w))) (summarize (snd p)))
+      (mergeSteps (mergeSteps (summarize (fst p)) (classifySteps w)) (summarize (snd p)))
+      (summarizeCat (cat Flag (fst p) (fst w)) (snd p))
+      (line (fun i => mergeSteps (at (summarizeCat (fst p) (fst w)) i) (summarize (snd p)))))
+def readStages : Proof ((p : Schedule) -> Readout Attempt Unit (Prod Stage (Option Hist))
+  Segment (readPrefix p) classifySteps) :=
+  fun p => pack (fun u q => pair (showStage q) (historyAt p (showStage q)))
+    (fun u w => line (fun i => pair (at (stageLaw (fst w)) i)
+      (historyAt p (at (stageLaw (fst w)) i))))
+def sampleWord : Proof (Segment -> Attempt) := fun q =>
+  pair (fold (fun i => Steps) (nil Flag) (cons flagNo (nil Flag)) (cons flagYes (nil Flag))
+    (cons flagYes (cons flagNo (nil Flag))) (cons flagNo (cons flagNo (nil Flag))) q) unit
+def reachSteps : Proof (Reaches Attempt Segment classifySteps) :=
+  pack sampleWord (fun q => fold (fun i => Path Segment (classifySteps (sampleWord i)) i)
+    (refl emptyStep) (refl firstStep) (refl lastStep) (refl bothSteps) (refl impossible) q)
+def slotCodes : Proof ((n : Nat) -> Coding (Fin n) (Fin n)) :=
+  fun n => pack (fun q => q) (pack (fun q => q) (pair (fun q => refl q) (fun q => refl q)))
+
+-- Observe both with no preceding step and with the first step already taken.
+def recoverStep : Proof (Stage -> Stage -> Segment) := fun a b =>
+  fold (fun i => Segment) emptyStep firstStep bothSteps
+    (fold (fun j => Segment) impossible impossible lastStep impossible b) a
+def recognize : Proof (Segment -> Segment) := fun q =>
+  recoverStep (showStage (mergeSteps q emptyStep)) (showStage (mergeSteps q firstStep))
+def recognizeLaw : Proof ((q : Segment) -> Path Segment (recognize q) q) :=
+  fun q => fold (fun v => Path Segment (recognize v) v)
+    (refl emptyStep) (refl firstStep) (refl lastStep) (refl bothSteps) (refl impossible) q
+def surroundedStage : Proof ((xs ys : Steps) ->
+  Path Stage (runSteps (cat Flag xs ys)) (showStage (mergeSteps (summarize xs) (summarize ys)))) :=
+  fun xs ys => follow Stage (runSteps (cat Flag xs ys)) (showStage (summarize (cat Flag xs ys)))
+    (showStage (mergeSteps (summarize xs) (summarize ys)))
+    (stageLaw (cat Flag xs ys)) (ap showStage (summarizeCat xs ys))
+def recoverWord : Proof (Steps -> Segment) := fun xs =>
+  recoverStep (runSteps (cat Flag xs (nil Flag)))
+    (runSteps (cat Flag xs (cons flagNo (nil Flag))))
+def recoverLaw : Proof ((xs : Steps) -> Path Segment (recoverWord xs) (summarize xs)) :=
+  fun xs => follow Segment (recoverWord xs) (recognize (summarize xs)) (summarize xs)
+    (line (fun i => recoverStep (at (surroundedStage xs (nil Flag)) i)
+      (at (surroundedStage xs (cons flagNo (nil Flag))) i))) (recognizeLaw (summarize xs))
+def stepSeparation : Proof ((p : Schedule) -> Separates Attempt (Tw Steps) Unit
+  (Prod Stage (Option Hist)) Segment stepContext (readPrefix p) classifySteps) :=
+  fun p x y agree =>
+    transport (fun i => Path Segment (at (recoverLaw (fst x)) i) (at (recoverLaw (fst y)) i))
+      (line (fun j => recoverStep
+        (fst (at (agree unit (pair (nil Flag) (nil Flag))) j))
+        (fst (at (agree unit (pair (nil Flag) (cons flagNo (nil Flag)))) j))))
+def prefixImage : Proof ((p : Schedule) -> CellImage Steps Unit Unit (Prod Stage (Option Hist))
+  (nil Flag) (cat Flag) (readPrefix p)) := fun p =>
+  pair (catMonoid Flag) (pair (cellLaws Steps (nil Flag) (cat Flag) (catMonoid Flag))
+    (certify Attempt (Tw Steps) Unit (Prod Stage (Option Hist)) Segment 5 stepContext
+      (readPrefix p) classifySteps (slotCodes 5) reachSteps stepUpdates (readStages p)
+      (stepSeparation p)))
+def prefixes : Proof (Schedule -> CellPackage) := fun p =>
+  pack (pack Steps (pair (nil Flag) (cat Flag)))
+    (pack Unit (pack Unit (pack (Prod Stage (Option Hist))
+      (pack (readPrefix p) (prefixImage p)))))

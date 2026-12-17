@@ -1,0 +1,16 @@
+def anyExtension : Proof ((h k : Hist) -> Choice (Extends h k)) := decideExtension
+def grows : Proof (Hist -> Hist -> Flag) :=
+  fun h k => answerOf (Extends h k) (anyExtension h k)
+def prefixOrder : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (grows h1 h1) (pair (grows h1 h3) (pair (grows h3 h1) (grows h2 h3))))
+  (pair flagYes (pair flagYes (pair flagNo flagYes)))) :=
+  refl (pair flagYes (pair flagYes (pair flagNo flagYes)))
+def wordPart : Proof (List Flag -> List Flag -> Flag) := fun x y =>
+  answerOf (Suffix Flag x y) (decideSuffix Flag flagDecision x y)
+def aBit : Proof (List Flag) := cons flagYes (nil Flag)
+def notThatBit : Proof (List Flag) := cons flagNo (nil Flag)
+def wordEdges : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (wordPart aBit (nil Flag)) (pair (wordPart (nil Flag) aBit)
+    (pair (wordPart aBit notThatBit) (wordPart aBit (cons flagNo aBit)))))
+  (pair flagNo (pair flagYes (pair flagNo flagYes)))) :=
+  refl (pair flagNo (pair flagYes (pair flagNo flagYes)))

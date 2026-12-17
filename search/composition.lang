@@ -1,0 +1,41 @@
+-- At its specified start an idle recording agrees with return.
+-- Elsewhere return remains available and the recording has no run.
+def idleActual : Proof ((A : Type 0) -> (h : Hist) -> (x y : A) -> (k : Hist) ->
+  Path hProp (fst (actual A h h (idleCut h) x) h y k) (fst (returnAct A x) h y k)) :=
+  fun A h x y k => truthPath (fst (actual A h h (idleCut h) x) h y k)
+    (fst (returnAct A x) h y k)
+    (fun t => recTrunc (Completed A (returnAct A x) h y k)
+      (snd (fst (returnAct A x) h y k)) (fun w => inc (snd w)) t)
+    (fun t => recTrunc (Completed A (actual A h h (idleCut h) x) h y k)
+      (snd (fst (actual A h h (idleCut h) x) h y k)) (fun w => inc (pair (refl h) w)) t)
+
+-- The next recorded end and answer may both depend on the first result.
+def nextActual : Proof ((A B : Type 0) -> (m : Hist) -> (f : A -> Prod Hist B) ->
+  ((a : A) -> Extends m (fst (f a))) -> A -> Interaction B) :=
+  fun A B m f proof a => actual B m (fst (f a)) (proof a) (snd (f a))
+def together : Proof ((A B : Type 0) -> (h m : Hist) -> Extends h m -> (x : A) ->
+  (f : A -> Prod Hist B) -> ((a : A) -> Extends m (fst (f a))) -> Interaction B) :=
+  fun A B h m e x f proof => actual B h (fst (f x))
+    (extendTwice h m (fst (f x)) e (proof x)) (snd (f x))
+def joinActual : Proof ((A B : Type 0) -> (h m : Hist) -> (e : Extends h m) -> (x : A) ->
+  (f : A -> Prod Hist B) -> (proof : (a : A) -> Extends m (fst (f a))) ->
+  Path (Interaction B)
+    (bindAct A B (actual A h m e x) (nextActual A B m f proof))
+    (together A B h m e x f proof)) := fun A B h m e x f proof =>
+  sameAct B (bindAct A B (actual A h m e x) (nextActual A B m f proof))
+    (together A B h m e x f proof)
+    (fun u b k => useCut A B (actual A h m e x) (nextActual A B m f proof)
+      u b k (fst (together A B h m e x f proof) u b k)
+      (fun a v p q => recTrunc (Completed B (together A B h m e x f proof) u b k)
+        (snd (fst (together A B h m e x f proof) u b k))
+        (fun r => recTrunc (Completed B (together A B h m e x f proof) u b k)
+          (snd (fst (together A B h m e x f proof) u b k))
+          (fun s => inc (pair (fst r) (coe (fun j => OutcomePath B
+            (snd (f (fst (at (snd r) j)))) (fst (f (fst (at (snd r) j)))) b k)
+            one zero (snd s)))) q) p))
+    (fun u b k w => recTrunc
+      (Trunc (CutOf A B (actual A h m e x) (nextActual A B m f proof) u b k))
+      (truncProp (CutOf A B (actual A h m e x) (nextActual A B m f proof) u b k))
+      (fun r => atCut A B (actual A h m e x) (nextActual A B m f proof)
+        u x m b k (inc (pair (fst r) (refl (pair x m))))
+        (inc (pair (refl m) (snd r)))) w)

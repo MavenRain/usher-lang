@@ -1,0 +1,18 @@
+def bitFunctions : Proof (Alphabet Endo) :=
+  functionAlphabet Flag Flag bitAlphabet flagDecision bitAlphabet flagNo
+def allShapes : Proof ((f : Endo) -> Occurs Endo f (fst bitFunctions)) := snd bitFunctions
+def vectorLetters : Proof (Alphabet (VectorOf 2 Verdict)) :=
+  functionAlphabet (Fin 2) Verdict pairSlots (codeDecision 2) verdictAlphabet (fin 2 0)
+def oneWord : Proof (Occurs (VectorOf 2 Verdict) lettersAt (fst vectorLetters)) :=
+  snd vectorLetters lettersAt
+def examplesAt : Proof (Path (Prod Flag Flag)
+  (pair (fillEntries Flag Flag flagDecision invert flagNo (cons flagYes (nil Flag)) flagYes)
+    (fillEntries Flag Flag flagDecision invert flagNo (cons flagYes (nil Flag)) flagNo))
+  (pair flagNo flagYes)) := refl (pair flagNo flagYes)
+def coversPositions : Proof ((f : Endo) -> Path Endo
+  (fillEntries Flag Flag flagDecision f flagNo (fst bitAlphabet)) f) :=
+  coverFunction Flag Flag bitAlphabet flagDecision flagNo
+def listedDual : Proof (FiniteDual 2 Verdict) := finiteDual 2 Verdict verdictAlphabet (fin 2 0)
+def letterCoverage : Proof ((v : VectorOf 2 Verdict) ->
+  Occurs (VectorOf 2 Verdict) v (fst (fst (snd listedDual) pairSlots))) :=
+  snd vectorLetters

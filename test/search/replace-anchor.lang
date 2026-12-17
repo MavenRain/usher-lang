@@ -1,0 +1,3 @@
+def sameSupport : Proof (Path (Claim panel Verdict)
+  (readArchive (Claim panel Verdict) (fst claimImage) (pair away lost) front) textClaim) :=
+  refl textClaim

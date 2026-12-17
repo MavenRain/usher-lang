@@ -1,0 +1,3 @@
+def bothUnknown : Proof (Path (Evidence panel)
+  (readArchive (Evidence panel) (fst originalGap) (pair away lost) front) (emptyEvidence panel)) :=
+  refl hiddenEvidence

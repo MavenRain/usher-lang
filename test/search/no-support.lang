@@ -1,0 +1,1 @@
+def noSupport : Proof (Supports panel) := nil (SomeSample panel)

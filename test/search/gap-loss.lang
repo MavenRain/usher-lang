@@ -1,0 +1,2 @@
+def forgetFailure : Proof (Path (Option Gap) (gapAt peer viewer firstId peerEvidence) none) :=
+  refl (absent Gap)

@@ -1,0 +1,2 @@
+def oneAnswerOnly : Proof (Alphabet (VectorOf 3 Verdict) -> Alphabet (VectorOf 3 Verdict)) :=
+  fun xs => pack (nil (VectorOf 3 Verdict)) (fun v => snd xs v)

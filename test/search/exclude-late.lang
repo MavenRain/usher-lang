@@ -1,0 +1,2 @@
+def ignoreExclusion : Proof ((f : Failure) -> Path localAnswer
+  (answerAX f funding sensitive) (privateAnswer f)) := fun f => refl (privateAnswer f)

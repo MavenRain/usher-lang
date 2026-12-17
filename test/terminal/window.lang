@@ -1,0 +1,19 @@
+-- Use the evidence inside the value, with the observation history fixed.
+def capturedPanel : Proof (Viewed sharedViews) := pack observePanel pictured
+def captureThroughPackage : Proof (Path (ViewCodes sharedViews)
+  (encodeView sharedViews capturedPanel) captureViews) := refl captureViews
+def tableWitness : Proof (Reaches (Viewed sharedViews) (ViewCodes sharedViews)
+  (encodeView sharedViews)) := fst (behaviourLaws sharedViews)
+def everyTable : Proof ((t : ViewCodes sharedViews) -> Path (ViewCodes sharedViews)
+  (encodeView sharedViews (fst tableWitness t)) t) := snd tableWitness
+def sameVisibleAnswers : Proof (ViewAgreement sharedViews
+  (fst tableWitness captureViews) capturedPanel) :=
+  fst (snd (behaviourLaws sharedViews)) (fst tableWitness captureViews) capturedPanel
+    (everyTable captureViews)
+def enoughAnswers : Proof ((x y : Viewed sharedViews) -> ViewAgreement sharedViews x y ->
+  Path (ViewCodes sharedViews) (encodeView sharedViews x) (encodeView sharedViews y)) :=
+  fst (snd (snd (behaviourLaws sharedViews)))
+def packageRead : Proof ((x : Viewed sharedViews) -> (g : Reindex 3) -> (i : Fin 3) ->
+  Path SceneView (expose 3 2 SceneView pictures i
+    (moveView 3 2 g (watch 3 2 SceneView cuts pictures (fin 3 1) (fst x))))
+    (fst x (cutAt (g i)))) := snd (snd (snd (behaviourLaws sharedViews)))

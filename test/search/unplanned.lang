@@ -1,0 +1,4 @@
+def unplannedShot : Proof (Path (Result afterOne)
+  (secondOutcome (collectAt atTabs onlyAX askEach hidden bothFunded partialScan))
+  (secondOutcome (runSearch hidden bothFunded))) :=
+  refl (secondOutcome (runSearch hidden bothFunded))

@@ -1,0 +1,4 @@
+-- The size still supplies a Nat hint to an elimination.
+def side : Proof (Sum Unit Unit) := inl unit
+def limit : Proof (Fin (either (fun u => 2) (fun u => 3) side)) :=
+  fin (either (fun u => 2) (fun u => 3) side) 1

@@ -1,0 +1,2 @@
+def unchanged : Proof (Path (Table 3 2) (shiftTable 3 2 onMiddle captureViews)
+  captureViews) := refl captureViews

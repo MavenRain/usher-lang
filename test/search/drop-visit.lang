@@ -1,0 +1,2 @@
+def dropSelection : Proof (VisitEnd atTabs (visit atTabs labelHint obscured direct) beforeVisit) :=
+  refl (pair twoTabs (fst (snd beforeVisit)))

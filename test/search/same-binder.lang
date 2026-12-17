@@ -1,0 +1,3 @@
+def skipBody : Proof (Path (Flag -> Verdict)
+  (withSharedBinder Verdict yes) (withSharedBinder Verdict no)) :=
+  refl (withSharedBinder Verdict yes)

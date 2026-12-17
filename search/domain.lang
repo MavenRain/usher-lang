@@ -1,0 +1,22 @@
+-- Enumerate the keys from the actual inventory. Each membership
+-- proof lives in a proposition, so a second proof adds no new key.
+def belongs : Proof (TargetSet -> Target -> Type 0) :=
+  fun d t => Holds (hasKey (fst d) t)
+def uniqueMembership : Proof ((d : TargetSet) -> (t : Target) -> isProp (belongs d t)) :=
+  fun d t => setFromDecision Flag flagDecision (hasKey (fst d) t) flagYes
+def testKey : Proof ((d : TargetSet) -> (t : Target) -> Choice (belongs d t)) :=
+  fun d t => flagDecision (hasKey (fst d) t) flagYes
+def keyWithProof : Proof ((d : TargetSet) -> Target -> List (KeyIn d)) :=
+  fun d t => admitted Target (belongs d) t (testKey d t)
+def keyAlphabet : Proof ((d : TargetSet) -> Alphabet (KeyIn d)) := fun d =>
+  pack (expandList Target (KeyIn d) (keyWithProof d) (fst d))
+    (fun k => inExpansion Target (KeyIn d) (keyWithProof d) (fst k) k (fst d)
+      (keyOccurs d k)
+      (retainedEntry Target (belongs d) (fst k) (uniqueMembership d (fst k))
+        (snd k) (testKey d (fst k))))
+def keyDecision : Proof ((d : TargetSet) -> DecisionOn (KeyIn d)) := fun d =>
+  subsetDecision Target targetDecision (belongs d) (uniqueMembership d)
+
+def rowAlphabet : Proof ((d : TargetSet) -> (A : Type 0) -> Alphabet A ->
+  Alphabet (KeyIn d -> A)) := fun d A =>
+  allFunctions (KeyIn d) A (keyAlphabet d) (keyDecision d)

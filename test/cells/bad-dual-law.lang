@@ -1,0 +1,5 @@
+-- Claim the counit law without a left unit for the product.
+def wrongCounit : Proof ((M : Type 0) -> (e : M) -> (mul : ProductOn M) ->
+  (A B : Type 0) -> (v : Trace M A) -> (f : Trace M A -> B) ->
+  Path B (extractCell M e B (extendCell M mul A B v f)) (f v)) :=
+  fun M e mul A B v f => refl (f v)

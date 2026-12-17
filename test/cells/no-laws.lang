@@ -1,0 +1,2 @@
+def noLaws : Proof (DualImage Endo Flag Flag Flag identityBit after sampleAt) :=
+  pair endoMonoid signalQuotient

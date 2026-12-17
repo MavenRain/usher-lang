@@ -1,0 +1,44 @@
+-- The simulator receives associations from a provider, never from a
+-- preview. The bit says whether inspection needs a visible visit.
+def Association : Proof (Type 0) := Prod Rect (Prod Target Flag)
+def link : Proof (Rect -> Target -> Flag -> Association) :=
+  fun bounds t pending => pair bounds (pair t pending)
+def SceneLinks : Proof (Type 0) := Prod SceneId (List Association)
+def Visit : Proof (Type 0) := Prod (Option Target) (Prod Ledger (Result Target))
+
+def unique : Proof ((A : Type 0) -> List A -> Result A) := fun A xs =>
+  fold (fun l => Result A) (failure A unbound)
+    (fun x tail rest => flagIf (nonempty A tail) (failure A unbound) (success A x)) xs
+def inScene : Proof (SceneId -> Hint -> SceneLinks -> Result Association) := fun scene h links =>
+  flagIf (sameId 10 scene (fst links))
+    (unique Association (keep Association
+      (fun a => sameRect (fst (snd h)) (fst a)) (snd links)))
+    (failure Association changed)
+def inspect : Proof (LiveMap -> SceneId -> Hint -> Result SceneLinks -> Result Association) :=
+  fun rows scene h reply => flagIf (currentHint scene h)
+    (continueWith Association Association
+      (continueWith SceneLinks Association reply (inScene scene h))
+      (fun a => flagIf (isLive rows (fst (snd a))) (success Association a)
+        (failure Association gone)))
+    (failure Association changed)
+def resolveAt : Proof (LiveMap -> SceneId -> Hint -> Result SceneLinks -> Result Target) :=
+  fun rows scene h reply => continueWith Association Target (inspect rows scene h reply)
+    (fun a => flagIf (snd (snd a)) (failure Target hidden) (success Target (fst (snd a))))
+def resolve : Proof (Cut -> Hint -> Result SceneLinks -> Result Target) :=
+  fun k => resolveAt (currentRows k) (sceneOf k)
+
+-- Only a visit can request selection. Record the selected target and
+-- the resulting ledger even if rechecking the association fails.
+def noVisit : Proof (Ledger -> Failure -> Visit) :=
+  fun book f => pair none (pair book (failure Target f))
+def recheck : Proof (Target -> Result Target -> Result Target) := fun t r =>
+  continueWith Target Target r (fun u =>
+    flagIf (sameTarget t u) (success Target t) (failure Target changed))
+def visitTarget : Proof (Cut -> Hint -> Result SceneLinks -> Target -> Visit) :=
+  fun k h post t => onOption Ledger Visit (noVisit (fst (snd (fst k))) gone)
+    (fun book => pair (some t) (pair book
+      (recheck t (resolveAt (liveMap (fst book)) (sceneOf k) h post))))
+    (advance (fst (snd (fst k))) (selectTab t))
+def visit : Proof (Cut -> Hint -> Result SceneLinks -> Result SceneLinks -> Visit) :=
+  fun k h pre post => either (noVisit (fst (snd (fst k))))
+    (fun a => visitTarget k h post (fst (snd a))) (inspect (currentRows k) (sceneOf k) h pre)

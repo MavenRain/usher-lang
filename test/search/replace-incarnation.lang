@@ -1,0 +1,1 @@
+def transferEvidence : Proof (Evidence replacement) := entryPair

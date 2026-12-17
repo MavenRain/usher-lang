@@ -1,0 +1,1 @@
+def conflateEither : Proof (Path Verdict (eitherVerdict yes no) (pool yes no)) := refl yes

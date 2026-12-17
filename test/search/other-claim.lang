@@ -1,0 +1,1 @@
+def otherClaim : Proof (Claim replacement Verdict) := imageClaim

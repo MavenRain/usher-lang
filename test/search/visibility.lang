@@ -1,0 +1,8 @@
+-- Individual record views and evidence lookups have the same policy.
+def receiptView : Proof (Access -> Option Gap) := fun a => gapOf panel a missingShot
+def seeReceipt : Proof (Path (Option Gap)
+  (receiptView viewer) (some (readGap otherId shot now hidden))) :=
+  refl (receiptView viewer)
+def protectReceipt : Proof (Path (Prod (Option Gap) (Option Gap))
+  (pair (receiptView outsider) (receiptView expiredView))
+  (pair none none)) := refl (pair (absent Gap) (absent Gap))

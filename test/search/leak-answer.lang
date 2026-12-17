@@ -1,0 +1,3 @@
+def leakAnswer : Proof (Path (Option (SomeClaim panel))
+  (claimAt panel expiredView firstId threeRecords) (some oneClaim)) :=
+  refl (found (SomeClaim panel) oneClaim)

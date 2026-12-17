@@ -1,0 +1,3 @@
+def deniedMatch : Proof (Path (Contributions panel)
+  (viewMention expiredView) (literalReport panel mark firstId textSample)) :=
+  refl (literalReport panel mark firstId textSample)

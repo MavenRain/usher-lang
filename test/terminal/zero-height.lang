@@ -1,0 +1,1 @@
+def thinImage : Proof Shot := image 1 0 (refl flagYes) (refl flagYes) (fun xy => dark)

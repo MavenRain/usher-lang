@@ -1,0 +1,30 @@
+def firstId : Proof RequestId := requestId 31
+def otherId : Proof RequestId := requestId 32
+def thirdId : Proof RequestId := requestId 33
+def viewer : Proof Access := access (moment 7) intended
+def expiredView : Proof Access := access (moment 20) intended
+def outsider : Proof Access := access (moment 7) (modelId 19)
+def sampleEntry : Proof (Observation panel) :=
+  observed panel ax firstId previous privatePolicy textSample none
+def missingShot : Proof (Observation panel) :=
+  missed panel shot otherId now privatePolicy hidden
+def twoRecords : Proof (List (Observation panel)) :=
+  cons sampleEntry (cons missingShot (nil (Observation panel)))
+def entryPair : Proof (Evidence panel) := pack twoRecords (refl flagYes)
+def byIdentifier : Proof (Path (Prod (Option (SomeSample panel)) (Prod (Option Gap) (Option Gap)))
+  (pair (sampleById panel viewer (sampleId 11) entryPair)
+    (pair (gapAt panel viewer otherId entryPair) (gapAt panel viewer firstId entryPair)))
+  (pair (some (pack ax textSample)) (pair (some (readGap otherId shot now hidden)) none))) :=
+  refl (pair (sampleById panel viewer (sampleId 11) entryPair)
+    (pair (gapAt panel viewer otherId entryPair) (gapAt panel viewer firstId entryPair)))
+def policyReads : Proof (Path (Prod (Option (SomeSample panel)) (Option (SomeSample panel)))
+  (pair (sampleById panel expiredView (sampleId 11) entryPair)
+        (sampleById panel outsider (sampleId 11) entryPair))
+  (pair none none)) :=
+  refl (pair (absent (SomeSample panel)) (absent (SomeSample panel)))
+def sameIdAgain : Proof (Observation panel) :=
+  observed panel ax thirdId previous privatePolicy textSample none
+def repeatedIds : Proof (Path (Prod (Result (Evidence panel)) (Result (Evidence panel)))
+  (pair (seal panel (cons sampleEntry twoRecords)) (seal panel (cons sameIdAgain twoRecords)))
+  (pair (failure (Evidence panel) unbound) (failure (Evidence panel) unbound))) :=
+  refl (pair (failure (Evidence panel) unbound) (failure (Evidence panel) unbound))

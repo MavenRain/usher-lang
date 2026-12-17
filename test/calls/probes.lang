@@ -1,0 +1,47 @@
+def epochIntent : Proof Intent := fun h t => bitTruth (sameId 8 (epochOf (end h)) (epoch 1))
+def intentSites : Proof (Chart (Prod Hist Target) 2) :=
+  chooseTwo (Prod Hist Target) (fun p => sameId 8 (epochOf (end (fst p))) (epoch 2))
+    (pair h1 panel) (pair h2 panel) (refl flagNo) (refl flagYes)
+def intentImage : Proof (TruthImage 2 Intent (asksIntent 2 intentSites)) :=
+  intentTruth 2 intentSites (fin 2 0)
+def liveTest : Proof (Tested 2 Intent (asksIntent 2 intentSites)) :=
+  testByDecision 2 Intent (asksIntent 2 intentSites) epochIntent
+    (fun i => flagDecision (sameId 8 (epochOf (end (fst (fst intentSites i)))) (epoch 1)) flagYes)
+def epochBits : Proof (VectorOf 2 Flag) := observedBits 2 Intent (asksIntent 2 intentSites) liveTest
+def twoIdeals : Proof (Path (Prod Flag Flag)
+  (pair (epochBits (fin 2 0)) (epochBits (fin 2 1))) (pair flagYes flagNo)) :=
+  refl (pair flagYes flagNo)
+
+-- Same answer with different ends. Same end with different answers.
+def stated : Proof (Fin 3 -> RunPoint Verdict) := fun i =>
+  fold (fun j => RunPoint Verdict) (pair h1 (pair yes h2))
+    (pair h1 (pair yes h3)) (pair h1 (pair conflict h3)) i
+def whereStated : Proof (RunPoint Verdict -> Fin 3) := fun p =>
+  flagIf (sameId 8 (epochOf (end (snd (snd p)))) (epoch 2)) (fin 3 0)
+    (flagIf (snd (fst (snd p))) (fin 3 2) (fin 3 1))
+def proposedRuns : Proof (Chart (RunPoint Verdict) 3) := pack stated
+  (pack whereStated (fun i => fold (fun j => Path (Fin 3) (whereStated (stated j)) j)
+    (refl (fin 3 0)) (refl (fin 3 1)) (refl (fin 3 2)) i))
+def legalProposals : Proof (LegalProbes 3 Verdict proposedRuns) := fun i =>
+  fold (fun j => Extends (fst (stated j)) (snd (snd (stated j)))) leaveCut legalTrip legalTrip i
+def proposed : Proof (Probes 3 (Interaction Verdict)) := asksRun 3 Verdict proposedRuns
+def runImage : Proof (TruthImage 3 (Interaction Verdict) proposed) :=
+  runTruth 3 Verdict proposedRuns legalProposals (fin 3 0)
+def lastAnswer : Proof (Interaction Verdict) := actual Verdict h1 h3 legalTrip yes
+def recordedBits : Proof (Tested 3 (Interaction Verdict) proposed) :=
+  testByDecision 3 (Interaction Verdict) proposed lastAnswer (fun i =>
+    decideActual Verdict (productDecision Flag Flag flagDecision flagDecision)
+      h1 h3 legalTrip yes (fst (stated i)) (fst (snd (stated i))) (snd (snd (stated i))))
+def reportRun : Proof (VectorOf 3 Flag) := observedBits 3 (Interaction Verdict) proposed recordedBits
+def preciseCompletion : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (reportRun (fin 3 0)) (pair (reportRun (fin 3 1)) (reportRun (fin 3 2))))
+  (pair flagNo (pair flagYes flagNo))) := refl (pair flagNo (pair flagYes flagNo))
+def twoPossible : Proof (VectorOf 3 Flag) := fun i =>
+  fold (fun j => Flag) flagNo flagYes flagYes i
+def possibleRuns : Proof (Interaction Verdict) := fst (fst runImage twoPossible)
+def eitherAnswer : Proof (Prod (Completed Verdict possibleRuns h1 yes h3)
+  (Completed Verdict possibleRuns h1 conflict h3)) :=
+  pair (fst (snd (fst runImage twoPossible) (fin 3 1)) (refl flagYes))
+    (fst (snd (fst runImage twoPossible) (fin 3 2)) (refl flagYes))
+def omitOtherEnd : Proof (Completed Verdict possibleRuns h1 yes h2 -> Fin 0) :=
+  fun p => bitDisjoint (snd (snd (fst runImage twoPossible) (fin 3 0)) p)

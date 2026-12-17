@@ -1,0 +1,11 @@
+def matchingShot : Proof (Sample panel shot) :=
+  sample panel shot (sampleId 13) early buffer linked windowLink cropped
+def retainInputs : Proof ((t : Target) -> (a : Sample t ax) -> (b : Sample t shot) ->
+  (disagree : Flag) -> Path (Prod (Sample t ax) (Sample t shot))
+    (fst (reviewSamples t a b disagree)) (pair a b)) :=
+  fun t a b disagree => refl (pair a b)
+def furtherInspection : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (snd (reviewSamples panel textSample matchingShot flagNo))
+    (pair (snd (reviewSamples panel textSample matchingShot flagYes))
+      (snd (reviewSamples panel textSample shotSample flagNo))))
+  (pair flagNo (pair flagYes flagYes))) := refl (pair flagNo (pair flagYes flagYes))

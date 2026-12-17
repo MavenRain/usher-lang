@@ -1,0 +1,43 @@
+-- The simulator takes the already encoded private request, a reply
+-- bound and an external result. It makes no inference inside a proof.
+def Inquiry : Proof (Source -> Schema -> Type 0) := fun s k =>
+  Prod (Model s) (Prod (Question s k) (Prod Bytes (Prod Nat (Result Bytes))))
+def inquire : Proof ((s : Source) -> (k : Schema) -> Model s -> Question s k ->
+  Bytes -> Nat -> Result Bytes -> Inquiry s k) :=
+  fun s k m q bytes limit replyBytes => pair m (pair q (pair bytes (pair limit replyBytes)))
+def SomeInquiry : Proof (Source -> Type 0) := fun s => Sigma (k : Schema) (Inquiry s k)
+def canAsk : Proof ((t : Target) -> (s : Source) -> Sample t s -> Flag) :=
+  fun t s => fold (fun i => Sample t i -> Flag)
+    (fun x => available Text (textOf (body t ax x))) (fun x => flagYes) s
+def modelReply : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  Model s -> Sample t s -> Bytes -> Result (Claim t (Answer k))) :=
+  fun t s k m x raw => continueWith (Answer k) (Claim t (Answer k)) (decodeAnswer k raw)
+    (fun a => success (Claim t (Answer k)) (fromSample t s k m x a))
+def runAsk : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  Failure -> Moment -> Budget -> Policy -> Inquiry s k -> Sample t s ->
+  Call t s (Claim t (Answer k))) := fun t s k exhausted time funds acl job x =>
+  flagIf (natLe (snd (fst (snd (fst (acquired t s x))))) (snd time))
+    (flagIf (canAsk t s x)
+      (simulateCall t s (Claim t (Answer k)) exhausted time funds
+        (submission t s x acl (fst (snd (fst job))) (fst (snd (snd job))))
+        (fst (snd (snd (snd job)))) (snd (snd (snd (snd job))))
+        (modelReply t s k (fst job) x))
+      (stopped t s (Claim t (Answer k)) funds unsupported))
+    (stopped t s (Claim t (Answer k)) funds changed)
+
+-- A provider call exposes its answer. Gather also retains the account
+-- and transcript of this same run.
+def askAt : Proof ((t : Target) -> (s : Source) -> (k : Schema) ->
+  (h l : Hist) -> Extends h l -> Failure -> Moment -> Budget -> Policy ->
+  Inquiry s k -> Sample t s -> Interaction (Result (Claim t (Answer k)))) :=
+  fun t s k h l e f time funds acl job x =>
+  actual (Result (Claim t (Answer k))) h l e
+    (snd (snd (runAsk t s k f time funds acl job x)))
+def askText : Proof ((t : Target) -> (k : Schema) ->
+  (h l : Hist) -> Extends h l -> Failure -> Moment -> Budget -> Policy ->
+  Inquiry ax k -> Sample t ax -> Interaction (Result (Claim t (Answer k)))) :=
+  fun t => askAt t ax
+def askImage : Proof ((t : Target) -> (k : Schema) ->
+  (h l : Hist) -> Extends h l -> Failure -> Moment -> Budget -> Policy ->
+  Inquiry shot k -> Sample t shot -> Interaction (Result (Claim t (Answer k)))) :=
+  fun t => askAt t shot

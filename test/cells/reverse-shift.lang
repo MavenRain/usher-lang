@@ -1,0 +1,3 @@
+def reversedShift : Proof (Path Flag
+  (shiftCell Endo after Flag alwaysNo (fun z => z flagNo) alwaysYes)
+  flagYes) := refl flagYes

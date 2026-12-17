@@ -1,0 +1,64 @@
+-- A property of the observable result must also hold along any
+-- path of that result. No cut needs to be made public.
+def Ensures : Proof ((A : Type 0) -> Interaction A -> (A -> hProp) -> Type 0) :=
+  fun A act P => (u : Hist) -> (x : A) -> (k : Hist) -> Completed A act u x k -> fst (P x)
+def onReturn : Proof ((A : Type 0) -> (a : A) -> (P : A -> hProp) ->
+  fst (P a) -> Ensures A (returnAct A a) P) := fun A a P ok u x k t =>
+  recTrunc (fst (P x)) (snd (P x))
+    (fun p => transport (fun i => fst (P (fst (at p i)))) ok) t
+def onActual : Proof ((A : Type 0) -> (h k : Hist) -> (e : Extends h k) ->
+  (a : A) -> (P : A -> hProp) -> fst (P a) -> Ensures A (actual A h k e a) P) :=
+  fun A h k e a P ok u x v t => recTrunc (fst (P x)) (snd (P x))
+    (fun p => transport (fun i => fst (P (fst (at (snd p) i)))) ok) t
+def onBind : Proof ((A B : Type 0) -> (p : Interaction A) -> (f : A -> Interaction B) ->
+  (P : B -> hProp) -> ((a : A) -> Ensures B (f a) P) -> Ensures B (bindAct A B p f) P) :=
+  fun A B p f P everyCall u y k =>
+  useCut A B p f u y k (P y) (fun a m s t => everyCall a m y k t)
+
+-- A successful gather exposes a pair. Recover equality of its domains
+-- from the completion, even when the client only receives that pair.
+def domainSet : Proof (isSet TargetSet) := setFromDecision TargetSet
+  (subsetDecision (List Target) (listDecision Target targetDecision)
+    (fun ts => Holds (distinct ts)) (fun ts => setFromDecision Flag flagDecision (distinct ts) flagYes))
+def sameKeys : Proof (Result SearchResult -> hProp) := fun r =>
+  either (fun reason => pack Unit (fun x y => refl x))
+    (fun z => pack (Path TargetSet (fst (fst z)) (fst (snd z)))
+      (domainSet (fst (fst z)) (fst (snd z)))) r
+def frozenDomain : Proof ((r : Result Frozen) -> fst (sameKeys (searchOutput r))) :=
+  fun r => fold (fun z => fst (sameKeys (searchOutput z)))
+    (fun f => unit) (fun z => refl (fst (fst z))) r
+def freezeSurvey : Proof ((i : Inventory) -> (r : Result Progress) ->
+  Path (Result Inventory)
+    (continueWith Frozen Inventory (finishInventory i r) (fun z => success Inventory (fst z)))
+    (continueWith Progress Inventory r (fun w => success Inventory i))) := fun i r =>
+  fold (fun x => Path (Result Inventory)
+    (continueWith Frozen Inventory (finishInventory i x) (fun z => success Inventory (fst z)))
+    (continueWith Progress Inventory x (fun w => success Inventory i)))
+    (fun f => refl (failure Inventory f)) (fun w => refl (success Inventory i)) r
+def readsDomain : Proof ((m k : Hist) -> (e : Extends m k) -> (collect : Inventory -> Result Progress) ->
+  (r : Result Inventory) -> Ensures (Result SearchResult) (afterSurvey m k e collect r) sameKeys) :=
+  fun m k e collect r =>
+  fold (fun z => Ensures (Result SearchResult) (afterSurvey m k e collect z) sameKeys)
+    (fun reason => onReturn (Result SearchResult) (failure SearchResult reason) sameKeys unit)
+    (fun i => onActual (Result SearchResult) m k e
+      (searchOutput (finishInventory i (collect i))) sameKeys
+      (frozenDomain (finishInventory i (collect i)))) r
+def surveyDomain : Proof ((scan : Interaction (Result Inventory)) -> (m k : Hist) ->
+  (e : Extends m k) -> (collect : Inventory -> Result Progress) ->
+  Ensures (Result SearchResult)
+    (bindAct (Result Inventory) (Result SearchResult) scan (afterSurvey m k e collect)) sameKeys) :=
+  fun scan m k e collect => onBind (Result Inventory) (Result SearchResult) scan
+    (afterSurvey m k e collect) sameKeys (readsDomain m k e collect)
+def KeepsKeys : Proof (Gatherer -> Type 0) := fun run =>
+  (h : Hist) -> (s : Cut) -> (u : Extends h (fst s)) ->
+  (p : Plan) -> (raw : Result SurveyReport) -> (c : Cut) -> (v : Extends (fst s) (fst c)) ->
+  (orders : Requests) -> (f : Failure) -> (b : Budget) ->
+  Ensures (Result SearchResult) (run h s u p raw c v orders f b) sameKeys
+def allGathers : Proof ((collect : Collector) -> KeepsKeys (gatherWith collect)) :=
+  fun collect h s u p raw c v orders f b =>
+  surveyDomain (surveyAct h s u p raw) (fst s) (fst c) v (collect c p orders f b)
+def CertifiedGather : Proof (Type 1) := Sigma (run : Gatherer) (KeepsKeys run)
+def certifiedGather : Proof (Collector -> CertifiedGather) :=
+  fun collect => pack (gatherWith collect) (allGathers collect)
+def standardGather : Proof CertifiedGather := certifiedGather runCollection
+def gather : Proof Gatherer := fst standardGather

@@ -1,0 +1,3 @@
+def deniedReceipt : Proof (Path (Option Gap)
+  (receiptView outsider) (some (readGap otherId shot now hidden))) :=
+  refl (receiptView viewer)

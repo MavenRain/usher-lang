@@ -1,0 +1,11 @@
+-- Both flags round trip. The extra slot has no preimage.
+def extraCode : Proof (Flag -> Fin 3) := fun b => flagIf b (fin 3 1) (fin 3 0)
+def spareRead : Proof (Fin 3 -> Flag) :=
+  fun i => fold (fun j => Flag) flagNo flagYes flagNo i
+def spareSlot : Proof (Coding Flag (Fin 3)) :=
+  pack extraCode (pack spareRead
+    (pair (fun b => flagIf b (fun x => Path Flag (spareRead (extraCode x)) x)
+            (refl flagYes) (refl flagNo))
+          (fun j => fold (fun i => Path (Fin 3) (extraCode (spareRead i)) i)
+            (refl (fin 3 0)) (refl (fin 3 1))
+            (line (fun k => extraCode (spareRead (fin 3 2)))) j)))

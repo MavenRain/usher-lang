@@ -1,0 +1,63 @@
+-- The working table starts empty. Only the survey's distinct keys
+-- may trigger an order. The budget is threaded in inventory order.
+def Entries : Proof (Type 0) := (t : Target) -> Evidence t
+def Progress : Proof (Type 0) := Prod Budget Entries
+def storeEntry : Proof ((t : Target) -> Evidence t -> Entries -> Entries) :=
+  fun t e old u => either (fun p => transport (fun i => Evidence (at p i)) e)
+    (fun different => old u) (targetDecision t u)
+def finishKey : Proof ((t : Target) -> Entries -> WorkAt t -> Result Progress) :=
+  fun t old work => continueWith (Evidence t) Progress (seal t (snd work))
+    (fun e => success Progress (pair (fst work) (storeEntry t e old)))
+def collectKey : Proof (Cut -> Plan -> Requests -> Failure -> Target -> Progress ->
+  Result Progress) := fun c plan requests f t before =>
+  flagIf (nonempty Order (requests t))
+    (finishKey t (snd before) (runOrders c plan f t (requests t) (fst before)))
+    (success Progress before)
+def collectKeys : Proof (Cut -> Plan -> Requests -> Failure -> List Target ->
+  Progress -> Result Progress) := fun c plan requests f keys =>
+  fold (fun l => Progress -> Result Progress) (success Progress)
+    (fun t tail rest before => continueWith Progress Progress
+      (collectKey c plan requests f t before) rest) keys
+
+-- The evidence family is indexed by the domain in this inventory.
+-- No second domain, search or filtering step is involved.
+def Frozen : Proof (Type 0) := Sigma (i : Inventory) (Prod Budget (AtKeys (fst i)))
+def remaining : Proof (Frozen -> Budget) := fun z => fst (snd z)
+def catalogOf : Proof (Frozen -> Catalog) := fun z => pack (fst (fst z)) (snd (snd z))
+def freeze : Proof (Inventory -> Progress -> Frozen) :=
+  fun i stateAt => pack i (pair (fst stateAt) (fun k => snd stateAt (fst k)))
+def catalogEntry : Proof ((t : Target) -> Catalog -> Result (Evidence t)) := fun t c =>
+  verified (Evidence t) (hasKey (fst (fst c)) t) unbound
+    (fun p => success (Evidence t) (snd c (pack t p)))
+-- A collector can change the budget and evidence. Only the survey
+-- chooses the inventory. In particular the collector cannot fill gaps
+-- in coverage or replace the survey stamp.
+def Collector : Proof (Type 0) :=
+  Cut -> Plan -> Requests -> Failure -> Budget -> Inventory -> Result Progress
+def runCollection : Proof Collector := fun c plan requests f funds i =>
+  flagIf (every Target (fun t => uniqueOrders (requests t)) (inventoryTargets i))
+    (collectKeys c plan requests f (inventoryTargets i) (pair funds emptyEvidence))
+    (failure Progress unbound)
+def finishInventory : Proof (Inventory -> Result Progress -> Result Frozen) := fun i r =>
+  continueWith Progress Frozen r (fun stateAt => success Frozen (freeze i stateAt))
+def collectAt : Proof (Cut -> Plan -> Requests -> Failure -> Budget -> Inventory ->
+  Result Frozen) := fun c plan requests f funds i =>
+  finishInventory i (runCollection c plan requests f funds i)
+def SearchResult : Proof (Type 0) := Prod Inventory Catalog
+def searchOutput : Proof (Result Frozen -> Result SearchResult) :=
+  fun r => continueWith Frozen SearchResult r
+    (fun z => success SearchResult (pair (fst z) (catalogOf z)))
+
+-- A failed survey ends at its own cut. A successful survey permits
+-- intervening events up to the read cut. No part of gathering visits a tab.
+def afterSurvey : Proof ((m k : Hist) -> Extends m k -> (Inventory -> Result Progress) ->
+  Result Inventory -> Interaction (Result SearchResult)) := fun m k e collect r =>
+  either (fun reason => returnAct (Result SearchResult) (failure SearchResult reason))
+    (fun i => actual (Result SearchResult) m k e (searchOutput (finishInventory i (collect i)))) r
+def Gatherer : Proof (Type 1) := (h : Hist) -> (s : Cut) -> Extends h (fst s) -> Plan ->
+  Result SurveyReport -> (c : Cut) -> Extends (fst s) (fst c) ->
+  Requests -> Failure -> Budget -> Interaction (Result SearchResult)
+def gatherWith : Proof (Collector -> Gatherer) :=
+  fun collect h s toSurvey plan raw c toRead requests f funds =>
+  bindAct (Result Inventory) (Result SearchResult) (surveyAct h s toSurvey plan raw)
+    (afterSurvey (fst s) (fst c) toRead (collect c plan requests f funds))

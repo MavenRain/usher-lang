@@ -1,0 +1,2 @@
+def unsafeIndex : Proof ((w : Nat) -> Nat -> Fin w) :=
+  fun w i => checkedFin w i

@@ -1,0 +1,2 @@
+def skipped : Proof (Failure -> Flag) :=
+  fun f => fold (fun r => Flag) flagYes flagYes flagYes flagNo flagNo flagNo f

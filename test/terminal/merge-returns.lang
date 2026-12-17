@@ -1,0 +1,2 @@
+def mergedFailures : Proof (Path (CellType historyImage) (segment returnOnly) (segment twice)) :=
+  refl (segment twice)

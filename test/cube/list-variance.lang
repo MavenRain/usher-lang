@@ -1,0 +1,3 @@
+-- A path argument in the list step must respect Q1 even on an empty list.
+def unsafeStep : Proof ((A : Type 0) -> (x y : A) -> Path A x y -> Dim -> A) :=
+  fun A x y p i => fold (fun xs => A) x (fun a xs ih => at p (swap i)) (nil Unit)

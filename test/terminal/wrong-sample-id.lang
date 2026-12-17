@@ -1,0 +1,2 @@
+def misidentified : Proof (Sample panel ax) :=
+  sample panel ax currentScene early buffer linked (element 6) withText

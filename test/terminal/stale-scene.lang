@@ -1,0 +1,2 @@
+def staleScene : Proof (Path (Result Target) (resolve atTabs oldHint direct) (success Target panel)) :=
+  refl (success Target panel)

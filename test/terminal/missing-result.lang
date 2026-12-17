@@ -1,0 +1,2 @@
+def dropTimeout : Proof (Path (Result (Sample panel ax)) (readStatus (fin 8 6))
+  (readStatus (fin 8 7))) := refl (readStatus (fin 8 7))

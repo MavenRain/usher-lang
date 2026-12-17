@@ -1,0 +1,2 @@
+def shifted : Proof (Axis 1 2 4) :=
+  pack (fun i => fin 4 0) (fun i => refl (found Nat 0))

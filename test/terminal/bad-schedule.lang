@@ -1,0 +1,3 @@
+def fabricated : Proof Schedule :=
+  pack h1 (pack (routing field) (pack h2 (pack (routing field)
+    (pack h3 (refl (pair away back))))))

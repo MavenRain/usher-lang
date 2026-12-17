@@ -1,0 +1,90 @@
+-- A question about the present names its scene, region, lower time
+-- bound and a known revision. The reader supplies the upper bound.
+def EvidenceWindow : Proof (Type 0) := Prod Access (Prod SceneId (Prod Scope (Prod Moment Revision)))
+def windowAt : Proof (Access -> SceneId -> Scope -> Moment -> Revision -> EvidenceWindow) :=
+  fun a scene area since rev => pair a (pair scene (pair area (pair since rev)))
+def eligible : Proof ((t : Target) -> EvidenceWindow -> (s : Source) -> Sample t s -> Flag) :=
+  fun t w s x =>
+    bothTrue (sameId 10 (fst (snd w)) (boundScene t s x))
+    (bothTrue (sameScope (fst (snd (snd w))) (scopeOf t s x))
+    (bothTrue (natLe (snd (fst (snd (snd (snd w))))) (snd (fst (fst (acquired t s x)))))
+    (bothTrue (natLe (snd (fst (snd (fst (acquired t s x))))) (snd (fst (fst w))))
+      (matchesRevision (some (snd (snd (snd (snd w))))) (snd (acquired t s x))))))
+def eligibleSample : Proof ((t : Target) -> EvidenceWindow -> SomeSample t -> Flag) :=
+  fun t w x => eligible t w (fst x) (snd x)
+def supportedHere : Proof ((t : Target) -> EvidenceWindow -> Supports t -> Flag) :=
+  fun t w xs => bothTrue (eligibleSample t w (fst xs))
+    (every (SomeSample t) (eligibleSample t w) (snd xs))
+def sameCondition : Proof (Condition -> Condition -> Flag) :=
+  fun c d => answerOf (Path Condition c d) (conditionDecision c d)
+
+-- Every report points to its original request. The two possible
+-- justifications are a recorded claim and a positive literal match.
+def Citation : Proof (Target -> Verdict -> Type 0) := fun t v => Prod RequestId
+  (Sum (Sigma (x : Claim t Verdict) (Path Verdict (fst x) v))
+    (Prod (Sample t ax) (Path Verdict yes v)))
+def Contributions : Proof (Target -> Type 0) := fun t => Words (Citation t)
+def quiet : Proof ((t : Target) -> Contributions t) := fun t => nil (Report (Citation t))
+def citeClaim : Proof ((t : Target) -> RequestId -> Claim t Verdict -> Contributions t) :=
+  fun t id x => cons (pack (fst x) (pair id (inl (pack x (refl (fst x)))))) (quiet t)
+def reportAnswer : Proof ((t : Target) -> EvidenceWindow -> Condition -> RequestId ->
+  (s : Source) -> (k : Schema) -> Question s k -> Claim t (Answer k) -> Contributions t) :=
+  fun t w c id s k => fold (fun j => Question s j -> Claim t (Answer j) -> Contributions t)
+    (fun u q x => flagIf (bothTrue (sameCondition c (snd q))
+      (supportedHere t w (fst (snd x)))) (citeClaim t id x) (quiet t))
+    (fun u q x => quiet t) k
+def modelReports : Proof ((t : Target) -> EvidenceWindow -> Condition -> Observation t ->
+  Contributions t) := fun t w c o =>
+  onOption (SomeClaim t) (Contributions t) (quiet t)
+    (fun stored => reportAnswer t w c (fst o) (fst stored) (fst (snd stored))
+      (fst (snd (snd stored))) (snd (snd (snd stored)))) (claimOf t (fst w) o)
+
+-- Search whole scalar sequences in the available AX text. Absence
+-- contributes no report. Empty search strings add no direct evidence.
+def startsWith : Proof (Text -> Text -> Flag) := fun needle =>
+  fold (fun l => Text -> Flag) (fun text => flagYes)
+    (fun c tail rest text => fold (fun l => Flag) flagNo
+      (fun x xs earlier => bothTrue (natEq (indexOf c) (indexOf x)) (rest xs)) text) needle
+def occursIn : Proof (Text -> Text -> Flag) := fun needle text =>
+  bothTrue (nonempty (Fin 1112064) needle) (fold (fun l => Flag) flagNo
+    (fun x tail rest => oneTrue (startsWith needle (cons x tail)) rest) text)
+def mentionedText : Proof (Condition -> Option Text) := fun c =>
+  either (fun name => none) (fun r => either (fun id => none)
+    (fun x => either (fun u => none) (fun y => either (fun u => none) (found Text) y) x) r) c
+def literalReport : Proof ((t : Target) -> Text -> RequestId -> Sample t ax -> Contributions t) :=
+  fun t needle id x =>
+  flagIf (onOption Text Flag flagNo (occursIn needle) (textOf (body t ax x)))
+    (cons (pack yes (pair id (inr (pair x (refl yes))))) (quiet t)) (quiet t)
+def readLiteral : Proof ((t : Target) -> Text -> RequestId -> (s : Source) ->
+  Sample t s -> Contributions t) := fun t needle id s =>
+  fold (fun i => Sample t i -> Contributions t) (literalReport t needle id) (fun x => quiet t) s
+def fromReading : Proof ((t : Target) -> EvidenceWindow -> Condition -> Observation t ->
+  Contributions t) := fun t w c o =>
+  either (fun f => quiet t) (fun r =>
+    flagIf (bothTrue (allows (fst w) (policyOf t o)) (eligible t w (channelOf t o) (fst r)))
+      (cat (Report (Citation t)) (modelReports t w c o)
+        (onOption Text (Contributions t) (quiet t)
+          (fun needle => readLiteral t needle (fst o) (channelOf t o) (fst r)) (mentionedText c)))
+      (quiet t)) (materialOf t o)
+def contributions : Proof ((t : Target) -> EvidenceWindow -> Condition -> Evidence t ->
+  Contributions t) := fun t w c e =>
+  fold (fun l => Contributions t) (quiet t)
+    (fun o tail rest => cat (Report (Citation t)) (fromReading t w c o) rest) (fst e)
+def references : Proof ((t : Target) -> EvidenceWindow -> Condition -> Evidence t ->
+  List RequestId) := fun t w c e =>
+  each (Report (Citation t)) RequestId (fun r => fst (snd r)) (contributions t w c e)
+def reportsOn : Proof (EvidenceWindow -> Condition -> Query Verdict) :=
+  fun w c t e => foldReports (Citation t) (contributions t w c e)
+def inRepo : Proof (EvidenceWindow -> Text -> Query Verdict) :=
+  fun w text => reportsOn w (repository text)
+def runningHarness : Proof (EvidenceWindow -> RunId -> Query Verdict) :=
+  fun w id => reportsOn w (harness id)
+def hasQuestion : Proof (EvidenceWindow -> Query Verdict) :=
+  fun w => reportsOn w pendingQuestion
+def showsDiff : Proof (EvidenceWindow -> Query Verdict) :=
+  fun w => reportsOn w visibleDiff
+def mentions : Proof (EvidenceWindow -> Text -> Query Verdict) :=
+  fun w text => reportsOn w (mention text)
+def required : Proof (EvidenceWindow -> Text -> Query Verdict) := fun w name =>
+  mapQ (Prod Verdict Verdict) Verdict (fun v => both (fst v) (snd v))
+    (pairQ Verdict Verdict (inRepo w name) (hasQuestion w))

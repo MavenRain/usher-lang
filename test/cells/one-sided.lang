@@ -1,0 +1,3 @@
+-- At the unit these agree, but this proof must work for every suffix.
+def onlyEmpty : Proof (TwoSided Endo after Flag atNo identityBit alwaysNo) :=
+  fun a b => refl (a flagNo)

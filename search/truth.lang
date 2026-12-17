@@ -1,0 +1,107 @@
+-- A decision is needed only on the listed probes. Both directions
+-- are required. There is no decision procedure here for arbitrary hProp.
+def bitTruth : Proof (Flag -> hProp) :=
+  fun b => pack (Holds b) (setFromDecision Flag flagDecision b flagYes)
+def Expresses : Proof (Flag -> hProp -> Type 0) := fun b P =>
+  Prod (Holds b -> fst P) (fst P -> Holds b)
+def reflectTruth : Proof ((a b : Flag) -> (Holds a -> Holds b) -> (Holds b -> Holds a) ->
+  Path Flag a b) := fun a b =>
+  flagIf a (fun x => (Holds x -> Holds b) -> (Holds b -> Holds x) -> Path Flag x b)
+    (fun to from => goBack Flag b flagYes (to (refl flagYes)))
+    (flagIf b (fun y => (Holds flagNo -> Holds y) -> (Holds y -> Holds flagNo) ->
+      Path Flag flagNo y) (fun to from => from (refl flagYes)) (fun to from => refl flagNo))
+def readDecision : Proof ((P : hProp) -> (c : Choice (fst P)) ->
+  Expresses (answerOf (fst P) c) P) := fun P c =>
+  fold (fun q => Expresses (answerOf (fst P) q) P)
+    (fun u => pair (fun p => u) (fun x => refl flagYes))
+    (fun f => pair (fun p => absurd (fst P) (bitDisjoint p))
+      (fun x => absurd (Holds flagNo) (f x))) c
+
+def Probes : Proof (Nat -> Type 1 -> Type 1) := fun d X => X -> Fin d -> hProp
+def Says : Proof ((d : Nat) -> (X : Type 1) -> Probes d X -> X -> VectorOf d Flag -> Type 0) :=
+  fun d X ask x v => (i : Fin d) -> Expresses (v i) (ask x i)
+def Tested : Proof ((d : Nat) -> (X : Type 1) -> Probes d X -> Type 1) :=
+  fun d X ask => Sigma (x : X) (Sigma (v : VectorOf d Flag) (Says d X ask x v))
+def testByDecision : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  (x : X) -> ((i : Fin d) -> Choice (fst (ask x i))) -> Tested d X ask) :=
+  fun d X ask x decideAt => pack x (pack (fun i => answerOf (fst (ask x i)) (decideAt i))
+    (fun i => readDecision (ask x i) (decideAt i)))
+def observedBits : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Tested d X ask -> VectorOf d Flag) := fun d X ask p => fst (snd p)
+def Models : Proof ((d : Nat) -> (X : Type 1) -> Probes d X -> Type 1) :=
+  fun d X ask => (v : VectorOf d Flag) -> Sigma (x : X) (Says d X ask x v)
+def representTruth : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Models d X ask -> VectorOf d Flag -> Tested d X ask) :=
+  fun d X ask models v => pack (fst (models v)) (pack v (snd (models v)))
+def AgreementAt : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Tested d X ask -> Tested d X ask -> Type 1) := fun d X ask p q =>
+  (i : Fin d) -> (g : Reindex d) -> Path hProp (ask (fst p) (g i)) (ask (fst q) (g i))
+def answerPath : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  (p : Tested d X ask) -> (i : Fin d) ->
+  Path hProp (bitTruth (observedBits d X ask p i)) (ask (fst p) i)) :=
+  fun d X ask p i => truthPath (bitTruth (observedBits d X ask p i)) (ask (fst p) i)
+    (fst (snd (snd p) i)) (snd (snd (snd p) i))
+def exactBits : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  (p q : Tested d X ask) -> AgreementAt d X ask p q ->
+  Path (VectorOf d Flag) (observedBits d X ask p) (observedBits d X ask q)) :=
+  fun d X ask p q agree => line (fun k => fun i =>
+    at (reflectTruth (observedBits d X ask p i) (observedBits d X ask q i)
+      (fun h => snd (snd (snd q) i) (transport (fun j => fst (at (agree i (stay d)) j))
+        (fst (snd (snd p) i) h)))
+      (fun h => snd (snd (snd p) i) (coe (fun j => fst (at (agree i (stay d)) j)) one zero
+        (fst (snd (snd q) i) h)))) k)
+def agreeBits : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  (p q : Tested d X ask) -> Path (VectorOf d Flag) (observedBits d X ask p)
+    (observedBits d X ask q) -> AgreementAt d X ask p q) := fun d X ask p q eq i g =>
+  transport (fun j => Path hProp (at (answerPath d X ask p (g i)) j)
+    (at (answerPath d X ask q (g i)) j)) (line (fun j => bitTruth (at eq j (g i))))
+
+-- A shift presents a new representative of the permuted truth values.
+-- It changes the observer's index. It makes no provider call.
+def shiftTests : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Models d X ask -> Reindex d -> Tested d X ask -> Tested d X ask) :=
+  fun d X ask models g p =>
+    representTruth d X ask models (rearrange d Flag g (observedBits d X ask p))
+def ProbeUpdates : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Models d X ask -> Type 1) := fun d X ask models =>
+  Prod ((g : Reindex d) -> (p : Tested d X ask) -> Path (VectorOf d Flag)
+    (observedBits d X ask (shiftTests d X ask models g p))
+    (rearrange d Flag g (observedBits d X ask p)))
+  (Prod ((p q : Tested d X ask) -> Path (VectorOf d Flag)
+    (observedBits d X ask p) (observedBits d X ask q) -> (g : Reindex d) ->
+    Path (VectorOf d Flag) (observedBits d X ask (shiftTests d X ask models g p))
+      (observedBits d X ask (shiftTests d X ask models g q)))
+    ((g : Reindex d) -> (p : Tested d X ask) -> (i : Fin d) ->
+      Path hProp (ask (fst (shiftTests d X ask models g p)) i) (ask (fst p) (g i))))
+def probeUpdates : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  (models : Models d X ask) -> ProbeUpdates d X ask models) := fun d X ask models =>
+  pair (fun g p => refl (rearrange d Flag g (observedBits d X ask p)))
+    (pair (fun p q eq g => ap (rearrange d Flag g) eq)
+      (fun g p i => transport (fun j => Path hProp
+        (at (answerPath d X ask (shiftTests d X ask models g p) i) j)
+        (at (answerPath d X ask p (g i)) j)) (refl (bitTruth (observedBits d X ask p (g i))))))
+def TruthImage : Proof ((d : Nat) -> (X : Type 1) -> Probes d X -> Type 1) :=
+  fun d X ask => Sigma (models : Models d X ask)
+  (Prod (FiniteDual d Flag)
+  (Prod ((v : VectorOf d Flag) -> Path (VectorOf d Flag)
+    (observedBits d X ask (representTruth d X ask models v)) v)
+  (Prod ((p : Tested d X ask) -> (g : Reindex d) -> (i : Fin d) ->
+    Path hProp (bitTruth (rearrange d Flag g (observedBits d X ask p) i))
+      (ask (fst p) (g i)))
+  (Prod (ProbeUpdates d X ask models)
+  (Prod ((p q : Tested d X ask) -> Path (VectorOf d Flag)
+    (observedBits d X ask p) (observedBits d X ask q) -> AgreementAt d X ask p q)
+    ((p q : Tested d X ask) -> AgreementAt d X ask p q ->
+      Path (VectorOf d Flag) (observedBits d X ask p) (observedBits d X ask q)))))))
+def truthImage : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Fin d -> Models d X ask -> TruthImage d X ask) := fun d X ask start models =>
+  pack models (pair (finiteDual d Flag bitAlphabet start)
+    (pair (fun v => refl v)
+      (pair (fun p g i => answerPath d X ask p (g i))
+        (pair (probeUpdates d X ask models) (pair (agreeBits d X ask) (exactBits d X ask))))))
+
+def ListedTruth : Proof ((d : Nat) -> (X : Type 1) -> Probes d X -> Type 1) :=
+  fun d X ask => Prod (TruthImage d X ask) (VectorBounds d Flag)
+def listTruth : Proof ((d : Nat) -> (X : Type 1) -> (ask : Probes d X) ->
+  Alphabet (Fin d) -> TruthImage d X ask -> ListedTruth d X ask) := fun d X ask slots p =>
+  pair p (vectorBounds d Flag slots (fst (snd p)))

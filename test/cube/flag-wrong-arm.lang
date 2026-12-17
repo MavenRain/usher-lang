@@ -1,0 +1,2 @@
+def falseArm : Proof (Path Flag flagYes flagYes) :=
+  flagIf flagYes (fun b => Path Flag b flagYes) (refl flagYes) (refl flagNo)

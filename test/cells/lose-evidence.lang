@@ -1,0 +1,4 @@
+-- A richer observer cannot be reconstructed from the two bits.
+def recoverTag : Proof ((readTag : Verdict -> Flag) ->
+  (b : Flag) -> Path Flag (readTag (reportClass tags (singleReport tags (pack yes b)))) b) :=
+  fun readTag b => refl b

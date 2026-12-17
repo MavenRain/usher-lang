@@ -1,0 +1,5 @@
+def omitSwitch : Proof ((f : Failure) -> Completed (Result SearchResult)
+  (changedScan f) beforeVisit (searchOutput (afterSwitch f)) beforeVisit) :=
+  fun f => inc (pack (pair (success Inventory partialScan) beforeVisit)
+    (pair (inc (pair (refl beforeVisit) (refl (pair (success Inventory partialScan) beforeVisit))))
+      (inc (pair (refl beforeVisit) (refl (pair (searchOutput (afterSwitch f)) beforeVisit))))))

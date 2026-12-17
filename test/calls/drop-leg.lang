@@ -1,0 +1,2 @@
+def dropMovement : Proof (Completed Verdict (fromHome challengeSteps) h1 conflict h2) :=
+  challengeDone

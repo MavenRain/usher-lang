@@ -1,0 +1,24 @@
+def vacant : Proof TargetSet := targetSet (nil Target) (refl flagYes)
+def slotOrder : Proof (Path (Prod (List (KeyIn twoTargets)) (List (KeyIn vacant)))
+  (pair (fst (keyAlphabet twoTargets)) (fst (keyAlphabet vacant)))
+  (pair (cons firstKey (cons otherKey (nil (KeyIn twoTargets)))) (nil (KeyIn vacant)))) :=
+  refl (pair (cons firstKey (cons otherKey (nil (KeyIn twoTargets)))) (nil (KeyIn vacant)))
+def anyKey : Proof ((d : TargetSet) -> (k : KeyIn d) ->
+  Occurs (KeyIn d) k (fst (keyAlphabet d))) := fun d => snd (keyAlphabet d)
+def compareKeys : Proof ((x y : KeyIn twoTargets) -> Flag) := fun x y =>
+  answerOf (Path (KeyIn twoTargets) x y) (keyDecision twoTargets x y)
+def keyAnswers : Proof (Path (Prod Flag Flag)
+  (pair (compareKeys firstKey otherKey) (compareKeys otherKey otherKey))
+  (pair flagNo flagYes)) := refl (pair flagNo flagYes)
+-- Keep the enumeration together with its coverage proof.
+def anyAnswers : Proof ((d : TargetSet) -> (A : Type 0) -> Alphabet A ->
+  Sigma (xs : List (KeyIn d -> A)) ((f : KeyIn d -> A) ->
+    Occurs (KeyIn d -> A) f xs)) := rowAlphabet
+def twoVerdicts : Proof (Alphabet (KeyIn twoTargets -> Verdict)) :=
+  anyAnswers twoTargets Verdict verdictAlphabet
+def emptyAnswers : Proof (Alphabet (KeyIn vacant -> Fin 0)) :=
+  rowAlphabet vacant (Fin 0) (pack (nil (Fin 0))
+    (fun x => absurd (Occurs (Fin 0) x (nil (Fin 0))) x))
+def emptyTable : Proof (KeyIn vacant -> Fin 0) := fun k => bitDisjoint (snd k)
+def evenWhenEmpty : Proof (Occurs (KeyIn vacant -> Fin 0) emptyTable (fst emptyAnswers)) :=
+  snd emptyAnswers emptyTable

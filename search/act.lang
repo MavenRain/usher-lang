@@ -1,0 +1,73 @@
+-- Hist contains the replay proof. A segment must extend its exact log.
+def SegmentOf : Proof (Hist -> Hist -> Type 0) := fun h k =>
+  Sigma (es : List Event) (Path (List Event) (cat Event es (fst h)) (fst k))
+def Extends : Proof (Hist -> Hist -> Type 0) := fun h k => Trunc (SegmentOf h k)
+def idleCut : Proof ((h : Hist) -> Extends h h) := fun h =>
+  inc (pack (nil Event) (refl (fst h)))
+def joinSegments : Proof ((h m k : Hist) -> SegmentOf h m -> SegmentOf m k ->
+  SegmentOf h k) := fun h m k s t =>
+  pack (cat Event (fst t) (fst s))
+    (follow (List Event) (cat Event (cat Event (fst t) (fst s)) (fst h))
+      (cat Event (fst t) (cat Event (fst s) (fst h))) (fst k)
+      (snd (catMonoid Event) (fst t) (fst s) (fst h))
+      (follow (List Event) (cat Event (fst t) (cat Event (fst s) (fst h)))
+        (cat Event (fst t) (fst m)) (fst k)
+        (ap (cat Event (fst t)) (snd s)) (snd t)))
+def extendTwice : Proof ((h m k : Hist) -> Extends h m -> Extends m k -> Extends h k) :=
+  fun h m k p q => recTrunc (Extends h k) (truncProp (SegmentOf h k))
+    (fun s => recTrunc (Extends h k) (truncProp (SegmentOf h k))
+      (fun t => inc (joinSegments h m k s t)) q) p
+
+-- This is the D6 meaning of Act for ordinary results. The primitive
+-- Act in the affine checker remains abstract.
+def RelationOn : Proof (Type 0 -> Type 1) := fun A => Hist -> A -> Hist -> hProp
+def LegalCalls : Proof ((A : Type 0) -> RelationOn A -> Type 0) := fun A r =>
+  (h : Hist) -> (x : A) -> (k : Hist) -> fst (r h x k) -> Extends h k
+def Interaction : Proof (Type 0 -> Type 1) := fun A =>
+  Sigma (r : RelationOn A) (LegalCalls A r)
+def Completed : Proof ((A : Type 0) -> Interaction A -> Hist -> A -> Hist -> Type 0) :=
+  fun A p h x k => fst (fst p h x k)
+def mere : Proof (Type 0 -> hProp) := fun X => pack (Trunc X) (truncProp X)
+def OutcomePath : Proof ((A : Type 0) -> A -> Hist -> A -> Hist -> Type 0) :=
+  fun A a h x k => Path (Prod A Hist) (pair a h) (pair x k)
+
+-- A return uses only the local truncation of the pair path.
+def returnAct : Proof ((A : Type 0) -> A -> Interaction A) := fun A a =>
+  pack (fun h x k => mere (OutcomePath A a h x k))
+    (fun h x k t => recTrunc (Extends h k) (truncProp (SegmentOf h k))
+      (fun p => transport (fun i => Extends h (snd (at p i))) (idleCut h)) t)
+
+-- A recorded completion fixes the start, answer and final trace.
+-- Its certificate can include events from other parties.
+def Recording : Proof ((A : Type 0) -> Hist -> Hist -> A -> RelationOn A) :=
+  fun A h k a u x v => mere (Prod (Path Hist h u) (OutcomePath A a k x v))
+def actual : Proof ((A : Type 0) -> (h k : Hist) -> Extends h k -> A -> Interaction A) :=
+  fun A h k e a => pack (Recording A h k a) (fun u x v t =>
+    recTrunc (Extends u v) (truncProp (SegmentOf u v))
+      (fun p => transport (fun i => Extends (at (fst p) i) (snd (at (snd p) i))) e) t)
+def actualHere : Proof ((A : Type 0) -> (h k : Hist) -> (e : Extends h k) -> (a : A) ->
+  Completed A (actual A h k e a) h a k) := fun A h k e a =>
+  inc (pair (refl h) (refl (pair a k)))
+
+-- Bind hides exactly one cut with its intermediate answer and witnesses.
+def CutOf : Proof ((A B : Type 0) -> Interaction A -> (A -> Interaction B) ->
+  Hist -> B -> Hist -> Type 0) := fun A B p f h y k =>
+  Sigma (c : Prod A Hist) (Prod (Completed A p h (fst c) (snd c))
+    (Completed B (f (fst c)) (snd c) y k))
+def bindAct : Proof ((A B : Type 0) -> Interaction A -> (A -> Interaction B) ->
+  Interaction B) := fun A B p f =>
+  pack (fun h y k => mere (CutOf A B p f h y k))
+    (fun h y k w => recTrunc (Extends h k) (truncProp (SegmentOf h k))
+      (fun c => extendTwice h (snd (fst c)) k
+        (snd p h (fst (fst c)) (snd (fst c)) (fst (snd c)))
+        (snd (f (fst (fst c))) (snd (fst c)) y k (snd (snd c)))) w)
+def atCut : Proof ((A B : Type 0) -> (p : Interaction A) -> (f : A -> Interaction B) ->
+  (h : Hist) -> (a : A) -> (m : Hist) -> (b : B) -> (k : Hist) ->
+  Completed A p h a m -> Completed B (f a) m b k -> Completed B (bindAct A B p f) h b k) :=
+  fun A B p f h a m b k s t => inc (pack (pair a m) (pair s t))
+def useCut : Proof ((A B : Type 0) -> (p : Interaction A) -> (f : A -> Interaction B) ->
+  (h : Hist) -> (b : B) -> (k : Hist) -> (P : hProp) ->
+  ((a : A) -> (m : Hist) -> Completed A p h a m -> Completed B (f a) m b k -> fst P) ->
+  Completed B (bindAct A B p f) h b k -> fst P) :=
+  fun A B p f h b k P step t => recTrunc (fst P) (snd P)
+    (fun c => step (fst (fst c)) (snd (fst c)) (fst (snd c)) (snd (snd c))) t

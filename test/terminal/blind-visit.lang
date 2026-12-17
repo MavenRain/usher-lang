@@ -1,0 +1,2 @@
+def guessAfterVisit : Proof (Path Visit (visit atTabs labelHint obscured direct)
+  (afterSelection (success Target remote))) := refl (afterSelection (success Target remote))

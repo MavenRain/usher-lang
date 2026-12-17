@@ -1,0 +1,2 @@
+def forgetEvidence : Proof (Path Verdict (reportSlots (fin 3 0)) (reportSlots (fin 3 1))) :=
+  refl (reportSlots (fin 3 0))

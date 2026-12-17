@@ -1,0 +1,2 @@
+def wrongText : Proof (Failure -> Interaction (Result (Claim panel Verdict))) :=
+  fun f => askText panel judgment h1 h2 leaveCut f (moment 7) funding privatePolicy textTask shotSample

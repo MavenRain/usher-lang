@@ -1,0 +1,200 @@
+-- A chart enumerates a finite part of X. The key is only an inverse
+-- on that part. Fits must be checked before reconstructing any other x.
+def Chart : Proof (Type 0 -> Nat -> Type 0) := fun X n =>
+  Sigma (value : Fin n -> X) (Sigma (key : X -> Fin n)
+    ((i : Fin n) -> Path (Fin n) (key (value i)) i))
+def Fits : Proof ((X : Type 0) -> (n : Nat) -> Chart X n -> X -> Type 0) :=
+  fun X n c x => Path X (fst c (fst (snd c) x)) x
+def Covered : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n ->
+  B X -> Type 0) :=
+  fun d n X h c b => (i : Fin d) -> Fits X n c (b (fst h i))
+def Table : Proof (Nat -> Nat -> Type 0) := fun d n => Fin d -> Fin n
+def Reindex : Proof (Nat -> Type 0) := fun d => Table d d
+
+-- The recorded result is immutable. Put any earlier and later events
+-- around its log. The single observer reads the entire recorded value.
+def Journal : Proof (Nat -> Type 0) := fun n => Writer (List Event) (Fin n)
+def entryCode : Proof ((n : Nat) -> Journal n -> Fin n) := fun n w => snd w
+def entryContext : Proof ((n : Nat) -> Tw (List Event) -> Journal n -> Journal n) :=
+  fun n => surrounding (List Event) (Fin n) (cat Event)
+def seeRecord : Proof ((X : Type 0) -> (n : Nat) -> Chart X n -> Unit -> Journal n -> X) :=
+  fun X n c u w => fst c (entryCode n w)
+def separateRecord : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) ->
+  Separates (Journal n) (Tw (List Event)) Unit X (Fin n) (entryContext n)
+    (seeRecord X n c) (entryCode n)) :=
+  fun X n c w v eq => transport (fun i => Path (Fin n)
+    (at (snd (snd c) (snd w)) i) (at (snd (snd c) (snd v)) i))
+    (ap (fst (snd c)) (eq unit (pair (nil Event) (nil Event))))
+def records : Proof ((X : Type 0) -> (n : Nat) -> Chart X n -> CellPackage) :=
+  fun X n c =>
+  pack (pack (List Event) (pair (nil Event) (cat Event)))
+    (pack (Fin n) (pack Unit (pack X (pack (seeRecord X n c)
+      (pair (catMonoid Event)
+        (pair (cellLaws (List Event) (nil Event) (cat Event) (catMonoid Event))
+          (certify (Journal n) (Tw (List Event)) Unit X (Fin n) n
+            (entryContext n) (seeRecord X n c) (entryCode n) (slotCodes n)
+            (pack (fun j => pair (nil Event) j) (fun j => refl j))
+            (pack (fun p j => j) (fun p w => refl (snd w)))
+            (pack (fun u j => fst c j) (fun u w => refl (fst c (snd w))))
+            (separateRecord X n c))))))))
+def original : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) -> (x : X) ->
+  Fits X n c x -> (log : List Event) -> Path X
+    (fst (cellReadout (records X n c)) unit
+      (classifyCell (records X n c) (pair log (fst (snd c) x)))) x) :=
+  fun X n c x proof log => proof
+
+-- Tabulate only on the stated history chart. The digits are exact
+-- codes of values in the output chart. There are n^d possible tables.
+def tabulate : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n ->
+  B X -> Table d n) :=
+  fun d n X h c b i => fst (snd c) (b (fst h i))
+def readBehaviour : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> (b : B X) -> Covered d n X h c b -> (i : Fin d) ->
+  Path X (fst c (tabulate d n X h c b i)) (b (fst h i))) :=
+  fun d n X h c b proof i => proof i
+def replayTable : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n ->
+  Table d n -> B X) :=
+  fun d n X h c t k => fst c (t (fst (snd h) k))
+def anyTable : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> Reaches (B X) (Table d n) (tabulate d n X h c)) :=
+  fun d n X h c => pack (replayTable d n X h c)
+    (fun t => line (fun j => fun i => at (snd (snd c) (t (at (snd (snd h) i) j))) j))
+def replayCovered : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> (t : Table d n) -> Covered d n X h c (replayTable d n X h c t)) :=
+  fun d n X h c t i => ap (fst c) (snd (snd c) (t (fst (snd h) (fst h i))))
+
+-- Pointwise mapping and pairing consume no observations at other histories.
+def tableMap : Proof ((d n : Nat) -> (X Y : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> (b : B X) -> Covered d n X h c b -> (f : X -> Y) ->
+  (i : Fin d) -> Path Y (f (fst c (tabulate d n X h c b i))) (mapB X Y f b (fst h i))) :=
+  fun d n X Y h c b proof f i => ap f (proof i)
+def tablePair : Proof ((d m n : Nat) -> (X Y : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X m) -> (k : Chart Y n) -> (b : B X) -> (a : B Y) ->
+  Covered d m X h c b -> Covered d n Y h k a -> (i : Fin d) ->
+  Path (Prod X Y) (pair (fst c (tabulate d m X h c b i)) (fst k (tabulate d n Y h k a i)))
+    (pairB X Y b a (fst h i))) :=
+  fun d m n X Y h c k b a left right i =>
+    line (fun j => pair (at (left i) j) (at (right i) j))
+
+-- The dual uses all reindexings, including constant ones. A signal
+-- can give more answers than the observers request.
+def stay : Proof ((d : Nat) -> Reindex d) := fun d i => i
+def composeIndex : Proof ((d : Nat) -> ProductOn (Reindex d)) :=
+  fun d f g i => f (g i)
+def indexMonoid : Proof ((d : Nat) -> Monoid (Reindex d) (stay d) (composeIndex d)) :=
+  fun d => pair (fun f => refl (pair f f))
+    (fun f g h => refl (composeIndex d f (composeIndex d g h)))
+def Signal : Proof (Nat -> Nat -> Type 0) := fun d n => Trace (Reindex d) (Fin n)
+def moveView : Proof ((d n : Nat) -> Reindex d -> Signal d n -> Signal d n) :=
+  fun d n => shiftCell (Reindex d) (composeIndex d) (Fin n)
+def digits : Proof ((d n : Nat) -> Signal d n -> Table d n) :=
+  fun d n v i => v (fun j => i)
+def expose : Proof ((d n : Nat) -> (X : Type 0) -> Chart X n -> Fin d -> Signal d n -> X) :=
+  fun d n X c i v => fst c (digits d n v i)
+def watch : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n ->
+  Fin d -> B X -> Signal d n) :=
+  fun d n X h c i b g => tabulate d n X h c b (g i)
+def watchLaw : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) -> (c : Chart X n) ->
+  (i : Fin d) -> (b : B X) -> Covered d n X h c b -> (g : Reindex d) -> (j : Fin d) ->
+  Path X (expose d n X c j (moveView d n g (watch d n X h c i b))) (b (fst h (g j)))) :=
+  fun d n X h c i b proof g j => proof (g j)
+def shiftTable : Proof ((d n : Nat) -> Reindex d -> Table d n -> Table d n) :=
+  fun d n g t i => t (g i)
+def digitUpdates : Proof ((d n : Nat) -> Updates (Signal d n) (Reindex d) (Table d n)
+  (moveView d n) (digits d n)) :=
+  fun d n => pack (shiftTable d n) (fun g v => refl (shiftTable d n g (digits d n v)))
+def digitReader : Proof ((d n : Nat) -> (X : Type 0) -> (c : Chart X n) ->
+  Readout (Signal d n) (Fin d) X (Table d n) (expose d n X c) (digits d n)) :=
+  fun d n X c => pack (fun i t => fst c (t i)) (fun i v => refl (expose d n X c i v))
+def digitSeparation : Proof ((d n : Nat) -> (X : Type 0) -> (c : Chart X n) ->
+  Separates (Signal d n) (Reindex d) (Fin d) X (Table d n)
+    (moveView d n) (expose d n X c) (digits d n)) :=
+  fun d n X c v w eq =>
+  line (fun j => fun i => at
+    (transport (fun k => Path (Fin n)
+      (at (snd (snd c) (digits d n v i)) k) (at (snd (snd c) (digits d n w i)) k))
+      (ap (fst (snd c)) (eq i (stay d)))) j)
+
+-- Use d digits of radix n directly. No machine word has to hold n^d.
+def WindowLaws : Proof ((d n : Nat) -> (X : Type 0) -> Chart X n -> Type 1) :=
+  fun d n X c =>
+  Prod (Monoid (Reindex d) (stay d) (composeIndex d))
+  (Prod (DualLaws (Reindex d) (stay d) (composeIndex d))
+  (Prod (Coding (Table d n) (Fin d -> Fin n))
+  (Prod (Reaches (Signal d n) (Table d n) (digits d n))
+  (Prod (Updates (Signal d n) (Reindex d) (Table d n) (moveView d n) (digits d n))
+  (Prod (Readout (Signal d n) (Fin d) X (Table d n) (expose d n X c) (digits d n))
+  (Prod (Preserves (Signal d n) (Reindex d) (Table d n) (moveView d n) (digits d n))
+        (Exact (Signal d n) (Reindex d) (Fin d) X (Table d n)
+          (moveView d n) (expose d n X c) (digits d n))))))))
+def digitStability : Proof ((d n : Nat) ->
+  Preserves (Signal d n) (Reindex d) (Table d n) (moveView d n) (digits d n)) :=
+  fun d n => preserveClasses (Signal d n) (Reindex d) (Table d n)
+    (moveView d n) (digits d n) (digitUpdates d n)
+def windowLaws : Proof ((d n : Nat) -> (X : Type 0) -> (c : Chart X n) ->
+  Fin d -> WindowLaws d n X c) :=
+  fun d n X c i =>
+  pair (indexMonoid d) (pair (dualLaws (Reindex d) (stay d) (composeIndex d) (indexMonoid d))
+    (pair (pack (fun t => t) (pack (fun t => t) (pair (fun t => refl t) (fun t => refl t))))
+    (pair (pack (fun t g => t (g i)) (fun t => refl t))
+    (pair (digitUpdates d n) (pair (digitReader d n X c) (pair (digitStability d n)
+      (exactClasses (Signal d n) (Reindex d) (Fin d) X (Table d n)
+        (moveView d n) (expose d n X c) (digits d n)
+        (digitStability d n) (digitReader d n X c) (digitSeparation d n X c))))))))
+-- Relate the dual to actual behaviours. A representative must cover
+-- the whole history chart. It can do anything at other histories.
+def WindowInput : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n -> Type 0) :=
+  fun d n X h c => Sigma (b : B X) (Covered d n X h c b)
+def windowTable : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> WindowInput d n X h c -> Table d n) :=
+  fun d n X h c x => tabulate d n X h c (fst x)
+def agreeWithin : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> WindowInput d n X h c -> WindowInput d n X h c -> Type 0) :=
+  fun d n X h c x y => (j : Fin d) -> (g : Reindex d) ->
+    Path X (fst x (fst h (g j))) (fst y (fst h (g j)))
+def BehaviourLaws : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> Fin d -> Type 0) := fun d n X h c i =>
+  Prod (Reaches (WindowInput d n X h c) (Table d n) (windowTable d n X h c))
+  (Prod ((x y : WindowInput d n X h c) ->
+      Path (Table d n) (windowTable d n X h c x) (windowTable d n X h c y) ->
+      agreeWithin d n X h c x y)
+    (Prod ((x y : WindowInput d n X h c) -> agreeWithin d n X h c x y ->
+      Path (Table d n) (windowTable d n X h c x) (windowTable d n X h c y))
+      ((x : WindowInput d n X h c) -> (g : Reindex d) -> (j : Fin d) ->
+        Path X (expose d n X c j (moveView d n g (watch d n X h c i (fst x))))
+          (fst x (fst h (g j))))))
+def certifyBehaviour : Proof ((d n : Nat) -> (X : Type 0) -> (h : Chart Hist d) ->
+  (c : Chart X n) -> (i : Fin d) -> BehaviourLaws d n X h c i) :=
+  fun d n X h c i =>
+  pair (pack (fun t => pack (replayTable d n X h c t) (replayCovered d n X h c t))
+    (snd (anyTable d n X h c)))
+  (pair (fun x y eq j g => transport (fun k => Path X
+      (at (snd x (g j)) k) (at (snd y (g j)) k))
+      (line (fun k => fst c (at eq k (g j)))))
+    (pair (fun x y eq => line (fun k => fun j => fst (snd c) (at (eq j (stay d)) k)))
+      (fun x => watchLaw d n X h c i (fst x) (snd x))))
+
+def Views : Proof (Type 1) :=
+  Sigma (d : Nat) (Sigma (n : Nat) (Sigma (X : Type 0)
+    (Sigma (h : Chart Hist d) (Sigma (c : Chart X n) (Sigma (i : Fin d)
+      (Prod (WindowLaws d n X c) (BehaviourLaws d n X h c i)))))))
+def views : Proof ((d n : Nat) -> (X : Type 0) -> Chart Hist d -> Chart X n -> Fin d -> Views) :=
+  fun d n X h c i =>
+    pack d (pack n (pack X (pack h (pack c (pack i
+      (pair (windowLaws d n X c i) (certifyBehaviour d n X h c i)))))))
+def ViewCodes : Proof (Views -> Type 0) := fun p => Table (fst p) (fst (snd p))
+def ViewAnswer : Proof (Views -> Type 0) := fun p => fst (snd (snd p))
+def historiesOf : Proof ((p : Views) -> Chart Hist (fst p)) := fun p => fst (snd (snd (snd p)))
+def answersOf : Proof ((p : Views) -> Chart (ViewAnswer p) (fst (snd p))) :=
+  fun p => fst (snd (snd (snd (snd p))))
+def startOf : Proof ((p : Views) -> Fin (fst p)) :=
+  fun p => fst (snd (snd (snd (snd (snd p)))))
+def Viewed : Proof (Views -> Type 0) := fun p =>
+  WindowInput (fst p) (fst (snd p)) (ViewAnswer p) (historiesOf p) (answersOf p)
+def encodeView : Proof ((p : Views) -> Viewed p -> ViewCodes p) := fun p =>
+  windowTable (fst p) (fst (snd p)) (ViewAnswer p) (historiesOf p) (answersOf p)
+def ViewAgreement : Proof ((p : Views) -> Viewed p -> Viewed p -> Type 0) := fun p =>
+  agreeWithin (fst p) (fst (snd p)) (ViewAnswer p) (historiesOf p) (answersOf p)
+def behaviourLaws : Proof ((p : Views) ->
+  BehaviourLaws (fst p) (fst (snd p)) (ViewAnswer p) (historiesOf p) (answersOf p) (startOf p)) :=
+  fun p => snd (snd (snd (snd (snd (snd (snd p))))))

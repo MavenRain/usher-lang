@@ -1,0 +1,2 @@
+def sameEverywhere : Proof (Path Flag (testVector (fin 2 0)) (testVector (fin 2 1))) :=
+  refl flagNo
