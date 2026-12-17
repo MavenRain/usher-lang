@@ -1,0 +1,2 @@
+def pastRetention : Proof ((f : Failure) -> Path (Option (PrivateVector baseSpace query))
+  (privateQuery f expiredView) (privateQuery f viewer)) := fun f => refl (privateQuery f viewer)

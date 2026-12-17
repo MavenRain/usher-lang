@@ -1,0 +1,35 @@
+def separateScores : Proof ((f : Failure) -> Path (Prod Board Board)
+  (boards f) (pair (pair baseSpace (aPlace peer panel)) (pair nextSpace (aPlace panel peer)))) :=
+  fun f => refl (boards f)
+def secondPlace : Proof Standing :=
+  some (found (Prod (List Score) Score)
+    (pair (cons (fin 20001 20000) (nil Score)) (fin 20001 0)))
+def firstPlace : Proof Standing :=
+  some (found (Prod (List Score) Score) (pair (nil Score) (fin 20001 20000)))
+def panelPlaces : Proof ((f : Failure) -> Path (Prod (Prod Space Standing) (Prod Space Standing))
+  (positions (boards f) panel) (pair (pair baseSpace secondPlace) (pair nextSpace firstPlace))) :=
+  fun f => refl (positions (boards f) panel)
+def noGroup : Proof (Path (Prod Standing Standing)
+  (pair (standing shown replacement) (standing shown lastPane))
+  (pair (some none) none)) :=
+  refl (pair (standing shown replacement) (standing shown lastPane))
+def chosenOrigin : Proof ((f : Failure) -> Path (List (Chunk panel))
+  (sourceChunks panel baseSpace earlyView (twoEditions f) (oneReading panel))
+  (cons quoted (nil (Chunk panel)))) :=
+  fun f => refl (cons quoted (nil (Chunk panel)))
+def mergedNames : Proof ((f : Failure) -> Path (List Target)
+  (each PlaceRow Target (fun row => fst row) (merged (boards f)))
+  (cons peer (cons panel (cons remote (nil Target))))) :=
+  fun f => refl (cons peer (cons panel (cons remote (nil Target))))
+def oneSided : Proof (Prod Board Board) :=
+  pair (pair baseSpace (pair (nil Group) (cons replacement (nil Target))))
+       (pair nextSpace (aPlace peer panel))
+def bothWays : Proof (Path (List Target)
+  (each PlaceRow Target (fun row => fst row) (merged oneSided))
+    (cons replacement (cons peer (cons panel (cons remote (nil Target)))))) :=
+  refl (cons replacement (cons peer (cons panel (cons remote (nil Target)))))
+def meetAllRules : Proof ((t : Target) -> (answer : Option Score) -> (rest : Shortlist) ->
+  Path (Prod Shortlist (Prod Shortlist Shortlist))
+    (pair (addJudged t (pair no answer) rest)
+      (pair (addJudged t (pair conflict answer) rest) (addJudged t (pair unknown answer) rest)))
+    (pair rest (pair rest rest))) := fun t answer rest => refl (pair rest (pair rest rest))

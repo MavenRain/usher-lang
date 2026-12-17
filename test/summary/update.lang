@@ -1,0 +1,3 @@
+def dropPrefix : Proof ((f : Failure) -> Path (BestClass baseSpace queryVector)
+  (updateBest baseSpace queryVector (pair (tiedDocs f) noDocs) (sampleClass f)) (sampleClass f)) :=
+  fun f => refl (sampleClass f)

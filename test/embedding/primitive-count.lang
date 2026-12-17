@@ -1,0 +1,1 @@
+def countWords : Proof Nat := q15Bytes? (nil Coordinate)

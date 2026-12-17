@@ -1,0 +1,3 @@
+def lostQueryTrace : Proof ((f : Failure) -> Completed (Result (V baseSpace query))
+  (encodeQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire h1 h2 leaveCut)
+  h1 (success (V baseSpace query) queryVector) h1) := completedQuery

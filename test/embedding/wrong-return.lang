@@ -1,0 +1,3 @@
+def changeDocument : Proof ((f : Failure) -> Completed (Result (V baseSpace document))
+  (encodeDoc panel baseSpace quoted (moment 7) f (fst (queryAttempt f)) dWire h2 h3 resumeCut)
+  h2 (success (V baseSpace document) sameDirection) h3) := completedDoc

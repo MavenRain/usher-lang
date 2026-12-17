@@ -1,0 +1,1 @@
+def discardNegative : Proof (Path (Option Score) (max? lowScore none) none) := refl lowScore

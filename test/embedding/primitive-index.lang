@@ -1,0 +1,1 @@
+def sourceAsRole : Proof (Type 0) := Q15Vector? baseSpace ax

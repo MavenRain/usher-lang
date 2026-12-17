@@ -1,0 +1,3 @@
+def fakeWitness : Proof (Preimage (Basket baseSpace) (Option Score)
+  (readBest baseSpace queryVector unit) highScore) :=
+  pack (pair noDocs unit) (refl highScore)

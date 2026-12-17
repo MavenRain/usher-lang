@@ -1,0 +1,2 @@
+def keepRemoved : Proof ((f : Failure) -> Path (Option Score)
+  (best baseSpace queryVector (dropBoth f)) highScore) := fun f => refl highScore

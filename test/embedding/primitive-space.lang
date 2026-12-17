@@ -1,0 +1,1 @@
+def forgetSpace : Proof Score := q15Score? queryVector nextVector

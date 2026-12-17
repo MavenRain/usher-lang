@@ -1,0 +1,52 @@
+-- Two keys tie, one has no document and one has a negative score.
+-- Rejected rows remain in the original table.
+def farPane : Proof Target := target (provider 4) (endpoint 5) (incarnation 6)
+def sixthPane : Proof Target := target (provider 4) (endpoint 5) (incarnation 7)
+def lastPane : Proof Target := target (provider 7) (endpoint 8) (incarnation 9)
+def allPanels : Proof TargetSet := targetSet
+  (cons panel (cons peer (cons remote (cons replacement
+    (cons farPane (cons sixthPane (cons lastPane (nil Target)))))))) (refl flagYes)
+def frozenPanels : Proof Catalog := pack allPanels (fun k => emptyEvidence (fst k))
+def firstRule : Proof (Query Verdict) := fun t e =>
+  flagIf (sameTarget t farPane) conflict
+    (flagIf (sameTarget t sixthPane) unknown yes)
+def secondRule : Proof (Query Verdict) := fun t e =>
+  flagIf (sameTarget t lastPane) no yes
+def twoRules : Proof Requirements :=
+  cons firstRule (cons secondRule (nil (Query Verdict)))
+def offeredScores : Proof (Query (Option Score)) := fun t e =>
+  flagIf (sameTarget t panel) lowScore
+    (flagIf (sameTarget t replacement) (absent Score)
+      (flagIf (oneTrue (sameTarget t peer) (sameTarget t remote)) realZero highScore))
+def tableForRank : Proof (Rows Judged) :=
+  locate Judged (pairQ Verdict (Option Score) (allRequired twoRules) offeredScores) frozenPanels
+def shown : Proof Shortlist := rank tableForRank
+def tailPanels : Proof (List Target) := cons replacement (nil Target)
+def equalGroup : Proof Group := scoreGroup (fin 20001 10000) peer (cons remote (nil Target))
+def negativeGroup : Proof Group := scoreGroup (fin 20001 0) panel (nil Target)
+def sortedResult : Proof (Path Shortlist shown
+  (pair (cons equalGroup (cons negativeGroup (nil Group))) tailPanels)) := refl shown
+def noModel : Proof Shortlist := rank (withoutEmbeddings twoRules frozenPanels)
+def directReading : Proof (Path Shortlist noModel
+  (pair (nil Group) (cons panel (cons peer (cons remote tailPanels))))) := refl noModel
+def completelyEmpty : Proof Shortlist := pair (nil Group) (nil Target)
+def noMatch : Proof (Path Shortlist
+  (rank (locate Judged (pairQ Verdict (Option Score) (pureQ Verdict conflict)
+    (pureQ (Option Score) highScore)) frozenPanels)) completelyEmpty) := refl completelyEmpty
+def emptyDomain : Proof Catalog :=
+  pack (targetSet (nil Target) (refl flagYes)) (fun k => emptyEvidence (fst k))
+def noKeys : Proof (Path Shortlist
+  (rank (withoutEmbeddings twoRules emptyDomain)) completelyEmpty) := refl completelyEmpty
+def frozenMember : Proof (Member shown) := selectMember shown remote (refl flagYes)
+def directMember : Proof (Member shown) := selectMember shown replacement (refl flagYes)
+def bothChoices : Proof (Path (Prod Target Target)
+  (pair (choose shown frozenMember) (choose shown directMember))
+  (pair remote replacement)) := refl (pair remote replacement)
+def ignoreLater : Proof ((later : Catalog) -> Path (Prod Target Shortlist)
+  (pair (choose shown frozenMember) (rank (withoutEmbeddings twoRules later)))
+  (pair remote (rank (withoutEmbeddings twoRules later)))) :=
+  fun later => refl (pair remote (rank (withoutEmbeddings twoRules later)))
+def choiceProjection : Proof ((xs : Shortlist) -> (m : Member xs) ->
+  Path Target (choose xs m) (fst m)) := fun xs m => refl (fst m)
+def choiceInList : Proof ((xs : Shortlist) -> (m : Member xs) ->
+  Occurs Target (choose xs m) (shortlisted xs)) := chosenPosition

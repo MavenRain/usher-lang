@@ -1,0 +1,3 @@
+def bypassQuestion : Proof ((f : Failure) -> Path (Option Score)
+  (about baseSpace queryVector (limitedQuestion f) earlyView (syntheticIndex f) panel entryPair)
+    lowScore) := fun f => refl lowScore

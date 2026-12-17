@@ -74,6 +74,15 @@ replacement rolls back the definition graph and keeps the refusal
 detail. The database stores definitions. Keep private model inputs
 and replies out of shared sources and logs.
 
+[Embedding proofs](EMBEDDING.md) use the same primitive frame.
+The eight new spellings end in `?`. None was a legal name in S6.
+Store their exact bytes. On reload the checker validates the indices
+and replays the reductions. The coordinate tree, wide products and
+checker caches never enter a frame. The score and selection functions
+are proof definitions. Query references by hash after renaming
+`similarity` and use the checked definition again after export.
+An attempt to evaluate the proof still fails with `REFUSE_ERASURE`.
+
 Write a tree in preorder. Expand sharing at each occurrence. Keep
 distinct occurrences, even with equal hashes. The name table gives
 each live binding a stable slot. Outside the hash, keep the target

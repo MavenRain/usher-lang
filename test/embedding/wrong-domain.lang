@@ -1,0 +1,2 @@
+def recycleKey : Proof (Member shown) :=
+  selectMember shown (target (provider 1) (endpoint 2) (incarnation 5)) (refl flagYes)

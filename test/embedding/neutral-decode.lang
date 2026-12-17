@@ -1,0 +1,2 @@
+def silentlySkip : Proof ((bs : Bytes) -> Path (Option (V baseSpace query))
+  (validateVector baseSpace query bs) none) := fun bs => refl (absent (V baseSpace query))

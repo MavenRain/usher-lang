@@ -1,0 +1,47 @@
+-- Collections retain occurrences and references. Union appends.
+def union : Proof ((s : Space) -> ProductOn (Documents s)) := fun s => cat (Document s)
+def scoreJoin : Proof (ProductOn (Option Score)) := fun x y => max? x y
+def maxMonoid : Proof (Monoid (Option Score) none scoreJoin) :=
+  pair (fun x => refl (pair x x)) (fun x y z => refl (max? x (max? y z)))
+def scoreOf : Proof ((s : Space) -> V s query -> Document s -> Score) :=
+  fun s u d => similarity s u (documentVector s d)
+def addScore : Proof ((s : Space) -> V s query -> Document s -> Option Score -> Option Score) :=
+  fun s u d z => max? (some (scoreOf s u d)) z
+def best : Proof ((s : Space) -> V s query -> Documents s -> Option Score) :=
+  fun s u xs => fold (fun l => Option Score) none (fun d tail rest => addScore s u d rest) xs
+def bestUnion : Proof ((s : Space) -> (u : V s query) -> (xs ys : Documents s) ->
+  Path (Option Score) (best s u (union s xs ys))
+    (max? (best s u xs) (best s u ys))) := fun s u xs ys =>
+  fold (fun zs => Path (Option Score) (best s u (union s zs ys))
+    (max? (best s u zs) (best s u ys)))
+    (refl (best s u ys)) (fun d tail ih => ap (addScore s u d) ih) xs
+
+def scoredAt : Proof ((s : Space) -> V s query -> Option Score -> Document s -> Flag) :=
+  fun s u z x => onOption Score Flag flagNo
+    (fun k => natEq (indexOf k) (indexOf (scoreOf s u x))) z
+def winners : Proof ((s : Space) -> V s query -> Documents s -> List AnyReference) :=
+  fun s u xs => each (Document s) AnyReference (documentRef s)
+    (keep (Document s) (scoredAt s u (best s u xs)) xs)
+def matchesRef : Proof (Target -> RequestId -> ChunkId -> AnyReference -> Flag) :=
+  fun t requestKey piece x =>
+    bothTrue (sameTarget t (fst x))
+      (bothTrue (sameId 18 requestKey (fst (snd x)))
+        (sameId 22 piece (fst (fragmentOf (fst x) (cited (fst x) (snd x))))))
+def removeRef : Proof ((s : Space) -> Target -> RequestId -> ChunkId ->
+  Documents s -> Documents s) := fun s t id piece =>
+  keep (Document s) (fun x => invert (matchesRef t id piece (documentRef s x)))
+
+-- An Occurs witness singles out one copy, even for equal records.
+def removeOne : Proof ((s : Space) -> (xs : Documents s) -> (d : Document s) ->
+  Occurs (Document s) d xs -> Documents s) :=
+  fun s xs d p => union s (fst p) (fst (snd p))
+def rescoreAfter : Proof ((s : Space) -> V s query -> (xs : Documents s) -> (d : Document s) ->
+  Occurs (Document s) d xs -> Prod (Option Score) (List AnyReference)) :=
+  fun s u xs d p => pair (best s u (removeOne s xs d p)) (winners s u (removeOne s xs d p))
+def afterRemoving : Proof ((s : Space) -> (u : V s query) -> (xs : Documents s) ->
+  (d : Document s) -> (p : Occurs (Document s) d xs) ->
+  Path (Prod (Option Score) (List AnyReference)) (rescoreAfter s u xs d p)
+    (pair (max? (best s u (fst p)) (best s u (fst (snd p))))
+      (winners s u (removeOne s xs d p)))) := fun s u xs d p =>
+  line (fun i => pair (at (bestUnion s u (fst p) (fst (snd p))) i)
+    (winners s u (removeOne s xs d p)))

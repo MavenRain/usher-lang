@@ -1,0 +1,10 @@
+skip-high.lang CUBE_TYPE noHighWitness
+extra-score.lang CUBE_TYPE alsoZero
+wrong-copy.lang CUBE_TYPE dropUnlisted
+affine-index.lang CUBE_CAPTURE indexTicket
+max-variance.lang CUBE_VARIANCE forgetSwap
+bad-score-line.lang CUBE_VARIANCE reverseDocument
+chart-skip.lang CUBE_TYPE oneSlotTooMany
+lose-archive.lang CUBE_TYPE replaceArchive
+wrong-roles.lang CUBE_TYPE oneRole
+lose-selection.lang CUBE_TYPE swapSelected

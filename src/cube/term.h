@@ -18,12 +18,15 @@ typedef enum {
   K_AFF, K_ONCE, K_TICKET, K_GUARD, K_REQUIRE, K_DATA_TYPE,
   K_USE_TYPE, K_DATA, K_USE, K_FAILURE, K_ACT,
   K_LIST, K_NIL, K_CONS, K_FOLD, K_FIN, K_CODE, K_TABLE, K_ARM,
-  K_NAT_EQ, K_NAT_LE, K_NAT_SUB, K_CHECK_ADD, K_CHECK_FIN, K_INDEX, K_DECIDE
+  K_NAT_EQ, K_NAT_LE, K_NAT_SUB, K_CHECK_ADD, K_CHECK_FIN, K_INDEX, K_DECIDE,
+  K_VECTOR, K_VALUES, K_ENCODED, K_VALID, K_WORDS, K_DECODE,
+  K_COORDS, K_WORD_AT, K_SCORE, K_BYTE_COUNT, K_MAX
 } Tag;
 
 typedef struct Node Node;
 struct Node {
   Tag tag;
+  unsigned serial;
   uint64_t number;
   Node *ty, *a, *b, *c, *d;
   uint64_t support, newest, generation;
@@ -39,6 +42,15 @@ struct Binding {
   Binding *next;
 };
 
+typedef struct {
+  Node *a, *b, *context;
+  int eta;
+} Conversion;
+
+typedef struct {
+  Node *term, *var, *arg, *context, *result;
+} Substitution;
+
 typedef struct CubeKernel K;
 struct CubeKernel {
   Machine *m;
@@ -53,6 +65,9 @@ struct CubeKernel {
   uint64_t serial, generation;
   uint64_t live, used, touched;
   unsigned erased, spec;
+  unsigned nodes;
+  Conversion recent[2048];
+  Substitution applied[2048];
 };
 
 typedef struct {
@@ -108,6 +123,9 @@ Node *logic_step(K *k, Node *n);
 Node *target_type(K *k);
 Node *data_form(K *k, const Spine *s, Node *hint);
 Node *data_step(K *k, Node *n);
+Node *embedding_form(K *k, const Spine *s);
+Node *embedding_step(K *k, Node *n);
+int charge_cube(K *k, unsigned work);
 Node *projection(K *k, Node *v, int second);
 Node *equivalence(K *k, Node *a, Node *b);
 Node *equivalence_in(K *k, Node *a, Node *b, Node *u);

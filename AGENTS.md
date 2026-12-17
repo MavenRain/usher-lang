@@ -1,4 +1,4 @@
-# Working on usher-lang (S6)
+# Working on usher-lang (S7)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
@@ -6,8 +6,9 @@ S1 completed the [language contract](SPEC.md), the
 [validation](docs/VALIDATION.md). Read the [kernel rules](docs/KERNEL.md)
 and [entry limits](docs/SAFETY.md) for S2. Read [checked storage](docs/STORAGE.md)
 for S3, [finite observations](docs/CELLS.md) for S4, the
-[terminal simulator](docs/TERMINAL.md) for S5 and
-[search and interactions](docs/SEARCH.md) for S6. Start with
+[terminal simulator](docs/TERMINAL.md) for S5,
+[search and interactions](docs/SEARCH.md) for S6 and
+[embeddings and choice](docs/EMBEDDING.md) for S7. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -25,6 +26,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `build/langc check formers/cells.lang` | The cell and dual laws, finite contexts and report quotient check. |
 | `make check-terminal` | Check the simulator and its clients, including refusals through files and SQLite. |
 | `make check-search` | Check the search, finite query and interaction libraries and clients. Check each refusal through files and SQLite. |
+| `make check-embedding` | Check exact scores, recorded exchanges, shortlists and finite score observers. Check refusals through files and SQLite. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
@@ -51,7 +53,7 @@ that do not exist yet.
 | S4 | Check [unary cells and duals](docs/CELLS.md), finite observational quotients, twisted finite monoids and the four report classes. |
 | S5 | Check targets, histories, behaviours and indexed acquisition with the [in-language simulator](docs/TERMINAL.md). All macOS choices remain open. |
 | S6 | Check [frozen catalogs, paired queries and completed interactions](docs/SEARCH.md). Use synthetic recordings. |
-| S7 | Check embedding spaces, valid vectors, scores, the union law, ranking and choice. |
+| S7 | Check [embeddings and choice](docs/EMBEDDING.md) on frozen evidence. Keep model calls outside proofs. |
 | S8 | Check tickets, gates, delivery and its obligations. Replay the worked request and its five intervening events. |
 | S9 | Produce a core Wasm executable exporting `run` with explicit host-operation imports for checked provider code. |
 | S10 | Emit native C11 source. |

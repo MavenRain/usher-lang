@@ -1,0 +1,35 @@
+-- Every displayed group belongs to one fixed query. Both boards
+-- below use exactly the same catalog, window and access policy.
+def Board : Proof (Type 0) := Prod Space Shortlist
+def ranked : Proof (Requirements -> EvidenceWindow -> Index -> Catalog -> FixedQuery -> Board) :=
+  fun rules w book catalog q =>
+    pair (fst q) (rank (judgedRows rules (askFixed q w book) catalog))
+def showBoth : Proof (Requirements -> EvidenceWindow -> Index -> Catalog ->
+  FixedQuery -> FixedQuery -> Prod Board Board) := fun rules w book catalog q p =>
+  pair (ranked rules w book catalog q) (ranked rules w book catalog p)
+
+-- The first option reports membership. The second reports a score.
+-- A scored target carries the scores of the strictly higher groups.
+-- Tied targets share this list and hence the same rank.
+def PlaceInGroups : Proof (Type 0) := Prod (List Score) Score
+def Standing : Proof (Type 0) := Option (Option PlaceInGroups)
+def placeIn : Proof (Target -> List Group -> Option PlaceInGroups) := fun t groups =>
+  fold (fun l => Option PlaceInGroups) none
+    (fun g tail rest => flagIf (hasKey (membersOf g) t)
+      (some (pair (nil Score) (fst g)))
+      (onOption PlaceInGroups (Option PlaceInGroups) none
+        (fun p => some (pair (cons (fst g) (fst p)) (snd p))) rest)) groups
+def standing : Proof (Shortlist -> Target -> Standing) := fun xs t =>
+  onOption PlaceInGroups Standing
+    (flagIf (hasKey (snd xs) t) (some none) none)
+    (fun p => some (some p)) (placeIn t (fst xs))
+def Places : Proof (Type 0) := Prod (Prod Space Standing) (Prod Space Standing)
+def positions : Proof (Prod Board Board -> Target -> Places) := fun pairOfBoards t =>
+  pair (pair (fst (fst pairOfBoards)) (standing (snd (fst pairOfBoards)) t))
+       (pair (fst (snd pairOfBoards)) (standing (snd (snd pairOfBoards)) t))
+def PlaceRow : Proof (Type 0) := Prod Target Places
+def mergeNames : Proof (List Target -> List Target -> List Target) :=
+  fun xs ys => cat Target xs (keep Target (fun t => invert (hasKey xs t)) ys)
+def merged : Proof (Prod Board Board -> List PlaceRow) := fun pairOfBoards =>
+  each Target PlaceRow (fun t => pair t (positions pairOfBoards t))
+    (mergeNames (shortlisted (snd (fst pairOfBoards))) (shortlisted (snd (snd pairOfBoards))))

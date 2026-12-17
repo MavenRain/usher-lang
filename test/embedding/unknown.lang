@@ -1,0 +1,1 @@
+def chooseUnknown : Proof (Member shown) := selectMember shown sixthPane (refl flagYes)

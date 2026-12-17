@@ -1,4 +1,5 @@
 #include "cube/term.h"
+#include "cube/embed.h"
 #include "front/check.h"
 #include <string.h>
 
@@ -30,7 +31,7 @@ int cube_reserved(const char *name) {
   unsigned i;
   for (i = 0; i < sizeof names / sizeof names[0]; i++)
     if (!strcmp(name, names[i])) return 1;
-  return 0;
+  return embedding_name(name, strlen(name));
 }
 
 static Node *atom(K *k, Tag tag, Node *ty) {
@@ -276,6 +277,8 @@ static Node *primitive(K *k, const Spine *s, Node *hint) {
   if (v) return v;
   v = data_form(k, s, hint);
   if (v) return v;
+  v = embedding_form(k, s);
+  if (v) return v;
   v = logic_form(k, s, hint);
   if (v) return v;
   v = glue_form(k, s);
@@ -390,6 +393,8 @@ int cube_check(Machine *m, const Decl *d) {
     init(k, m);
   }
   cube_alg(&k->alg, m->arena, m->diag, d->name);
+  memset(k->recent, 0, sizeof k->recent);
+  memset(k->applied, 0, sizeof k->applied);
   k->fuel = 1000000;
   type = as_type(k, d->type->right);
   if (good(k) && affine(k, type))

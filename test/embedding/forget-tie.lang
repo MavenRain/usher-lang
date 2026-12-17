@@ -1,0 +1,3 @@
+def oneWinner : Proof ((f : Failure) -> Path (List AnyReference)
+  (winners baseSpace queryVector (tiedDocs f)) (cons (pack panel (leftRef f)) (nil AnyReference))) :=
+  fun f => refl (winners baseSpace queryVector (tiedDocs f))

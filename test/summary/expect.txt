@@ -1,0 +1,8 @@
+phantom-class.lang CUBE_TYPE badRead
+update.lang CUBE_TYPE dropPrefix
+wrong-bit.lang CUBE_TYPE discardCompletion
+phony-probe.lang CUBE_TYPE reverseCompletion
+empty-slot.lang CUBE_TYPE emptyLetters
+change-answers.lang CUBE_TYPE changeOneScore
+collapse.lang CUBE_TYPE collapseClasses
+unreachable.lang CUBE_TYPE fakeWitness

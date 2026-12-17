@@ -10,6 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
+with a fixed query. Keep every tied source. See how a model revision
+can change the order of two targets. Choose a member of one frozen
+shortlist. A choice names a target and grants no input authority.
+
 **S6 search.** [Gather evidence once](docs/SEARCH.md). Ask two
 questions of the same catalog. Check that pairing their answers
 preserves every key. A failed read leaves a gap. Conflicting reports
@@ -31,8 +36,8 @@ support and counterevidence bits are visible.
 The checker verifies cubical proofs and rejects unsafe arithmetic
 before execution. Store checked definitions by hash, rename them and
 update their callers in one transaction. The evaluator and Wasm run
-the admitted scalar entries. Simulated search computes inside proofs.
-Ranking, live providers, delivery and execution proofs remain open.
+the admitted scalar entries. Simulated search and ranking compute
+inside proofs. Live providers, delivery and execution proofs remain open.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -48,6 +53,7 @@ without lattice assumptions.
 | Try the checker today | This checkout | Check univalence or compare `addPrice` in the evaluator and Wasm. |
 | Check a simulated read | `make check-terminal` | [Select a hidden tab and read it again](test/terminal/reread.lang). |
 | Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
+| Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |
 | Find, read or type into a terminal with checked delivery | Read the design now. The first checked delivery is planned for S8. | Answer the tab that asks a question in `orchard`, and refuse if the focus moved. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 

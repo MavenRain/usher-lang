@@ -1,0 +1,2 @@
+def changeInput : Proof (Index -> FilePage panel ax firstId unavailableAX privatePolicy) :=
+  fun b => b panel ax firstId textSample privatePolicy

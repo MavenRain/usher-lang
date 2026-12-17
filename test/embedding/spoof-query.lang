@@ -1,0 +1,3 @@
+def substituteReply : Proof (Failure -> QueryRecord baseSpace queryVector) := fun f =>
+  pack (questionRecord mark privatePolicy h1 h2 leaveCut (moment 6) f initialFunds dWire)
+    (refl (success (V baseSpace query) queryVector))

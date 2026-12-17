@@ -1,0 +1,1 @@
+def stealSample : Proof (Chunk peer) := chunk peer ax textSample privatePolicy quotePiece

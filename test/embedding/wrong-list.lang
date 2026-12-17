@@ -1,0 +1,1 @@
+def moveChoice : Proof Target := choose completelyEmpty frozenMember

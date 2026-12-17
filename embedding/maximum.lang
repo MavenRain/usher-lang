@@ -1,0 +1,141 @@
+-- A scoring fold preserves concatenation.
+-- Specialize it below to recorded documents at one fixed query.
+def ScoringFold : Proof (Type 0 -> Type 0) := fun A =>
+  Sigma (o : List A -> Option Score) ((xs ys : List A) -> Path (Option Score)
+    (o (cat A xs ys)) (max? (o xs) (o ys)))
+def ScoreWord : Proof (Type 0 -> Type 0) := fun A => Writer (List A) Unit
+def emptyWord : Proof ((A : Type 0) -> List A) := fun A => nil A
+def surroundScoreWord : Proof ((A : Type 0) -> Tw (List A) -> ScoreWord A -> ScoreWord A) :=
+  fun A => surrounding (List A) Unit (cat A)
+def readScoreWord : Proof ((A : Type 0) -> ScoringFold A -> Unit -> ScoreWord A -> Option Score) :=
+  fun A h i b => fst h (fst b)
+def addSides : Proof ((A : Type 0) -> ScoringFold A -> Tw (List A) ->
+  Option Score -> Option Score) := fun A h p z =>
+  max? (max? (fst h (fst p)) z) (fst h (snd p))
+def applySides : Proof ((A : Type 0) -> (h : ScoringFold A) -> (p : Tw (List A)) ->
+  (xs : List A) -> Path (Option Score)
+    (fst h (sandwich (List A) (cat A) p xs))
+    (addSides A h p (fst h xs))) := fun A h p xs =>
+  follow (Option Score)
+    (fst h (sandwich (List A) (cat A) p xs))
+    (max? (fst h (cat A (fst p) xs)) (fst h (snd p)))
+    (addSides A h p (fst h xs))
+    (snd h (cat A (fst p) xs) (snd p))
+    (ap (fun (z : Option Score) => max? z (fst h (snd p))) (snd h (fst p) xs))
+
+-- Use the actual image. A value comes with mere reachability, so
+-- neither a fictitious score nor a choice of winner enters the class.
+def MaximumClass : Proof ((A : Type 0) -> ScoringFold A -> Type 0) := fun A h =>
+  Output (ScoreWord A) (Option Score) (readScoreWord A h unit)
+def summarizeWord : Proof ((A : Type 0) -> (h : ScoringFold A) -> ScoreWord A -> MaximumClass A h) :=
+  fun A h => outputOf (ScoreWord A) (Option Score) (readScoreWord A h unit)
+def codeInjective : Proof ((A : Type 0) -> (h : ScoringFold A) -> (x y : MaximumClass A h) ->
+  Path (Option (Fin 20001)) (fst x) (fst y) -> Path (MaximumClass A h) x y) :=
+  fun A h => outputPath (ScoreWord A) (Option Score) (readScoreWord A h unit)
+def witnessMap : Proof ((A B : Type 0) -> (A -> B) -> Trunc A -> Trunc B) :=
+  fun A B f t => recTrunc (Trunc B) (truncProp B) (fun x => inc (f x)) t
+def scoreWitness : Proof ((A : Type 0) -> (h : ScoringFold A) -> (q : MaximumClass A h) ->
+  Trunc (Preimage (ScoreWord A) (MaximumClass A h) (summarizeWord A h) q)) :=
+  fun A h q => witnessMap
+    (Preimage (ScoreWord A) (Option Score) (readScoreWord A h unit) (fst q))
+    (Preimage (ScoreWord A) (MaximumClass A h) (summarizeWord A h) q)
+    (fun w => pack (fst w) (codeInjective A h (summarizeWord A h (fst w)) q (snd w))) (snd q)
+def updateClass : Proof ((A : Type 0) -> (h : ScoringFold A) -> Tw (List A) ->
+  MaximumClass A h -> MaximumClass A h) := fun A h p q =>
+  pack (addSides A h p (fst q)) (witnessMap
+    (Preimage (ScoreWord A) (Option Score) (readScoreWord A h unit) (fst q))
+    (Preimage (ScoreWord A) (Option Score) (readScoreWord A h unit) (addSides A h p (fst q)))
+    (fun w => pack (surroundScoreWord A p (fst w)) (follow (Option Score)
+      (readScoreWord A h unit (surroundScoreWord A p (fst w)))
+      (addSides A h p (readScoreWord A h unit (fst w))) (addSides A h p (fst q))
+      (applySides A h p (fst (fst w))) (ap (addSides A h p) (snd w)))) (snd q))
+def bestUpdates : Proof ((A : Type 0) -> (h : ScoringFold A) ->
+  Updates (ScoreWord A) (Tw (List A)) (MaximumClass A h) (surroundScoreWord A) (summarizeWord A h)) :=
+  fun A h => pack (updateClass A h) (fun p x => codeInjective A h
+    (summarizeWord A h (surroundScoreWord A p x)) (updateClass A h p (summarizeWord A h x))
+    (applySides A h p (fst x)))
+def bestReads : Proof ((A : Type 0) -> (h : ScoringFold A) ->
+  Readout (ScoreWord A) Unit (Option Score) (MaximumClass A h) (readScoreWord A h) (summarizeWord A h)) :=
+  fun A h => pack (fun i q => fst q) (fun i x => refl (readScoreWord A h i x))
+
+-- The empty context exposes the original answer. Conversely the
+-- update and read squares transport every class equality to all reads.
+def stableBest : Proof ((A : Type 0) -> (h : ScoringFold A) -> Preserves
+  (ScoreWord A) (Tw (List A)) (MaximumClass A h) (surroundScoreWord A) (summarizeWord A h)) :=
+  fun A h => preserveClasses (ScoreWord A) (Tw (List A)) (MaximumClass A h)
+    (surroundScoreWord A) (summarizeWord A h) (bestUpdates A h)
+def separateBest : Proof ((A : Type 0) -> (h : ScoringFold A) ->
+  Separates (ScoreWord A) (Tw (List A)) Unit (Option Score) (MaximumClass A h)
+    (surroundScoreWord A) (readScoreWord A h) (summarizeWord A h)) := fun A h x y follows =>
+  codeInjective A h (summarizeWord A h x) (summarizeWord A h y)
+    (cancelContext (List A) (emptyWord A) (cat A) (catMonoid A)
+      (Option Score) (fst h) (fst x) (fst y) (fun a b => follows unit (pair a b)))
+def summaryExact : Proof ((A : Type 0) -> (h : ScoringFold A) ->
+  Exact (ScoreWord A) (Tw (List A)) Unit (Option Score) (MaximumClass A h)
+    (surroundScoreWord A) (readScoreWord A h) (summarizeWord A h)) := fun A h =>
+  exactClasses (ScoreWord A) (Tw (List A)) Unit (Option Score) (MaximumClass A h)
+    (surroundScoreWord A) (readScoreWord A h) (summarizeWord A h)
+    (stableBest A h) (bestReads A h) (separateBest A h)
+
+-- The code is fst. Its codomain has 20002 elements, including none.
+-- The bound does not assert that every code occurs for every u.
+def WordAlgebra : Proof (Type 0 -> Type 1) := fun A =>
+  Prod (Monoid (List A) (nil A) (cat A))
+    (Prod (CellLaws (List A) (nil A) (cat A))
+      (Action (Tw (List A)) (List A) (twUnit (List A) (nil A))
+        (twMul (List A) (cat A)) (sandwich (List A) (cat A))))
+def wordAlgebra : Proof ((A : Type 0) -> WordAlgebra A) := fun A =>
+  pair (catMonoid A) (pair (cellLaws (List A) (nil A) (cat A) (catMonoid A))
+    (twAction (List A) (nil A) (cat A) (catMonoid A)))
+def MaximumImage : Proof ((A : Type 0) -> ScoringFold A -> Type 1) := fun A h =>
+  Prod (WordAlgebra A)
+  (Prod (Monoid (Option Score) none scoreJoin)
+  (Prod ((xs ys : List A) -> Path (Option Score) (fst h (cat A xs ys))
+    (max? (fst h xs) (fst h ys)))
+  (Prod ((x y : MaximumClass A h) -> Path (Option (Fin 20001)) (fst x) (fst y) ->
+    Path (MaximumClass A h) x y)
+  (Prod ((q : MaximumClass A h) -> Trunc (Preimage (ScoreWord A) (MaximumClass A h) (summarizeWord A h) q))
+  (Prod (Updates (ScoreWord A) (Tw (List A)) (MaximumClass A h) (surroundScoreWord A) (summarizeWord A h))
+  (Prod (Readout (ScoreWord A) Unit (Option Score) (MaximumClass A h) (readScoreWord A h) (summarizeWord A h))
+  (Prod (Preserves (ScoreWord A) (Tw (List A)) (MaximumClass A h) (surroundScoreWord A) (summarizeWord A h))
+    (Exact (ScoreWord A) (Tw (List A)) Unit (Option Score) (MaximumClass A h)
+      (surroundScoreWord A) (readScoreWord A h) (summarizeWord A h)))))))))
+def maximumImage : Proof ((A : Type 0) -> (h : ScoringFold A) -> MaximumImage A h) := fun A h =>
+  pair (wordAlgebra A) (pair maxMonoid (pair (snd h)
+  (pair (codeInjective A h) (pair (scoreWitness A h) (pair (bestUpdates A h)
+  (pair (bestReads A h) (pair (stableBest A h) (summaryExact A h))))))))
+
+def queryFold : Proof ((s : Space) -> V s query -> ScoringFold (Document s)) :=
+  fun s u => pack (best s u) (bestUnion s u)
+def BestImage : Proof ((s : Space) -> V s query -> Type 1) :=
+  fun s u => MaximumImage (Document s) (queryFold s u)
+def bestImage : Proof ((s : Space) -> (u : V s query) -> BestImage s u) :=
+  fun s u => maximumImage (Document s) (queryFold s u)
+
+def Basket : Proof (Space -> Type 0) := fun s => ScoreWord (Document s)
+def aroundDocs : Proof ((s : Space) -> Tw (Documents s) -> Basket s -> Basket s) :=
+  fun s => surroundScoreWord (Document s)
+def readBest : Proof ((s : Space) -> V s query -> Unit -> Basket s -> Option Score) :=
+  fun s u => readScoreWord (Document s) (queryFold s u)
+def BestClass : Proof ((s : Space) -> V s query -> Type 0) :=
+  fun s u => MaximumClass (Document s) (queryFold s u)
+def collectBest : Proof ((s : Space) -> (u : V s query) -> Basket s -> BestClass s u) :=
+  fun s u => summarizeWord (Document s) (queryFold s u)
+def updateBest : Proof ((s : Space) -> (u : V s query) -> Tw (Documents s) ->
+  BestClass s u -> BestClass s u) :=
+  fun s u => updateClass (Document s) (queryFold s u)
+def reachedBest : Proof ((s : Space) -> (u : V s query) -> (q : BestClass s u) ->
+  Trunc (Preimage (Basket s) (BestClass s u) (collectBest s u) q)) :=
+  fun s u => scoreWitness (Document s) (queryFold s u)
+def distinctBest : Proof ((s : Space) -> (u : V s query) -> (x y : BestClass s u) ->
+  Path (Option (Fin 20001)) (fst x) (fst y) -> Path (BestClass s u) x y) :=
+  fun s u => codeInjective (Document s) (queryFold s u)
+def contextBest : Proof ((s : Space) -> (u : V s query) -> (p : Tw (Documents s)) ->
+  (xs : Documents s) -> Path (Option Score)
+    (best s u (sandwich (Documents s) (union s) p xs))
+    (addSides (Document s) (queryFold s u) p (best s u xs))) :=
+  fun s u => applySides (Document s) (queryFold s u)
+def exactBest : Proof ((s : Space) -> (u : V s query) ->
+  Exact (Basket s) (Tw (Documents s)) Unit (Option Score) (BestClass s u)
+    (aroundDocs s) (readBest s u) (collectBest s u)) :=
+  fun s u => summaryExact (Document s) (queryFold s u)

@@ -1,0 +1,4 @@
+def replaceArchive : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path (V baseSpace document)
+    (recordedValue (V baseSpace document) opposite fullDocArchive p log) sameDirection) :=
+  fun p log => refl sameDirection

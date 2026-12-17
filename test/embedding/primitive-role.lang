@@ -1,0 +1,1 @@
+def reverseOperands : Proof Score := q15Score? sameDirection queryVector

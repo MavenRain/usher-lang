@@ -1,0 +1,78 @@
+-- A valid recording supplies the cuts of a legal extension and a
+-- path from the replayed outcome to this particular success.
+def When : Proof (Type 0) := Sigma (h : Hist) (Sigma (k : Hist)
+  (Prod (Extends h k) CallTerms))
+def recordedAt : Proof ((h k : Hist) -> Extends h k -> Moment -> Failure -> Budget -> Wire ->
+  When) := fun h k ext time f funds exchange =>
+  pack h (pack k (pair ext (terms time f funds exchange)))
+def endCut : Proof (When -> Hist) := fun w => fst (snd w)
+def legalCut : Proof ((w : When) -> Extends (fst w) (endCut w)) :=
+  fun w => fst (snd (snd w))
+def arrangements : Proof (When -> CallTerms) := fun w => snd (snd (snd w))
+def QuestionRun : Proof (Type 0) := Prod Text (Prod Policy When)
+def questionRecord : Proof (Text -> Policy -> (h k : Hist) -> Extends h k ->
+  Moment -> Failure -> Budget -> Wire -> QuestionRun) :=
+  fun text acl h k ext time f funds exchange =>
+  pair text (pair acl (recordedAt h k ext time f funds exchange))
+def whenQuestionRun : Proof (QuestionRun -> When) := fun a => snd (snd a)
+def replayQuestion : Proof ((s : Space) -> QuestionRun -> Result (V s query)) := fun s a =>
+  answerVector s query (runQuery s (fst a) (fst (snd a))
+    (fst (arrangements (whenQuestionRun a))) (budgetFailure (arrangements (whenQuestionRun a)))
+    (originalFunds (arrangements (whenQuestionRun a))) (exchangeOf (arrangements (whenQuestionRun a))))
+def QueryRecord : Proof ((s : Space) -> V s query -> Type 0) := fun s u =>
+  Sigma (a : QuestionRun) (Path (Result (V s query)) (replayQuestion s a) (success (V s query) u))
+
+def Reference : Proof (Target -> Type 0) := fun t => Prod RequestId (Prod (Chunk t) When)
+def reference : Proof ((t : Target) -> RequestId -> Chunk t -> (h k : Hist) -> Extends h k ->
+  Moment -> Failure -> Budget -> Wire -> Reference t) :=
+  fun t id x h k ext time f funds exchange =>
+  pair id (pair x (recordedAt h k ext time f funds exchange))
+def whenFiled : Proof ((t : Target) -> Reference t -> When) := fun t a => snd (snd a)
+def cited : Proof ((t : Target) -> Reference t -> Chunk t) := fun t a => fst (snd a)
+def replayDoc : Proof ((t : Target) -> (s : Space) -> Reference t -> Result (V s document)) :=
+  fun t s a => answerVector s document (runDoc t s (cited t a)
+    (fst (arrangements (whenFiled t a))) (budgetFailure (arrangements (whenFiled t a)))
+    (originalFunds (arrangements (whenFiled t a))) (exchangeOf (arrangements (whenFiled t a))))
+def Realized : Proof ((A : Type 0) -> Result A -> Type 0) :=
+  fun A r => Sigma (x : A) (Path (Result A) r (success A x))
+def Recorded : Proof (Target -> Space -> Type 0) := fun t s =>
+  Sigma (a : Reference t) (Realized (V s document) (replayDoc t s a))
+def EmbeddedChunk : Proof (Target -> Type 0) := fun t => Sigma (s : Space) (Recorded t s)
+def originalChunk : Proof ((t : Target) -> EmbeddedChunk t -> Chunk t) :=
+  fun t x => cited t (fst (snd x))
+def FixedQuery : Proof (Type 0) :=
+  Sigma (s : Space) (Sigma (u : V s query) (QueryRecord s u))
+def Document : Proof (Space -> Type 0) := fun s => Sigma (t : Target) (Recorded t s)
+def Documents : Proof (Space -> Type 0) := fun s => List (Document s)
+def AnyReference : Proof (Type 0) := Sigma (t : Target) (Reference t)
+def documentVector : Proof ((s : Space) -> Document s -> V s document) :=
+  fun s x => fst (snd (snd x))
+def documentRef : Proof ((s : Space) -> Document s -> AnyReference) :=
+  fun s x => pack (fst x) (fst (snd x))
+
+-- Replay and completion use the very same outcome. Transport the
+-- completion along the recorded equality. No witness is chosen.
+def justifyRecord : Proof ((A : Type 0) -> (w : When) -> (r : Result A) -> (u : A) ->
+  Path (Result A) r (success A u) ->
+  Completed (Result A) (actual (Result A) (fst w) (endCut w) (legalCut w) r)
+    (fst w) (success A u) (endCut w)) := fun A w r u eq =>
+  transport (fun i => Completed (Result A)
+    (actual (Result A) (fst w) (endCut w) (legalCut w) r) (fst w) (at eq i) (endCut w))
+    (actualHere (Result A) (fst w) (endCut w) (legalCut w) r)
+def evidenceOfRun : Proof ((A : Type 0) -> When -> Result A -> A -> Type 0) :=
+  fun A w r u => Completed (Result A)
+    (actual (Result A) (fst w) (endCut w) (legalCut w) r)
+    (fst w) (success A u) (endCut w)
+def queryCompletion : Proof ((s : Space) -> (u : V s query) -> (p : QueryRecord s u) ->
+  evidenceOfRun (V s query) (whenQuestionRun (fst p)) (replayQuestion s (fst p)) u) :=
+  fun s u p => justifyRecord (V s query) (whenQuestionRun (fst p))
+    (replayQuestion s (fst p)) u (snd p)
+def RecordsRun : Proof ((A T : Type 0) -> (T -> When) -> (T -> Result A) -> Type 0) :=
+  fun A T time run => (p : Sigma (a : T) (Realized A (run a))) ->
+    evidenceOfRun A (time (fst p)) (run (fst p)) (fst (snd p))
+def realizeRun : Proof ((A T : Type 0) -> (time : T -> When) -> (run : T -> Result A) ->
+  RecordsRun A T time run) := fun A T time run p =>
+  justifyRecord A (time (fst p)) (run (fst p)) (fst (snd p)) (snd (snd p))
+def docCompletion : Proof ((t : Target) -> (s : Space) ->
+  RecordsRun (V s document) (Reference t) (whenFiled t) (replayDoc t s)) :=
+  fun t s => realizeRun (V s document) (Reference t) (whenFiled t) (replayDoc t s)

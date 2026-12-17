@@ -1,0 +1,4 @@
+def fixedReason : Proof ((f : Failure) -> Path (Encoding baseSpace query)
+  (simulateQuestion f (budget 0 99) qWire)
+  (pair (budget 0 99) (pair none (failure (V baseSpace query) unsupported)))) :=
+  fun f => refl (simulateQuestion f (budget 0 99) qWire)

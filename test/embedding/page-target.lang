@@ -1,0 +1,2 @@
+def changeOwner : Proof (Index -> FilePage peer ax firstId (aLine peer) privatePolicy) :=
+  fun b => b panel ax firstId textSample privatePolicy

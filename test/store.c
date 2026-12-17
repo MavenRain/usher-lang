@@ -572,6 +572,105 @@ static int image_packages(void) {
   return 1;
 }
 
+/* The S7 proofs use v1 primitive frames and named transparent edges.
+   A failed edit must leave both the definition and its clients intact. */
+static int embedding_packages(void) {
+  char score[65], joined[65], choice[65], decision[65], dim[65], sorted[65];
+  char question[65], maximum[65], image[65], exported[192], detail[65];
+  select_db("embedding.db");
+  REQUIRE(embedding_sources());
+  REQUIRE(OK(DB, "add", "build/check/embedding-lib.lang"));
+  REQUIRE(hash_of("similarity", score) && hash_of("bestUnion", joined));
+  REQUIRE(hash_of("choose", choice) && hash_of("sameSpace", decision));
+  REQUIRE(hash_of("dimension", dim) && hash_of("about", question));
+  REQUIRE(OK(DB, "add", "build/check/embedding-use.lang"));
+  REQUIRE(hash_of("sortedResult", sorted));
+  REQUIRE(OK(DB, "query", "refs", "scoreOf") && contains(out, "similarity transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", joined) && contains(out, "best transparent\n") &&
+          contains(out, "union transparent\n") && contains(out, "addScore transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", question) && contains(out, "best transparent\n") &&
+          contains(out, "docs transparent\n") && contains(out, "maySeeQuery transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "docs") && contains(out, "prepare transparent\n") &&
+          contains(out, "documentsAt transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "replayDoc") && contains(out, "runDoc transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "chosenPosition") && contains(out, "choose transparent\n"));
+  REQUIRE(refused_add("def dimension : Proof (Nat -> Option Dimension) := fun n => none\n",
+                      "CUBE_TYPE", ": dimensionBoundary:", detail));
+  REQUIRE(same("dimension", dim) && OK(DB, "query", "detail", detail) &&
+          contains(out, "dimensionBoundary"));
+  REQUIRE(refused_add("def sameSpace : Proof (Space -> Space -> Flag) := fun s t => flagYes\n",
+                      "CUBE_TYPE", ": compatibleOnly:", NULL));
+  REQUIRE(same("sameSpace", decision) && same("about", question));
+  REQUIRE(refused_add("def choose : Proof ((xs : Shortlist) -> Member xs -> Target) :=\n"
+                      "  fun xs m => panel\n", "CUBE_TYPE", ": chosenPosition:", NULL));
+  REQUIRE(same("choose", choice) && same("sortedResult", sorted));
+  REQUIRE(refused_add("def similarity : Proof ((s : Space) -> V s query -> V s document -> Score) :=\n"
+                      "  fun s u v => fin 20001 10000\n",
+                      "STORE_INCOMPLETE", ": afterRemoving: include this dependent of bestUnion", NULL));
+  REQUIRE(same("similarity", score) && same("bestUnion", joined));
+  REQUIRE(OK(DB, "query", "refs", "afterRemoving") && contains(out, "bestUnion transparent\n") &&
+          contains(out, "rescoreAfter transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "fullUnion") && contains(out, "bestUnion transparent\n"));
+  REQUIRE(OK(DB, "rename", "similarity", "savedSimilarity") && same("savedSimilarity", score));
+  REQUIRE(OK(DB, "query", "refs", "scoreOf") && contains(out, "savedSimilarity transparent\n"));
+  REQUIRE(same("about", question) && same("bestUnion", joined));
+  snprintf(exported, sizeof exported, "%s/embedding-export.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("embedding-export.db");
+  REQUIRE(same("savedSimilarity", score) && same("bestUnion", joined));
+  REQUIRE(same("sortedResult", sorted) && same("choose", choice));
+  REQUIRE(put("def reopenedScore : Proof (Path Score\n"
+              "  (savedSimilarity baseSpace queryVector opposite) (fin 20001 0)) :=\n"
+              "  refl (fin 20001 0)\n"));
+  REQUIRE(put("def reopenedChoice : Proof (Path Target (choose shown frozenMember) remote) :=\n"
+              "  refl remote\n"));
+  REQUIRE(refused_add("def crossed : Proof Score := savedSimilarity baseSpace queryVector nextVector\n",
+                      "CUBE_TYPE", ": crossed:", NULL));
+  REQUIRE(refused_add("def forgeChoice : Proof Target := choose completelyEmpty frozenMember\n",
+                      "CUBE_TYPE", ": forgeChoice:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedScore"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedChoice"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", joined));
+  REQUIRE(refused_add("def runScore : Nat := savedSimilarity\n", "REFUSE_ERASURE", ": runScore:", NULL));
+
+  /* The other client reconstructs the same primitives and class map. */
+  select_db("summary.db");
+  REQUIRE(OK(DB, "add", "build/check/summary-lib.lang"));
+  REQUIRE(same("similarity", score) && same("bestUnion", joined));
+  REQUIRE(hash_of("bestImage", maximum) && hash_of("aboutImage", image));
+  REQUIRE(OK(DB, "add", "build/check/summary-use.lang"));
+  REQUIRE(OK(DB, "query", "refs", maximum) && contains(out, "maximumImage transparent\n") &&
+          contains(out, "queryFold transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "queryFold") && contains(out, "bestUnion transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "encodeImage") && contains(out, "runTruth transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", image) && contains(out, "scoreImage transparent\n") &&
+          contains(out, "askFixed transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "sampleClass") && contains(out, "collectBest transparent\n"));
+  REQUIRE(put("def openedSummary : Proof (BestImage baseSpace queryVector) :=\n"
+              "  bestImage baseSpace queryVector\n"));
+  REQUIRE(refused_add("def inventTop : Proof ((f : Failure) ->\n"
+                      "  Path (Option Score) (fst (sampleClass f)) highScore) :=\n"
+                      "  fun f => refl highScore\n", "CUBE_TYPE", ": inventTop:", NULL));
+  REQUIRE(same("bestImage", maximum) && same("aboutImage", image));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "openedSummary"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", image));
+
+  select_db("slots.db");
+  REQUIRE(OK(DB, "add", "build/check/slots-lib.lang"));
+  REQUIRE(same("bestImage", maximum) && same("bestUnion", joined));
+  REQUIRE(OK(DB, "add", "build/check/slots-use.lang"));
+  REQUIRE(hash_of("scoreCells", image));
+  REQUIRE(OK(DB, "query", "refs", image) && contains(out, "scoredCells transparent\n") &&
+          contains(out, "slotChart transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "scoredCells") && contains(out, "representatives transparent\n") &&
+          contains(out, "certify transparent\n"));
+  REQUIRE(refused_add("def zeroSlot : Proof (inTable realZero) := refl realZero\n",
+                      "CUBE_TYPE", ": zeroSlot:", NULL));
+  REQUIRE(same("scoreCells", image) && same("bestImage", maximum));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", image));
+  return 1;
+}
+
 static int sql(sqlite3 *s, const char *command) {
   fprintf(trace, "sql %s\n", command);
   return sqlite3_exec(s, command, NULL, NULL, NULL) == SQLITE_OK ||
@@ -1107,6 +1206,7 @@ void store_tests(void) {
   cell_packages();
   terminal_packages();
   if (search_packages()) image_packages();
+  embedding_packages();
   conflict();
   late_write();
   snapshot();

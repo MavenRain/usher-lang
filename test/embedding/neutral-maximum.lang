@@ -1,0 +1,2 @@
+def constantBound : Proof ((x : Option Score) -> Path (Option Score)
+  (max? (max? x lowScore) realZero) realZero) := fun x => refl realZero

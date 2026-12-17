@@ -1,0 +1,55 @@
+-- A nonconstant chart. Every slot names a distinct document vector.
+def twoDirections : Proof (Chart (V baseSpace document) 2) :=
+  pack (fun i => fold (fun k => V baseSpace document) sameDirection opposite i)
+    (pack (fun v => flagIf (natLe (indexOf (similarity baseSpace queryVector v)) 10000)
+      (fin 2 1) (fin 2 0))
+      (fun i => fold (fun k => Path (Fin 2)
+        (flagIf (natLe (indexOf (similarity baseSpace queryVector
+          (fold (fun j => V baseSpace document) sameDirection opposite k))) 10000)
+          (fin 2 1) (fin 2 0)) k) (refl (fin 2 0)) (refl (fin 2 1)) i))
+def fullDocArchive : Proof (D5Record (V baseSpace document) opposite) :=
+  keepAt (V baseSpace document) 2 twoDirections opposite (refl opposite)
+def oppositeAtBothSides : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path Score (similarity baseSpace queryVector
+    (recordedValue (V baseSpace document) opposite fullDocArchive p log))
+    (fin 20001 0)) :=
+  fun p log => readThrough (V baseSpace document) Score opposite fullDocArchive
+    (similarity baseSpace queryVector) p log
+def bothCells : Proof CellPackage := dataCells (V baseSpace document) opposite fullDocArchive
+
+-- Fix all acquisition indices before reading a private page.
+def keptPage : Proof ((t : Target) -> (c : Source) -> (id : RequestId) ->
+  (x : Sample t c) -> (acl : Policy) -> (a : FilePage t c id x acl) ->
+  (p : Tw (List Event)) -> (log : List Event) ->
+  Path (List (Filed c)) (snd (snd (recordedValue (FilePage t c id x acl)
+    a (keepPage t c id x acl a) p log))) (snd (snd a))) :=
+  fun t c id x acl a =>
+    readThrough (FilePage t c id x acl) (List (Filed c)) a (keepPage t c id x acl a)
+      (fun page => snd (snd page))
+
+def bothRoles : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path (Prod Role Role)
+    (pair (recordedValue Role query (keepRole query) p log)
+          (recordedValue Role document (keepRole document) p log))
+    (pair query document)) := fun p log => refl (pair query document)
+
+-- Choose the original branch of the chart. One slot cannot stand
+-- for both vectors, both rankings or all tied references.
+def archiveTies : Proof ((f : Failure) -> D5Record (Documents baseSpace)
+  (tiedDocs f)) := fun f => keepDocuments baseSpace (tiedDocs f)
+def writtenChoice : Proof (D5Record (Member shown) frozenMember) :=
+  keepSelection shown frozenMember
+def observeChoice : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path Target (choose shown (recordedValue (Member shown) frozenMember writtenChoice p log)) remote) :=
+  fun p log => readThrough (Member shown) Target frozenMember writtenChoice (choose shown) p log
+def keptWinners : Proof ((f : Failure) -> (p : Tw (List Event)) -> (log : List Event) ->
+  Path (List AnyReference) (winners baseSpace queryVector
+    (recordedValue (Documents baseSpace) (tiedDocs f) (archiveTies f) p log))
+    (winners baseSpace queryVector (tiedDocs f))) :=
+  fun f p log => readThrough (Documents baseSpace) (List AnyReference)
+    (tiedDocs f) (archiveTies f) (winners baseSpace queryVector) p log
+
+def canReadDocument : Proof ((f : Failure) -> D5Record (EmbeddedChunk panel) (indexedShot f)) :=
+  fun f => keepEmbedded panel (indexedShot f)
+def verifiedScores : Proof ((f : Failure) -> D5Record (Prod Board Board) (boards f)) :=
+  fun f => keepBoards (boards f)

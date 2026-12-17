@@ -248,6 +248,46 @@ that cannot apply before looking up a cached substitution. This
 shares work across nested packages. Images are simultaneous. The
 same capture checks and proof budgets apply.
 
+## Indexed vectors and maxima
+
+The [S7 forms](../src/cube/embed.c) are proof syntax. Only the
+eight names below can end with a question mark. Their arities
+are fixed. The indices are ordinary expressions in the existing
+universes. See [the descriptor and arithmetic](EMBEDDING.md).
+
+| Form | Check and result |
+|---|---|
+| `Q15Vector? s r` | Check the full space and role. Form an opaque type in `Type 0`. |
+| `Q15Values? n` | Check a dimension predecessor in `Fin 4096`. Form the coordinate type. |
+| `q15Decode? s r bs` | Check the indices and a list of bytes. Return an optional vector at those indices. |
+| `q15Coords? v` | Require a vector. Project its validated coordinates at the same dimension. |
+| `q15At? a i` | Require validated coordinates and a natural index. Return an optional 16-bit code. |
+| `q15Score? u v` | Require query then document and convertible spaces. Return a code in `Fin 20001`. |
+| `q15Bytes? bs` | Count a byte list, including long replies, without a recursive call per byte. |
+| `max? x y` | Require two optional scores. Return the greater present score, or `none` when both are absent. |
+
+Elaborate both operands before reducing a maximum. Dropping an
+operand in conversion cannot grant a second affine use. A direct
+vector index cannot capture live affine data. A neutral input may
+leave an operation stuck. Substitution traverses the arguments and
+indices as usual. A successful decoder stores the checked codes
+in a balanced tree with at most 12 splits to a leaf. No source
+constructor can supply a tree. Comparing trees compares every
+branch and word. The checker charges each decoded byte and each
+coordinate scored. The [integer routine](../src/cube/score.c)
+and the vector reduction rules are part of the trusted checker.
+
+At `Option Score`, a join has the meaning of a finite maximum.
+Discard `none` and compute the maximum of known constants. When a
+maximum remains open, compare both ways. Each leaf on the left must
+have a covering leaf on the right. A known score can be covered by
+a greater or equal known score. For all other leaves require ordinary
+conversion. Thus each direction implies an inequality under every
+substitution. Two directions give equality. The test can miss true
+equalities involving unknowns. It gives associativity, commutativity,
+idempotence and the empty identity. It gives no rule for a list,
+winner or query. The library proves `bestUnion` by induction.
+
 ## Affine use
 
 [The two sorts](../src/cube/affine.c) are `Type n` and `Aff n`.
@@ -344,6 +384,16 @@ including occurrences in types. When the exact set is unavailable,
 the conservative bit filter can cause extra work. It cannot justify
 skipping a possible use. The [boundary examples](../test/calls/wide.lang)
 exercise both sides of this cutoff.
+
+Two tables share completed work within one declaration. A conversion
+hit needs the same two nodes, eta mode and face assumption. A single
+substitution hit needs the same term, binder, argument and assumption.
+The latter holds only whole substitutions. Inner simultaneous maps
+still use their own generations. Each table has 2048 slots. Allocation
+numbers select the slot. Full identities decide a hit, so a collision
+only discards work. Only successful results enter the tables. Hits
+charge a step. Name lookup and affine use checks still run at every
+source occurrence.
 
 ## Limits
 

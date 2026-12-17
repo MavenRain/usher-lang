@@ -1,0 +1,2 @@
+def roundDown : Proof (Path Score (similarity nearSpace basisVector halfwayOdd)
+  (fin 20001 10001)) := refl (fin 20001 10001)

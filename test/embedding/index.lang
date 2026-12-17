@@ -1,0 +1,67 @@
+-- The reader sees a fixed reply to the question. The fields of the
+-- query record must produce this very vector and result at these cuts.
+def savedQuestion : Proof (Failure -> QueryRecord baseSpace queryVector) := fun f =>
+  pack (questionRecord mark privatePolicy h1 h2 leaveCut (moment 6) f initialFunds qWire)
+    (refl (success (V baseSpace query) queryVector))
+def revisionQuery : Proof (V nextSpace query) :=
+  checkedVector nextSpace query queryWire (refl flagYes)
+def newerQuestion : Proof (Failure -> QueryRecord nextSpace revisionQuery) := fun f =>
+  pack (questionRecord mark privatePolicy h1 h2 leaveCut (moment 6) f initialFunds qWire)
+    (refl (success (V nextSpace query) revisionQuery))
+def recoveredQuery : Proof ((f : Failure) -> Completed (Result (V baseSpace query))
+  (encodeQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire h1 h2 leaveCut)
+  h1 (success (V baseSpace query) queryVector) h2) :=
+  fun f => queryCompletion baseSpace queryVector (savedQuestion f)
+def recoveredDocument : Proof ((f : Failure) -> Completed (Result (V baseSpace document))
+  (encodeDoc panel baseSpace quoted (moment 7) f initialFunds qWire h2 h3 resumeCut)
+  h2 (success (V baseSpace document) sameDirection) h3) :=
+  fun f => docCompletion panel baseSpace (snd (leftDoc f))
+def indexedShot : Proof (Failure -> EmbeddedChunk panel) :=
+  fun f => pack baseSpace (pack
+    (reference panel otherId caption h2 h3 resumeCut (moment 7) f initialFunds dWire)
+    (pack opposite (refl (success (V baseSpace document) opposite))))
+def imageProvenance : Proof ((f : Failure) -> Path (Chunk panel)
+  (originalChunk panel (indexedShot f)) caption) := fun f => refl caption
+def oldDocument : Proof (Failure -> Filed ax) := fun f =>
+  filed ax baseSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds dWire
+def newDocument : Proof (Failure -> Filed ax) := fun f =>
+  filed ax nextSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds qWire
+def syntheticIndex : Proof (Failure -> Index) := fun f t channel =>
+  fold (Pages t)
+    (fun id x acl => filePage t ax id x acl
+      (flagIf (bothTrue (sameId 18 id firstId) (sameId 11 (fst x) (sampleId 11)))
+        (cons (oldDocument f) (cons (newDocument f) (nil (Filed ax)))) (nil (Filed ax))))
+    (emptyPages t shot) channel
+def older : Proof (Failure -> EvidenceWindow -> Query (Option Score)) :=
+  fun f w => about baseSpace queryVector (savedQuestion f) w (syntheticIndex f)
+def newer : Proof (Failure -> EvidenceWindow -> Query (Option Score)) :=
+  fun f w => about nextSpace revisionQuery (newerQuestion f) w (syntheticIndex f)
+def compatibleOnly : Proof ((f : Failure) -> Path (Documents baseSpace)
+  (docs baseSpace earlyView (syntheticIndex f) panel entryPair)
+  (cons (pack panel (pack (reference panel firstId quoted h2 h3 resumeCut (moment 7) f initialFunds dWire)
+    (pack opposite (refl (success (V baseSpace document) opposite))))) noDocs)) :=
+  fun f => refl (docs baseSpace earlyView (syntheticIndex f) panel entryPair)
+def byRevision : Proof ((f : Failure) -> Path (Prod (Option Score) (Option Score))
+  (pair (older f earlyView panel entryPair) (newer f earlyView panel entryPair))
+  (pair lowScore highScore)) := fun f => refl (pair lowScore highScore)
+def beforeVector : Proof EvidenceWindow :=
+  windowAt (access (moment 6) intended) currentScene buffer (moment 3) (revision 1)
+def wrongReader : Proof EvidenceWindow :=
+  windowAt outsider currentScene buffer (moment 3) (revision 1)
+def noScores : Proof (List (Option Score)) :=
+  cons none (cons none (cons none (cons none (cons none (nil (Option Score))))))
+def noLeaking : Proof ((f : Failure) -> Path (List (Option Score))
+  (cons (older f oldAccess panel entryPair)
+    (cons (older f beforeVector panel entryPair)
+      (cons (older f wrongReader panel entryPair)
+        (cons (older f recentView panel entryPair)
+          (cons (older f earlyView panel (emptyEvidence panel)) (nil (Option Score)))))))
+  noScores) := fun f => refl noScores
+def keepsEvidence : Proof ((t : Target) -> (e : Evidence t) -> (b : Index) ->
+  Path (Evidence t) (fst (prepare t b e)) e) :=
+  fun t e b => refl e
+def fixedRecordings : Proof ((f : Failure) -> Path (List (Attachment panel))
+  (snd (prepare panel (syntheticIndex f) entryPair))
+  (cons (pack sampleEntry (cons (oldDocument f) (cons (newDocument f) (nil (Filed ax)))))
+    (cons (pack missingShot (nil (Filed shot))) (nil (Attachment panel))))) :=
+  fun f => refl (snd (prepare panel (syntheticIndex f) entryPair))

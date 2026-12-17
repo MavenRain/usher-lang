@@ -1,0 +1,60 @@
+-- No assumption on the query, the length or the overlap of the words.
+def fullUnion : Proof ((s : Space) -> (u : V s query) -> (xs ys : Documents s) ->
+  Path (Option Score) (best s u (union s xs ys))
+    (max? (best s u xs) (best s u ys))) := bestUnion
+def regroupScores : Proof ((a b c : Option Score) ->
+  Path (Option Score) (max? (max? a b) c) (max? a (max? b c))) := snd maxMonoid
+def sameMaximum : Proof ((x y : Option Score) ->
+  Path (Prod (Option Score) (Option Score))
+    (pair (max? x y) (max? x x)) (pair (max? y x) x)) :=
+  fun x y => refl (pair (max? y x) x)
+def missingSides : Proof ((v : Option Score) ->
+  Path (Prod (Option Score) (Option Score))
+    (pair (max? none v) (max? v none)) (pair v v)) := fst maxMonoid
+def lowScore : Proof (Option Score) := some (fin 20001 0)
+def realZero : Proof (Option Score) := some (fin 20001 10000)
+def highScore : Proof (Option Score) := some (fin 20001 20000)
+def signedMaximum : Proof (Path
+  (Prod (Option Score) (Prod (Option Score) (Option Score)))
+  (pair (max? none none) (pair (max? lowScore none) (max? lowScore realZero)))
+  (pair none (pair lowScore realZero))) := refl (pair (absent Score) (pair lowScore realZero))
+def sameScoresAfterSubstitution : Proof ((a : Option Score) ->
+  Path (Option Score)
+    ((fun (b : Option Score) => max? b (max? a lowScore)) realZero)
+    (max? realZero a)) := fun a => refl (max? realZero a)
+
+-- Keep distinct records even if their samples and scores agree.
+def refFor : Proof (Failure -> ChunkId -> Wire -> Reference panel) :=
+  fun f id replyBytes => reference panel firstId
+    (chunk panel ax textSample privatePolicy (fragment ax id mark part languageModel))
+    h2 h3 resumeCut (moment 7) f initialFunds replyBytes
+def leftRef : Proof (Failure -> Reference panel) := fun f => refFor f (chunkId 41) qWire
+def rightRef : Proof (Failure -> Reference panel) := fun f => refFor f (chunkId 42) qWire
+def lowRef : Proof (Failure -> Reference panel) := fun f => refFor f (chunkId 43) dWire
+def leftDoc : Proof (Failure -> Document baseSpace) := fun f =>
+  pack panel (pack (leftRef f) (pack sameDirection (refl (success (V baseSpace document) sameDirection))))
+def rightDoc : Proof (Failure -> Document baseSpace) := fun f =>
+  pack panel (pack (rightRef f) (pack sameDirection (refl (success (V baseSpace document) sameDirection))))
+def lowDoc : Proof (Failure -> Document baseSpace) := fun f =>
+  pack panel (pack (lowRef f) (pack opposite (refl (success (V baseSpace document) opposite))))
+def noDocs : Proof (Documents baseSpace) := nil (Document baseSpace)
+def tiedDocs : Proof (Failure -> Documents baseSpace) :=
+  fun f => cons (leftDoc f) (cons (lowDoc f) (cons (rightDoc f) noDocs))
+def tiedReferences : Proof ((f : Failure) -> Path (List AnyReference)
+  (winners baseSpace queryVector (tiedDocs f))
+  (cons (pack panel (leftRef f)) (cons (pack panel (rightRef f)) (nil AnyReference)))) :=
+  fun f => refl (winners baseSpace queryVector (tiedDocs f))
+def dropFirst : Proof (Failure -> Documents baseSpace) :=
+  fun f => removeRef baseSpace panel firstId (chunkId 41) (tiedDocs f)
+def dropBoth : Proof (Failure -> Documents baseSpace) :=
+  fun f => removeRef baseSpace panel firstId (chunkId 42) (dropFirst f)
+def recheckAll : Proof ((f : Failure) -> Path
+  (Prod (Option Score) (Prod (Option Score) (Prod (Option Score) (Option Score))))
+  (pair (best baseSpace queryVector noDocs)
+    (pair (best baseSpace queryVector (tiedDocs f))
+      (pair (best baseSpace queryVector (dropFirst f)) (best baseSpace queryVector (dropBoth f)))))
+  (pair none (pair highScore (pair highScore lowScore)))) :=
+  fun f => refl (pair (absent Score) (pair highScore (pair highScore lowScore)))
+def changedWinner : Proof ((f : Failure) -> Path (List AnyReference)
+  (winners baseSpace queryVector (dropBoth f)) (cons (pack panel (lowRef f)) (nil AnyReference))) :=
+  fun f => refl (winners baseSpace queryVector (dropBoth f))

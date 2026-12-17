@@ -1,0 +1,51 @@
+-- A finite alphabet of recorded documents. The last two tie.
+def docAtSlot : Proof (Failure -> Fin 3 -> Document baseSpace) :=
+  fun f i => fold (fun j => Document baseSpace) (lowDoc f) (leftDoc f) (rightDoc f) i
+def scoreOnSlots : Proof (Failure -> ScoringFold (Fin 3)) :=
+  fun f => restrictScores (Fin 3) (Document baseSpace) (docAtSlot f) (queryFold baseSpace queryVector)
+def slotAgreement : Proof ((f : Failure) -> (xs : List (Fin 3)) ->
+  Path (Option Score) (fst (scoreOnSlots f) xs)
+    (best baseSpace queryVector (each (Fin 3) (Document baseSpace) (docAtSlot f) xs))) :=
+  fun f xs => refl (fst (scoreOnSlots f) xs)
+
+-- Enumerate only the answers that can actually be returned.
+def scoreTable : Proof (Fin 3 -> Option Score) :=
+  fun i => fold (fun j => Option Score) none lowScore highScore i
+def scoreKey : Proof (Option Score -> Fin 3) :=
+  onOption Score (Fin 3) (fin 3 0)
+    (fun k => flagIf (natLe (indexOf k) 10000) (fin 3 1) (fin 3 2))
+def scoreChart : Proof (Chart (Option Score) 3) :=
+  pack scoreTable (pack scoreKey (fun i => fold
+    (fun j => Path (Fin 3) (scoreKey (scoreTable j)) j)
+    (refl (fin 3 0)) (refl (fin 3 1)) (refl (fin 3 2)) i))
+def inTable : Proof (Option Score -> Type 0) := Fits (Option Score) 3 scoreChart
+def closedScores : Proof ((i j : Fin 3) -> inTable (max? (scoreTable i) (scoreTable j))) :=
+  fun i => fold (fun k => (j : Fin 3) -> inTable (max? (scoreTable k) (scoreTable j)))
+    (fun j => fold (fun l => inTable (max? none (scoreTable l)))
+      (refl (absent Score)) (refl lowScore) (refl highScore) j)
+    (fun j => fold (fun l => inTable (max? lowScore (scoreTable l)))
+      (refl lowScore) (refl lowScore) (refl highScore) j)
+    (fun j => fold (fun l => inTable (max? highScore (scoreTable l)))
+      (refl highScore) (refl highScore) (refl highScore) j) i
+def singleSlot : Proof (Fin 3 -> List (Fin 3)) :=
+  fun i => cons i (nil (Fin 3))
+def slotHits : Proof ((f : Failure) -> (i : Fin 3) ->
+  Preimage (List (Fin 3)) (Option Score) (fst (scoreOnSlots f)) (scoreTable i)) :=
+  fun f i => fold (fun j =>
+    Preimage (List (Fin 3)) (Option Score) (fst (scoreOnSlots f)) (scoreTable j))
+    (pack (nil (Fin 3)) (refl (absent Score)))
+    (pack (singleSlot (fin 3 0)) (refl lowScore))
+    (pack (singleSlot (fin 3 1)) (refl highScore)) i
+def slotChart : Proof ((f : Failure) -> ScoreSlots (Fin 3) (scoreOnSlots f) 3 scoreChart) :=
+  fun f => pair (slotHits f) (pair (refl (absent Score))
+    (pair (fun i => fold (fun j => inTable (fst (scoreOnSlots f) (singleSlot j)))
+      (refl lowScore) (refl highScore) (refl highScore) i) closedScores))
+def allSlotWords : Proof ((f : Failure) -> (xs : List (Fin 3)) ->
+  inTable (fst (scoreOnSlots f) xs)) :=
+  fun f => allScoresFit (Fin 3) (scoreOnSlots f) 3 scoreChart (slotChart f)
+def scoreCells : Proof ((f : Failure) -> CellImage (List (Fin 3)) Unit Unit (Option Score)
+  (nil (Fin 3)) (cat (Fin 3)) (readScoreWord (Fin 3) (scoreOnSlots f))) :=
+  fun f => scoredCells (Fin 3) (scoreOnSlots f) 3 scoreChart (slotChart f)
+def everySlot : Proof ((f : Failure) -> Reaches (ScoreWord (Fin 3)) (Fin 3)
+  (scoreSlot (Fin 3) (scoreOnSlots f) 3 scoreChart)) :=
+  fun f => representatives (Fin 3) (scoreOnSlots f) 3 scoreChart (slotChart f)

@@ -1,0 +1,56 @@
+-- An anchor must occur in this sample. An inaccessible text
+-- payload cannot justify a text fragment.
+def outOfRange : Proof (Chunk panel) := chunk panel ax textSample privatePolicy
+  (fragment ax (chunkId 1) mark (textRange 0 4 (refl flagYes)) languageModel)
+def outOfView : Proof (Chunk panel) := chunk panel shot shotSample privatePolicy
+  (fragment shot (chunkId 2) mark fullRect layoutModel)
+def noPayload : Proof (Chunk panel) := chunk panel ax unavailableAX privatePolicy quotePiece
+def badChunk : Proof (Failure -> Chunk panel -> Encoding baseSpace document) :=
+  fun f piece => runDoc panel baseSpace piece (moment 7) f initialFunds qWire
+def rejectedPart : Proof (Encoding baseSpace document) :=
+  pair initialFunds (pair none (failure (V baseSpace document) unsupported))
+def outsideSample : Proof ((f : Failure) -> Path (List (Encoding baseSpace document))
+  (cons (badChunk f outOfRange) (cons (badChunk f outOfView)
+    (cons (badChunk f noPayload) (nil (Encoding baseSpace document)))))
+  (cons rejectedPart (cons rejectedPart (cons rejectedPart (nil (Encoding baseSpace document)))))) :=
+  fun f => refl (cons rejectedPart (cons rejectedPart (cons rejectedPart (nil (Encoding baseSpace document)))))
+def failedRecord : Proof (Failure -> Failure -> Index) := fun f reason t c =>
+  fold (Pages t)
+    (fun id x acl => filePage t ax id x acl (cons
+      (filed ax baseSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds (remoteError reason))
+      (cons (filed ax baseSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds badLength)
+      (cons (oldDocument f) (nil (Filed ax))))))
+    (emptyPages t shot) c
+def skipErrors : Proof ((f : Failure) -> Path (Documents baseSpace)
+  (docs baseSpace earlyView (failedRecord f denied) panel entryPair)
+  (docs baseSpace earlyView (syntheticIndex f) panel entryPair)) :=
+  fun f => refl (docs baseSpace earlyView (syntheticIndex f) panel entryPair)
+def unreachableScore : Proof ((f : Failure) -> Path (Option Score)
+  (about baseSpace queryVector (savedQuestion f) earlyView emptyPages
+    panel entryPair) none) := fun f => refl (absent Score)
+def anUnseenSource : Proof (Evidence panel) := pack
+  (cons (observed panel ax firstId previous sensitive textSample none) (nil (Observation panel)))
+  (refl flagYes)
+def excludeAgain : Proof ((f : Failure) -> Path (Documents baseSpace)
+  (docs baseSpace earlyView (syntheticIndex f) panel anUnseenSource) noDocs) :=
+  fun f => refl noDocs
+def shorterLife : Proof Policy := policy (cons intended (nil ModelId)) flagYes (moment 7)
+def limitedQuestion : Proof (Failure -> QueryRecord baseSpace queryVector) := fun f =>
+  pack (questionRecord mark shorterLife h1 h2 leaveCut (moment 6) f initialFunds qWire)
+    (refl (success (V baseSpace query) queryVector))
+def recheckQuestion : Proof ((f : Failure) -> Path (Prod (Option Score) (Option Score))
+  (pair (older f earlyView panel entryPair)
+    (about baseSpace queryVector (limitedQuestion f) earlyView (syntheticIndex f) panel entryPair))
+  (pair lowScore none)) := fun f => refl (pair lowScore (absent Score))
+
+-- Pages keep the exact request, source and policy. The equality
+-- holds before deriving a score or reading any attached files.
+def recordedKey : Proof ((b : Index) -> (t : Target) -> (c : Source) ->
+  (id : RequestId) -> (x : Sample t c) -> (acl : Policy) ->
+  Path (Prod RequestId (Prod (Sample t c) Policy))
+    (fst (b t c id x acl)) (pair id (pair x acl))) :=
+  fun b t c id x acl => fst (snd (b t c id x acl))
+def recordedFiles : Proof ((f : Failure) ->
+  Path (List (Filed ax)) (snd (snd (syntheticIndex f panel ax firstId textSample privatePolicy)))
+    (cons (oldDocument f) (cons (newDocument f) (nil (Filed ax))))) :=
+  fun f => refl (cons (oldDocument f) (cons (newDocument f) (nil (Filed ax))))

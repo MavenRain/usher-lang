@@ -1,0 +1,2 @@
+def repeatedTicket : Proof ((t : Target) -> (f : Ticket t -> Option Score) ->
+  Ticket t -> Option Score) := fun t f w => max? (f w) (f w)

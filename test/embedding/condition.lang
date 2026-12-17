@@ -1,0 +1,1 @@
+def skipCondition : Proof (Member shown) := selectMember shown lastPane (refl flagYes)

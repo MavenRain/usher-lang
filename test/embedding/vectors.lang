@@ -1,0 +1,63 @@
+-- A dimension is represented by its predecessor. Try both ends of
+-- the allowed interval and the rejected inputs immediately outside it.
+def dimensionBoundary : Proof (Path (Prod (Option Dimension)
+  (Prod (Option Dimension) (Prod (Option Dimension) (Option Dimension))))
+  (pair (dimension 0) (pair (dimension 1) (pair (dimension 4096) (dimension 4097))))
+  (pair none (pair (some (fin 4096 0)) (pair (some (fin 4096 4095)) none)))) :=
+  refl (pair (dimension 0) (pair (dimension 1) (pair (dimension 4096) (dimension 4097))))
+def namedSpace : Proof (Dimension -> Space) := fun size =>
+  space size intended (revision 8) mark (nil (Fin 1112064)) (pooling 2) (normalization 1)
+def baseSpace : Proof Space := namedSpace (fin 4096 1)
+def nextSpace : Proof Space :=
+  space (fin 4096 1) intended (revision 9) mark (nil (Fin 1112064)) (pooling 2) (normalization 1)
+def fullSpace : Proof Space := namedSpace (fin 4096 4095)
+def d5Descriptor : Proof (Path (Prod Nat (Prod ModelId (Prod Revision Scoring)))
+  (pair (dim baseSpace) (pair (modelOf baseSpace) (pair (versionOf baseSpace) (ruleOf baseSpace))))
+  (pair 2 (pair intended (pair (revision 8) cosineEven)))) :=
+  refl (pair 2 (pair intended (pair (revision 8) cosineEven)))
+def coordinateBytes : Proof (Byte -> Byte -> Bytes) := fun hi lo => cons hi (oneByte lo)
+def minusOneWord : Proof Bytes := coordinateBytes (fin 256 128) (fin 256 0)
+def zeroWord : Proof Bytes := coordinateBytes (fin 256 0) (fin 256 0)
+def topWord : Proof Bytes := coordinateBytes (fin 256 127) (fin 256 255)
+def stepWord : Proof Bytes := coordinateBytes (fin 256 0) (fin 256 1)
+def queryWire : Proof Bytes := cat Byte minusOneWord zeroWord
+def oppositeWire : Proof Bytes := cat Byte topWord zeroWord
+def orthogonalWire : Proof Bytes := cat Byte zeroWord topWord
+def queryVector : Proof (V baseSpace query) :=
+  checkedVector baseSpace query queryWire (refl flagYes)
+def sameDirection : Proof (V baseSpace document) :=
+  checkedVector baseSpace document queryWire (refl flagYes)
+def opposite : Proof (V baseSpace document) :=
+  checkedVector baseSpace document oppositeWire (refl flagYes)
+def vertical : Proof (V baseSpace document) :=
+  checkedVector baseSpace document orthogonalWire (refl flagYes)
+def nextVector : Proof (V nextSpace document) :=
+  checkedVector nextSpace document queryWire (refl flagYes)
+def validated : Proof (ValidVector (fin 4096 1)) := coords baseSpace query queryVector
+def readCoordinates : Proof (Path (Prod (Option Coordinate)
+  (Prod (Option Coordinate) (Option Coordinate)))
+  (pair (wordAt (fin 4096 1) validated 0)
+    (pair (wordAt (fin 4096 1) validated 1) (wordAt (fin 4096 1) validated 2)))
+  (pair (some (fin 65536 32768)) (pair (some (fin 65536 0)) none))) :=
+  refl (pair (wordAt (fin 4096 1) validated 0)
+    (pair (wordAt (fin 4096 1) validated 1) (wordAt (fin 4096 1) validated 2)))
+def validResult : Proof ((s : Space) -> (r : Role) -> (bs : Bytes) ->
+  (p : Holds (validEncoding s r bs)) ->
+  Path (Option (V s r)) (validateVector s r bs) (some (checkedVector s r bs p))) :=
+  fun s r bs p => checkedEncoding s r bs p
+def invalidVectors : Proof ((r : Role) -> Path (Prod (Option (V baseSpace r))
+  (Prod (Option (V baseSpace r)) (Prod (Option (V baseSpace r)) (Option (V baseSpace r)))))
+  (pair (validateVector baseSpace r (cat Byte zeroWord zeroWord))
+    (pair (validateVector baseSpace r stepWord) (pair (validateVector baseSpace r outputBytes)
+      (validateVector baseSpace r (cat Byte queryWire stepWord)))))
+  (pair none (pair none (pair none none)))) :=
+  fun r => refl (pair (absent (V baseSpace r)) (pair (absent (V baseSpace r))
+    (pair (absent (V baseSpace r)) (absent (V baseSpace r)))))
+def scoreBoundary : Proof (Path (Prod Score (Prod Score Score))
+  (pair (similarity baseSpace queryVector sameDirection)
+    (pair (similarity baseSpace queryVector opposite) (similarity baseSpace queryVector vertical)))
+  (pair (fin 20001 20000) (pair (fin 20001 0) (fin 20001 10000)))) :=
+  refl (pair (fin 20001 20000) (pair (fin 20001 0) (fin 20001 10000)))
+def resumeScore : Proof (Path Score
+  ((fun (u : V baseSpace query) => similarity baseSpace u opposite) queryVector)
+  (fin 20001 0)) := refl (fin 20001 0)

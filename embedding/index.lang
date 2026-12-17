@@ -1,0 +1,75 @@
+-- The private index is a fixed lookup of recorded exchanges. It is
+-- keyed by the complete acquisition and policy. No query sends bytes.
+def Filed : Proof (Source -> Type 0) := fun c => Prod Space (Prod (Fragment c) When)
+def filed : Proof ((c : Source) -> Space -> Fragment c -> (h k : Hist) -> Extends h k ->
+  Moment -> Failure -> Budget -> Wire -> Filed c) :=
+  fun c s piece h k ext time f funds exchange =>
+  pair s (pair piece (recordedAt h k ext time f funds exchange))
+def PageKey : Proof (Target -> Source -> Type 0) := fun t c =>
+  Prod RequestId (Prod (Sample t c) Policy)
+def FilePage : Proof ((t : Target) -> (c : Source) -> RequestId -> Sample t c -> Policy -> Type 0) :=
+  fun t c id x acl => Sigma (key : PageKey t c)
+    (Prod (Path (PageKey t c) key (pair id (pair x acl))) (List (Filed c)))
+def filePage : Proof ((t : Target) -> (c : Source) -> (id : RequestId) -> (x : Sample t c) ->
+  (acl : Policy) -> List (Filed c) -> FilePage t c id x acl) :=
+  fun t c id x acl files =>
+    pack (pair id (pair x acl)) (pair (refl (pair id (pair x acl))) files)
+def Pages : Proof (Target -> Source -> Type 0) := fun t c =>
+  (id : RequestId) -> (x : Sample t c) -> (acl : Policy) -> FilePage t c id x acl
+def Index : Proof (Type 0) := (t : Target) -> (c : Source) -> Pages t c
+def emptyPages : Proof ((t : Target) -> (c : Source) -> Pages t c) :=
+  fun t c id x acl => filePage t c id x acl (nil (Filed c))
+def Attachment : Proof (Target -> Type 0) := fun t =>
+  Sigma (o : Observation t) (List (Filed (channelOf t o)))
+def attachFiles : Proof ((t : Target) -> Index -> Observation t -> Attachment t) :=
+  fun t book o => pack o (either (fun f => nil (Filed (channelOf t o)))
+    (fun r => snd (snd (book t (channelOf t o) (fst o) (fst r) (policyOf t o)))) (materialOf t o))
+def Prepared : Proof (Target -> Type 0) := fun t => Prod (Evidence t) (List (Attachment t))
+def prepare : Proof ((t : Target) -> Index -> Evidence t -> Prepared t) :=
+  fun t book e => pair e (each (Observation t) (Attachment t) (attachFiles t book) (fst e))
+
+def successes : Proof ((A : Type 0) -> (r : Result A) -> List (Realized A r)) :=
+  fun A r => fold (fun z => List (Realized A z))
+    (fun f => nil (Realized A (failure A f)))
+    (fun x => cons (pack x (refl (success A x))) (nil (Realized A (success A x)))) r
+def resolvedFile : Proof ((t : Target) -> (s : Space) -> Reference t ->
+  List (Recorded t s)) := fun t s a =>
+  each (Realized (V s document) (replayDoc t s a)) (Recorded t s)
+    (fun v => pack a v) (successes (V s document) (replayDoc t s a))
+def flattenFiles : Proof ((A B : Type 0) -> (A -> List B) -> List A -> List B) :=
+  fun A B f xs => fold (fun l => List B) (nil B)
+    (fun x tail rest => cat B (f x) rest) xs
+
+-- Select by the entire descriptor before replay. The result path
+-- in each Recorded value ties its vector to that particular reply.
+def fromFile : Proof ((t : Target) -> (s : Space) -> Access -> (c : Source) ->
+  RequestId -> Sample t c -> Policy -> Filed c -> List (Recorded t s)) :=
+  fun t s a c id x acl file =>
+  flagIf (bothTrue (sameSpace s (fst file))
+      (afterCall a acl (fst (arrangements (snd (snd file))))))
+    (resolvedFile t s (pair id (pair (chunk t c x acl (fst (snd file))) (snd (snd file)))))
+    (nil (Recorded t s))
+def fromReadingFiles : Proof ((t : Target) -> (s : Space) -> EvidenceWindow ->
+  Attachment t -> List (Recorded t s)) := fun t s w entry =>
+  either (fun f => nil (Recorded t s))
+    (fun r => flagIf (eligible t w (channelOf t (fst entry)) (fst r))
+      (flattenFiles (Filed (channelOf t (fst entry))) (Recorded t s)
+        (fromFile t s (fst w) (channelOf t (fst entry)) (fst (fst entry)) (fst r)
+          (policyOf t (fst entry))) (snd entry))
+      (nil (Recorded t s))) (materialOf t (fst entry))
+def documentsAt : Proof ((t : Target) -> (s : Space) -> EvidenceWindow -> Prepared t ->
+  List (Recorded t s)) := fun t s w journal =>
+  flattenFiles (Attachment t) (Recorded t s) (fromReadingFiles t s w) (snd journal)
+def docs : Proof ((s : Space) -> EvidenceWindow -> Index -> Query (Documents s)) :=
+  fun s w book t e => each (Recorded t s) (Document s) (fun x => pack t x)
+    (documentsAt t s w (prepare t book e))
+def sourceChunks : Proof ((t : Target) -> Space -> EvidenceWindow -> Index -> Evidence t ->
+  List (Chunk t)) := fun t s w book e =>
+    each (Recorded t s) (Chunk t) (fun x => cited t (fst x)) (documentsAt t s w (prepare t book e))
+def maySeeQuery : Proof (Access -> QuestionRun -> Flag) := fun a req =>
+  afterCall a (fst (snd req)) (fst (arrangements (whenQuestionRun req)))
+def about : Proof ((s : Space) -> (u : V s query) -> QueryRecord s u ->
+  EvidenceWindow -> Index -> Query (Option Score)) := fun s u req w book t e =>
+  flagIf (maySeeQuery (fst w) (fst req)) (best s u (docs s w book t e)) none
+def askFixed : Proof (FixedQuery -> EvidenceWindow -> Index -> Query (Option Score)) :=
+  fun q => about (fst q) (fst (snd q)) (snd (snd q))

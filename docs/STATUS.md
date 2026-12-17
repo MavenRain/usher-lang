@@ -6,8 +6,8 @@ a bounded proof checker and entry checker in TinyCC. S3 adds
 [checked storage](STORAGE.md) in SQLite. S4 adds [finite observations](CELLS.md)
 in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
-Try the
-[sample](../README.md#try-the-sample).
+S7 adds [embeddings and choice](EMBEDDING.md).
+Try the [sample](../README.md#try-the-sample).
 
 ## What runs
 
@@ -46,6 +46,13 @@ answer and final history. Return locally truncates the path of this
 pair. Both unit laws and associativity hold for the whole relation
 with its proof of legality.
 
+The simulator checks query and document recordings against their
+space, source and budget. The kernel validates signed 16-bit vectors
+and computes exact rounded cosine scores. The proof of `bestUnion`
+covers arbitrary lists from one space. The tests keep every winning
+reference, remove a stale winner and rank only supported targets.
+One frozen membership witness suffices to choose a target.
+
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
@@ -76,8 +83,9 @@ for the rollback, replay and live WAL checks.
 Some open compositions remain as typed terms until a face or family
 computes. See [the kernel limits](KERNEL.md#limits). The checker
 does not supply a general canonicity theorem. The finite proofs cover
-the [S4 presentations](CELLS.md), [S5 observers](TERMINAL.md#finite-observations)
-and [S6 charts and call programs](SEARCH.md#finite-observations).
+the [S4 presentations](CELLS.md), [S5 observers](TERMINAL.md#finite-observations),
+[S6 charts and call programs](SEARCH.md#finite-observations)
+and [S7 score observations](EMBEDDING.md#finite-observations).
 Richer observations need new proofs. No finite bound on arbitrary
 histories, queries or completed relations follows. The relation
 accepts ordinary result types. The affine checker keeps its own
@@ -88,7 +96,7 @@ This settles the S5 order left open in [Q3](PLAN.md#12-questions-for-s1).
 Keep [both provider scopes](../SPEC.md#7-completed-interactions-d6).
 Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
-open. Embeddings, ranking, choice, live tickets, delivery and the worked
+open. Live tickets, delivery and the worked
 [terminal request](../design/DESIGN.md) remain future work.
 
 The first domain target is a core Wasm module exporting `run`.

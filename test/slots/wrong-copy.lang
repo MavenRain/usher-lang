@@ -1,0 +1,2 @@
+def dropUnlisted : Proof (Failure -> Documents baseSpace) :=
+  fun f => removeOne baseSpace (repeats f) (rightDoc f) (firstCopy f)

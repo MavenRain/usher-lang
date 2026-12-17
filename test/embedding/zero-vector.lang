@@ -1,0 +1,2 @@
+def noDirection : Proof (V baseSpace document) :=
+  checkedVector baseSpace document twoZeroes (refl flagYes)

@@ -1,0 +1,44 @@
+-- Pair both observations on the same key and the same evidence.
+def Requirements : Proof (Type 0) := List (Query Verdict)
+def Judged : Proof (Type 0) := Prod Verdict (Option Score)
+def allRequired : Proof (Requirements -> Query Verdict) := fun rules t e =>
+  fold (fun l => Verdict) yes (fun q tail rest => both (q t e) rest) rules
+def judgedRows : Proof (Requirements -> Query (Option Score) -> Catalog -> Rows Judged) :=
+  fun rules similarityQuery =>
+  locate Judged (pairQ Verdict (Option Score) (allRequired rules) similarityQuery)
+def withoutEmbeddings : Proof (Requirements -> Catalog -> Rows Judged) :=
+  fun rules => judgedRows rules (pureQ (Option Score) none)
+
+-- Each score group has at least one target. Insertion is stable in
+-- inventory order because the fold processes the tail first.
+def Group : Proof (Type 0) := Prod Score (Prod Target (List Target))
+def scoreGroup : Proof (Score -> Target -> List Target -> Group) :=
+  fun score t others => pair score (pair t others)
+def membersOf : Proof (Group -> List Target) := fun g =>
+  cons (fst (snd g)) (snd (snd g))
+def Shortlist : Proof (Type 0) := Prod (List Group) (List Target)
+def addToGroups : Proof (Target -> Score -> List Group -> List Group) := fun t score gs =>
+  fold (fun l => List Group) (cons (scoreGroup score t (nil Target)) (nil Group))
+    (fun g tail rest =>
+      flagIf (natEq (indexOf score) (indexOf (fst g)))
+        (cons (scoreGroup score t (membersOf g)) tail)
+        (flagIf (natLe (indexOf (fst g)) (indexOf score))
+          (cons (scoreGroup score t (nil Target)) (cons g tail)) (cons g rest))) gs
+def addJudged : Proof (Target -> Judged -> Shortlist -> Shortlist) :=
+  fun t row rest => flagIf (mandatory (fst row))
+    (onOption Score Shortlist (pair (fst rest) (cons t (snd rest)))
+      (fun value => pair (addToGroups t value (fst rest)) (snd rest)) (snd row)) rest
+def rank : Proof (Rows Judged -> Shortlist) := fun rows =>
+  fold (fun l => Shortlist) (pair (nil Group) (nil Target))
+    (fun k tail rest => addJudged (fst k) (snd rows k) rest)
+    (fst (keyAlphabet (fst rows)))
+def shortlisted : Proof (Shortlist -> List Target) := fun xs =>
+  cat Target (flattenFiles Group Target membersOf (fst xs)) (snd xs)
+def Member : Proof (Shortlist -> Type 0) := fun xs =>
+  Sigma (t : Target) (Occurs Target t (shortlisted xs))
+def selectMember : Proof ((xs : Shortlist) -> (t : Target) ->
+  Holds (hasKey (shortlisted xs) t) -> Member xs) :=
+  fun xs t p => pack t (positionOf t (shortlisted xs) p)
+def choose : Proof ((xs : Shortlist) -> Member xs -> Target) := fun xs m => fst m
+def chosenPosition : Proof ((xs : Shortlist) -> (m : Member xs) ->
+  Occurs Target (choose xs m) (shortlisted xs)) := fun xs m => snd m

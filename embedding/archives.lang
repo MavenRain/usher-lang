@@ -1,0 +1,74 @@
+-- The full immutable value, with a checked slot in a finite chart.
+-- Annotation words may change. Every read factors through the
+-- original slot, so functions of that value also factor.
+def D5Record : Proof ((X : Type 0) -> X -> Type 0) := fun X x =>
+  Sigma (a : Archive X) (Path X (entryValue X (fst a)) x)
+def keepAt : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) -> (x : X) ->
+  Fits X n c x -> D5Record X x) :=
+  fun X n c x ok => pack (archive X n c x ok) (refl x)
+def keepValue : Proof ((X : Type 0) -> (x : X) -> D5Record X x) :=
+  fun X x => keepAt X 1 (singleton X x) x (refl x)
+def dataCells : Proof ((X : Type 0) -> (x : X) -> D5Record X x -> CellPackage) :=
+  fun X x a => recordCells X (fst a)
+def recordedValue : Proof ((X : Type 0) -> (x : X) -> D5Record X x ->
+  Tw (List Event) -> List Event -> X) :=
+  fun X x a => readArchive X (fst (fst a))
+def readThrough : Proof ((X Y : Type 0) -> (x : X) -> (a : D5Record X x) ->
+  (see : X -> Y) -> (p : Tw (List Event)) -> (log : List Event) ->
+  Path Y (see (recordedValue X x a p log)) (see x)) := fun X Y x a see p log =>
+    ap see (follow X (recordedValue X x a p log) (entryValue X (fst (fst a))) x
+      (snd (fst a) p log) (snd a))
+
+-- Full finite codes for the domain indices. The role marker has
+-- a unique value by function and unit eta.
+def keepCode : Proof ((n : Nat) -> (v : Fin n) -> D5Record (Fin n) v) :=
+  fun n v => keepAt (Fin n) n
+    (pack (fun i => i) (pack (fun i => i) (fun i => refl i))) v (refl v)
+def roleChart : Proof (Chart Role 2) :=
+  pack (fun i => pair (fun unused => unit) i)
+    (pack (fun r => snd r) (fun i => refl i))
+def keepRole : Proof ((r : Role) -> D5Record Role r) :=
+  fun r => keepAt Role 2 roleChart r (refl r)
+
+-- For the other fields a caller supplies a chart and a Fits proof to
+-- keepAt. These specializations always work on one frozen value.
+def keepSpace : Proof ((s : Space) -> D5Record Space s) := keepValue Space
+def keepCoordinates : Proof ((n : Dimension) -> (v : ValidVector n) ->
+  D5Record (ValidVector n) v) := fun n => keepValue (ValidVector n)
+def keepVector : Proof ((s : Space) -> (r : Role) -> (v : V s r) ->
+  D5Record (V s r) v) := fun s r => keepValue (V s r)
+def keepFragment : Proof ((c : Source) -> (x : Fragment c) -> D5Record (Fragment c) x) :=
+  fun c => keepValue (Fragment c)
+def keepChunk : Proof ((t : Target) -> (x : Chunk t) -> D5Record (Chunk t) x) :=
+  fun t => keepValue (Chunk t)
+def keepWire : Proof ((w : Wire) -> D5Record Wire w) := keepValue Wire
+def keepCall : Proof ((s : Space) -> (r : Role) -> (a : Encoding s r) ->
+  D5Record (Encoding s r) a) := fun s r => keepValue (Encoding s r)
+def keepTranscript : Proof ((s : Space) -> (r : Role) -> (a : PrivateVector s r) ->
+  D5Record (PrivateVector s r) a) := fun s r => keepValue (PrivateVector s r)
+def keepQuestion : Proof ((q : FixedQuery) -> D5Record FixedQuery q) := keepValue FixedQuery
+def keepDocument : Proof ((s : Space) -> (x : Document s) -> D5Record (Document s) x) :=
+  fun s => keepValue (Document s)
+def keepEmbedded : Proof ((t : Target) -> (x : EmbeddedChunk t) ->
+  D5Record (EmbeddedChunk t) x) := fun t => keepValue (EmbeddedChunk t)
+def keepDocuments : Proof ((s : Space) -> (xs : Documents s) -> D5Record (Documents s) xs) :=
+  fun s => keepValue (Documents s)
+def keepReferences : Proof ((refs : List AnyReference) -> D5Record (List AnyReference) refs) :=
+  keepValue (List AnyReference)
+def keepPage : Proof ((t : Target) -> (c : Source) -> (id : RequestId) ->
+  (x : Sample t c) -> (acl : Policy) -> (a : FilePage t c id x acl) ->
+  D5Record (FilePage t c id x acl) a) :=
+  fun t c id x acl => keepValue (FilePage t c id x acl)
+def keepIndex : Proof ((book : Index) -> D5Record Index book) := keepValue Index
+def keepFiles : Proof ((t : Target) -> (e : Prepared t) -> D5Record (Prepared t) e) :=
+  fun t => keepValue (Prepared t)
+def keepRules : Proof ((qs : Requirements) -> D5Record Requirements qs) := keepValue Requirements
+def keepJudgments : Proof ((table : Rows Judged) -> D5Record (Rows Judged) table) :=
+  keepValue (Rows Judged)
+def keepShortlist : Proof ((xs : Shortlist) -> D5Record Shortlist xs) := keepValue Shortlist
+def keepSelection : Proof ((xs : Shortlist) -> (m : Member xs) -> D5Record (Member xs) m) :=
+  fun xs => keepValue (Member xs)
+def keepBoards : Proof ((bs : Prod Board Board) -> D5Record (Prod Board Board) bs) :=
+  keepValue (Prod Board Board)
+def keepPlaces : Proof ((xs : List PlaceRow) -> D5Record (List PlaceRow) xs) :=
+  keepValue (List PlaceRow)

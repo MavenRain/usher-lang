@@ -1,0 +1,59 @@
+def simulateQuestion : Proof (Failure -> Budget -> Wire -> Encoding baseSpace query) :=
+  fun f => runQuery baseSpace mark privatePolicy (moment 6) f
+def beforeDispatch : Proof ((f : Failure) ->
+  Path (Prod (Encoding baseSpace query) (Encoding baseSpace query))
+    (pair (simulateQuestion f (budget 1 5) qWire)
+      (simulateQuestion f initialFunds (wire inputBytes 18446744073709551615 positiveReply)))
+    (pair (pair (budget 1 5) (pair none (failure (V baseSpace query) f)))
+      (pair initialFunds (pair none (failure (V baseSpace query) f))))) :=
+  fun f => refl (pair (simulateQuestion f (budget 1 5) qWire)
+    (simulateQuestion f initialFunds (wire inputBytes 18446744073709551615 positiveReply)))
+def badLength : Proof Wire := wire inputBytes 4 positiveReply
+def hugeReply : Proof Wire := wire inputBytes 3 (success Bytes queryWire)
+def received : Proof (Failure -> Wire -> Result (V baseSpace query) -> Budget ->
+  Encoding baseSpace query) := fun f exchange ans balance =>
+  pair balance (pair (some (receiptOf baseSpace query mark privatePolicy (moment 6) f initialFunds exchange)) ans)
+def postCharge : Proof ((f : Failure) -> Path
+  (Prod (Encoding baseSpace query) (Encoding baseSpace query))
+  (pair (simulateQuestion f initialFunds badLength) (simulateQuestion f initialFunds hugeReply))
+  (pair (received f badLength (failure (V baseSpace query) unsupported) (budget 1 6))
+    (received f hugeReply (failure (V baseSpace query) f) (budget 0 0)))) :=
+  fun f => refl (pair (simulateQuestion f initialFunds badLength) (simulateQuestion f initialFunds hugeReply))
+def remoteError : Proof (Failure -> Wire) := fun reason => wire inputBytes 4 (failure Bytes reason)
+def keepRemote : Proof ((f reason : Failure) -> Path (Encoding baseSpace query)
+  (simulateQuestion f initialFunds (remoteError reason))
+  (received f (remoteError reason) (failure (V baseSpace query) reason) (budget 1 6))) :=
+  fun f reason => refl (simulateQuestion f initialFunds (remoteError reason))
+def deniedQuestion : Proof (Encoding baseSpace query) :=
+  pair initialFunds (pair none (failure (V baseSpace query) denied))
+def otherPolicy : Proof Policy := policy (cons (modelId 19) (nil ModelId)) flagYes (moment 20)
+def respectPolicy : Proof ((f : Failure) -> Path
+  (Prod (Encoding baseSpace query) (Prod (Encoding baseSpace query) (Encoding baseSpace query)))
+  (pair (runQuery baseSpace mark sensitive (moment 6) f initialFunds qWire)
+    (pair (runQuery baseSpace mark privatePolicy (moment 20) f initialFunds qWire)
+      (runQuery baseSpace mark otherPolicy (moment 6) f initialFunds qWire)))
+  (pair deniedQuestion (pair deniedQuestion deniedQuestion))) :=
+  fun f => refl (pair deniedQuestion (pair deniedQuestion deniedQuestion))
+def unseen : Proof (Encoding baseSpace document) :=
+  pair initialFunds (pair none (failure (V baseSpace document) denied))
+def respectSource : Proof ((f : Failure) -> Path
+  (Prod (Encoding baseSpace document) (Encoding baseSpace document))
+  (pair (runDoc panel baseSpace (chunk panel ax textSample sensitive quotePiece)
+      (moment 7) f initialFunds dWire)
+    (runDoc panel baseSpace caption (moment 5) f initialFunds dWire))
+  (pair unseen (pair initialFunds (pair none (failure (V baseSpace document) changed))))) :=
+  fun f => refl (pair unseen (runDoc panel baseSpace caption (moment 5) f initialFunds dWire))
+def privateQuery : Proof (Failure -> Access -> Option (PrivateVector baseSpace query)) :=
+  fun f a => inspectVector baseSpace query a (queryAttempt f)
+def mayRead : Proof ((f : Failure) ->
+  Path (Option (PrivateVector baseSpace query)) (privateQuery f viewer)
+    (some (pair (receiptOf baseSpace query mark privatePolicy (moment 6) f initialFunds qWire)
+      (success (V baseSpace query) queryVector)))) :=
+  fun f => refl (privateQuery f viewer)
+def notYet : Proof Access := access (moment 5) intended
+def whoMayRead : Proof ((f : Failure) ->
+  Path (Prod (Option (PrivateVector baseSpace query))
+    (Prod (Option (PrivateVector baseSpace query)) (Option (PrivateVector baseSpace query))))
+  (pair (privateQuery f outsider) (pair (privateQuery f expiredView) (privateQuery f notYet)))
+  (pair none (pair none none))) :=
+  fun f => refl (pair (privateQuery f outsider) (pair (privateQuery f expiredView) (privateQuery f notYet)))

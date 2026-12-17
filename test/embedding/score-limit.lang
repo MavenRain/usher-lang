@@ -1,0 +1,1 @@
+def tooHigh : Proof Score := fin 20001 20001

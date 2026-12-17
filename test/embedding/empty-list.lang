@@ -1,0 +1,2 @@
+def emptyMember : Proof (Member completelyEmpty) :=
+  selectMember completelyEmpty panel (refl flagYes)

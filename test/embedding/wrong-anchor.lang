@@ -1,0 +1,1 @@
+def screenRange : Proof (Fragment shot) := fragment shot (chunkId 4) mark part layoutModel

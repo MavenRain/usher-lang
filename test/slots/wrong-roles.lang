@@ -1,0 +1,3 @@
+def oneRole : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path Role (recordedValue Role query (keepRole query) p log) document) :=
+  fun p log => refl document

@@ -1,0 +1,3 @@
+def reverseDocument : Proof ((s : Space) -> (u : V s query) -> (x y : V s document) ->
+  Path (V s document) x y -> Path Score (similarity s u y) (similarity s u x)) :=
+  fun s u x y p => line (fun i => q15Score? u (at p (swap i)))

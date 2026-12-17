@@ -1,0 +1,2 @@
+def looseBits : Proof (Option (V baseSpace query)) :=
+  q15Decode? baseSpace query (cons (fin 65536 1) (nil Coordinate))

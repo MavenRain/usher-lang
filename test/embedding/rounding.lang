@@ -1,0 +1,50 @@
+-- Each of these first two replies has length 20000 in raw units.
+-- The scores before rounding are 1.5 and 2.5. The last component
+-- of the first reply moves the result either side of the tie.
+def nearSpace : Proof Space := namedSpace (fin 4096 4)
+def twoZeroes : Proof Bytes := cat Byte zeroWord zeroWord
+def tailZeroes : Proof Bytes := cat Byte twoZeroes twoZeroes
+def basisVector : Proof (V nearSpace query) :=
+  checkedVector nearSpace query (cat Byte stepWord tailZeroes) (refl flagYes)
+def negBasis : Proof (V nearSpace query) := checkedVector nearSpace query
+  (cat Byte (coordinateBytes (fin 256 255) (fin 256 255)) tailZeroes) (refl flagYes)
+def shortWord : Proof (Byte -> Bytes) := coordinateBytes (fin 256 0)
+def nearWire : Proof (Byte -> Byte -> Bytes) := fun a b =>
+  cat Byte (shortWord a) (cat Byte (coordinateBytes (fin 256 78) (fin 256 31))
+    (cat Byte (shortWord (fin 256 197))
+      (cat Byte (shortWord (fin 256 34)) (shortWord b))))
+def halfwayOdd : Proof (V nearSpace document) :=
+  checkedVector nearSpace document (nearWire (fin 256 3) (fin 256 5)) (refl flagYes)
+def halfwayEven : Proof (V nearSpace document) :=
+  checkedVector nearSpace document (nearWire (fin 256 5) (fin 256 3)) (refl flagYes)
+def belowHalf : Proof (V nearSpace document) :=
+  checkedVector nearSpace document (nearWire (fin 256 3) (fin 256 6)) (refl flagYes)
+def aboveHalf : Proof (V nearSpace document) :=
+  checkedVector nearSpace document (nearWire (fin 256 3) (fin 256 4)) (refl flagYes)
+def signedScores : Proof (V nearSpace document -> Prod Score Score) := fun v =>
+  pair (similarity nearSpace basisVector v) (similarity nearSpace negBasis v)
+def nearTwo : Proof (Prod Score Score) := pair (fin 20001 10002) (fin 20001 9998)
+def nearOne : Proof (Prod Score Score) := pair (fin 20001 10001) (fin 20001 9999)
+def halfSteps : Proof (Path (Prod (Prod (Prod Score Score) (Prod Score Score))
+  (Prod (Prod Score Score) (Prod Score Score)))
+  (pair (pair (signedScores halfwayOdd) (signedScores halfwayEven))
+    (pair (signedScores belowHalf) (signedScores aboveHalf)))
+  (pair (pair nearTwo nearTwo) (pair nearOne nearTwo))) :=
+  refl (pair (pair nearTwo nearTwo) (pair nearOne nearTwo))
+
+-- Construct the maximum reply by twelve doublings. The checker must
+-- read the entire list and reject one extra byte.
+def doubleBytes : Proof (Bytes -> Bytes) := fun x => cat Byte x x
+def sixteenCopies : Proof (Bytes -> Bytes) := fun x =>
+  doubleBytes (doubleBytes (doubleBytes (doubleBytes x)))
+def manyWords : Proof Bytes := sixteenCopies (sixteenCopies (sixteenCopies minusOneWord))
+def largeQuery : Proof (V fullSpace query) := checkedVector fullSpace query manyWords (refl flagYes)
+def largeDoc : Proof (V fullSpace document) := checkedVector fullSpace document manyWords (refl flagYes)
+def lastWord : Proof (Path (Prod (Option Coordinate) Score)
+  (pair (wordAt (fin 4096 4095) (coords fullSpace query largeQuery) 4095)
+    (similarity fullSpace largeQuery largeDoc))
+  (pair (some (fin 65536 32768)) (fin 20001 20000))) :=
+  refl (pair (found Coordinate (fin 65536 32768)) (fin 20001 20000))
+def exceedsCapacity : Proof (Path (Option (V fullSpace query))
+  (validateVector fullSpace query (cons (fin 256 0) manyWords)) none) :=
+  refl (absent (V fullSpace query))

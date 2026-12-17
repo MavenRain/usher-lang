@@ -1,0 +1,2 @@
+def allFirst : Proof ((f : Failure) -> Path Standing
+  (snd (fst (positions (boards f) panel))) firstPlace) := fun f => refl firstPlace

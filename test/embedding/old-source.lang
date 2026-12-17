@@ -1,0 +1,2 @@
+def scoreStale : Proof ((f : Failure) -> Path (Option Score)
+  (older f recentView panel entryPair) lowScore) := fun f => refl lowScore

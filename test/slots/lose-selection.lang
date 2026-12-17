@@ -1,0 +1,3 @@
+def swapSelected : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path Target (choose shown (recordedValue (Member shown) frozenMember writtenChoice p log))
+    replacement) := fun p log => refl replacement

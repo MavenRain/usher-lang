@@ -1,0 +1,2 @@
+def ignorePreparation : Proof (V (space (fin 4096 1) intended (revision 8) blank blank
+  (pooling 2) (normalization 1)) document) := sameDirection

@@ -1,0 +1,2 @@
+def negativeFirst : Proof (Path Shortlist shown
+  (pair (cons negativeGroup (cons equalGroup (nil Group))) tailPanels)) := refl shown

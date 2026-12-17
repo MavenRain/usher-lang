@@ -1,0 +1,2 @@
+def oneSlotTooMany : Proof (Fits (V baseSpace document) 2 twoDirections vertical) :=
+  refl vertical

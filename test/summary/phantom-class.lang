@@ -1,0 +1,2 @@
+def badRead : Proof ((f : Failure) -> Path (Option Score)
+  (fst (sampleClass f)) realZero) := fun f => refl realZero

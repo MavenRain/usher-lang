@@ -1,0 +1,1 @@
+def readUnchecked : Proof (Option Coordinate) := q15At? queryWire 0

@@ -1,0 +1,54 @@
+-- An attested request and its actual answer. A provider supplies
+-- the private wire encoding. No call below performs inference.
+def initialFunds : Proof Budget := budget 2 12
+def qWire : Proof Wire := wire inputBytes 4 (success Bytes queryWire)
+def dWire : Proof Wire := wire inputBytes 4 (success Bytes oppositeWire)
+def quotePiece : Proof (Fragment ax) :=
+  fragment ax (chunkId 41) mark part languageModel
+def graphicPiece : Proof (Fragment shot) :=
+  fragment shot (chunkId 42) mark boxA layoutModel
+def quoted : Proof (Chunk panel) := chunk panel ax textSample privatePolicy quotePiece
+def caption : Proof (Chunk panel) := chunk panel shot shotSample privatePolicy graphicPiece
+def sourceRetention : Proof (Path (Prod (Chunk panel) (Chunk panel)) (pair quoted caption)
+  (pair (pack ax (pair textSample (pair privatePolicy
+    (pair (chunkId 41) (pair mark (pair part languageModel))))))
+    (pack shot (pair shotSample (pair privatePolicy
+      (pair (chunkId 42) (pair mark (pair boxA layoutModel)))))))) :=
+  refl (pair quoted caption)
+def queryAttempt : Proof (Failure -> Encoding baseSpace query) := fun f =>
+  runQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire
+def docAttempt : Proof (Failure -> Encoding baseSpace document) := fun f =>
+  runDoc panel baseSpace quoted (moment 7) f (fst (queryAttempt f)) dWire
+def paid : Proof ((f : Failure) -> Path
+  (Prod (Encoding baseSpace query) (Encoding baseSpace document))
+  (pair (queryAttempt f) (docAttempt f))
+  (pair (pair (budget 1 6) (pair (some (receiptOf baseSpace query mark privatePolicy
+      (moment 6) f initialFunds qWire)) (success (V baseSpace query) queryVector)))
+    (pair (budget 0 0) (pair (some (receiptOf baseSpace document (pack panel quoted)
+      privatePolicy (moment 7) f (budget 1 6) dWire)) (success (V baseSpace document) opposite)))) ) :=
+  fun f => refl (pair (queryAttempt f) (docAttempt f))
+def completedQuery : Proof ((f : Failure) ->
+  Completed (Result (V baseSpace query))
+    (encodeQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire h1 h2 leaveCut)
+    h1 (success (V baseSpace query) queryVector) h2) :=
+  fun f => actualHere (Result (V baseSpace query)) h1 h2 leaveCut (success (V baseSpace query) queryVector)
+def completedDoc : Proof ((f : Failure) ->
+  Completed (Result (V baseSpace document))
+    (encodeDoc panel baseSpace quoted (moment 7) f (fst (queryAttempt f)) dWire h2 h3 resumeCut)
+    h2 (success (V baseSpace document) opposite) h3) :=
+  fun f => actualHere (Result (V baseSpace document)) h2 h3 resumeCut (success (V baseSpace document) opposite)
+def imageResult : Proof ((f : Failure) -> Path (Result (V baseSpace document))
+  (answerVector baseSpace document (runDoc panel baseSpace caption (moment 7) f initialFunds dWire))
+  (success (V baseSpace document) opposite)) :=
+  fun f => refl (success (V baseSpace document) opposite)
+def stoppedAgain : Proof ((f : Failure) -> Path (Encoding baseSpace document)
+  (runDoc panel baseSpace quoted (moment 7) f (fst (docAttempt f)) qWire)
+  (pair (budget 0 0) (pair none (failure (V baseSpace document) f)))) :=
+  fun f => refl (runDoc panel baseSpace quoted (moment 7) f (fst (docAttempt f)) qWire)
+def largeExchange : Proof ((f : Failure) -> Path (Prod Budget (Result (V fullSpace query)))
+  (pair (fst (runQuery fullSpace mark privatePolicy (moment 6) f (budget 1 8194)
+    (wire inputBytes 8192 (success Bytes manyWords))))
+    (answerVector fullSpace query (runQuery fullSpace mark privatePolicy (moment 6) f (budget 1 8194)
+      (wire inputBytes 8192 (success Bytes manyWords)))))
+  (pair (budget 0 0) (success (V fullSpace query) largeQuery))) :=
+  fun f => refl (pair (budget 0 0) (success (V fullSpace query) largeQuery))

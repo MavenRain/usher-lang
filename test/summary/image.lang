@@ -1,0 +1,74 @@
+-- All contexts see just the optional maximum for this query.
+def twoSidedBest : Proof ((s : Space) -> (u : V s query) ->
+  (a xs b : Documents s) ->
+  Path (Option Score) (best s u (union s (union s a xs) b))
+    (max? (max? (best s u a) (best s u xs)) (best s u b))) :=
+  fun s u a xs b => contextBest s u (pair a b) xs
+def allBestCells : Proof ((s : Space) -> (u : V s query) -> BestImage s u) := bestImage
+def everyClass : Proof ((s : Space) -> (u : V s query) -> (q : BestClass s u) ->
+  Trunc (Preimage (Basket s) (BestClass s u) (collectBest s u) q)) :=
+  fun s u => reachedBest s u
+def noLostClass : Proof ((s : Space) -> (u : V s query) -> (x y : BestClass s u) ->
+  Path (Option (Fin 20001)) (fst x) (fst y) -> Path (BestClass s u) x y) :=
+  fun s u => distinctBest s u
+def bestAgreement : Proof ((s : Space) -> (u : V s query) ->
+  Exact (Basket s) (Tw (Documents s)) Unit (Option Score) (BestClass s u)
+    (aroundDocs s) (readBest s u) (collectBest s u)) :=
+  fun s u => exactBest s u
+def sampleClass : Proof (Failure -> BestClass baseSpace queryVector) :=
+  fun f => collectBest baseSpace queryVector (pair (dropBoth f) unit)
+def beforeAfter : Proof ((f : Failure) -> Path (Prod (Option Score) (Option Score))
+  (pair (fst (sampleClass f))
+    (fst (updateBest baseSpace queryVector (pair noDocs (tiedDocs f)) (sampleClass f))))
+  (pair lowScore highScore)) := fun f => refl (pair lowScore highScore)
+def sameClass : Proof ((f : Failure) -> Path (BestClass baseSpace queryVector)
+  (collectBest baseSpace queryVector (pair (dropFirst f) unit))
+  (collectBest baseSpace queryVector (pair (tiedDocs f) unit))) :=
+  fun f => distinctBest baseSpace queryVector
+    (collectBest baseSpace queryVector (pair (dropFirst f) unit))
+    (collectBest baseSpace queryVector (pair (tiedDocs f) unit)) (refl highScore)
+
+-- The alphabet contains only outputs of actual query points.
+def onePlace : Proof QueryPoint := pack panel entryPair
+def oneBoard : Proof (Chart QueryPoint 1) := singleton QueryPoint onePlace
+def fixedSearch : Proof ((d : Nat) -> (h : Chart QueryPoint d) ->
+  (xs : Alphabet (Fin d)) -> (i : Fin d) -> (q : FixedQuery) ->
+  (w : EvidenceWindow) -> (b : Index) ->
+  SearchImage d h (AnswersAt d h (askFixed q w b))) := aboutImage
+def sameAtEveryPoint : Proof ((d : Nat) -> (h : Chart QueryPoint d) ->
+  (q : FixedQuery) -> (w : EvidenceWindow) -> (b : Index) ->
+  Path (VectorOf d (Option Score))
+    (profile d h (Option Score)
+      (mapQ (AnswersAt d h (askFixed q w b)) (Option Score)
+        (fun x => fst x) (atSlots d h (askFixed q w b))))
+    (profile d h (Option Score) (askFixed q w b))) :=
+  fun d h q w b => recoverSlots d h (askFixed q w b)
+def queryRuns : Proof ((s : Space) -> (r : Role) -> (d : Nat) ->
+  (c : Chart (RunPoint (Result (V s r))) d) ->
+  LegalProbes d (Result (V s r)) c -> Fin d ->
+  TruthImage d (Interaction (Result (V s r))) (asksRun d (Result (V s r)) c)) :=
+  encodeImage
+-- Realize a positive legal probe at the query's actual result.
+def askedResult : Proof (Type 0) := Result (V baseSpace query)
+def queryProbe : Proof (RunPoint askedResult) :=
+  pair h1 (pair (success (V baseSpace query) queryVector) h2)
+def checkedQuery : Proof ((f : Failure) ->
+  Tested 1 (Interaction askedResult)
+    (asksRun 1 askedResult (singleton (RunPoint askedResult) queryProbe))) := fun f =>
+  inspectCompletion askedResult
+    (encodeQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire h1 h2 leaveCut)
+    queryProbe (completedQuery f)
+def replyBit : Proof ((f : Failure) -> Path (VectorOf 1 Flag)
+  (observedBits 1 (Interaction askedResult)
+    (asksRun 1 askedResult (singleton (RunPoint askedResult) queryProbe)) (checkedQuery f))
+  (fun i => flagYes)) := fun f => refl (fun (i : Fin 1) => flagYes)
+def oneSlot : Proof (Alphabet (Fin 1)) :=
+  pack (cons (fin 1 0) (nil (Fin 1)))
+    (fun i => fold (fun j => Occurs (Fin 1) j (cons (fin 1 0) (nil (Fin 1))))
+      (atHead (Fin 1) (fin 1 0) (nil (Fin 1))) i)
+def aboutAtOne : Proof ((f : Failure) ->
+  SearchImage 1 oneBoard (AnswersAt 1 oneBoard (older f earlyView))) :=
+  fun f => fixedSearch 1 oneBoard oneSlot (fin 1 0) (firstEdition f) earlyView (syntheticIndex f)
+def profileAtOne : Proof ((f : Failure) -> Path (Option Score)
+  (fst (fst (fst (aboutAtOne f)) panel entryPair)) lowScore) :=
+  fun f => refl lowScore

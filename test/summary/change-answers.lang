@@ -1,0 +1,2 @@
+def changeOneScore : Proof ((f : Failure) -> Path (Option Score)
+  (fst (fst (fst (aboutAtOne f)) panel entryPair)) highScore) := fun f => refl highScore

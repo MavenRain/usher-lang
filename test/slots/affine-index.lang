@@ -1,0 +1,2 @@
+def indexTicket : Proof ((s : Space) -> (t : Target) -> (f : Ticket t -> Role) ->
+  Ticket t -> Type 0) := fun s t f w => Q15Vector? s (f w)

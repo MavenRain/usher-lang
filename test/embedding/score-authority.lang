@@ -1,0 +1,1 @@
+def scoreAsTicket : Proof (Unit -> Ticket panel) := fun u => similarity baseSpace queryVector opposite

@@ -8,15 +8,17 @@ Node *fail(K *k, const char *code, const char *message) {
   return &k->error;
 }
 
-static int tick(K *k) {
+int charge_cube(K *k, unsigned work) {
   if (!good(k)) return 0;
-  if (!k->fuel) {
+  if (work > k->fuel) {
     fail(k, "CUBE_LIMIT", "proof checking exceeded its step limit");
     return 0;
   }
-  k->fuel--;
+  k->fuel -= work;
   return 1;
 }
+
+static int tick(K *k) { return charge_cube(k, 1); }
 
 int enter_cube(K *k) {
   if (!tick(k)) return 0;
@@ -102,6 +104,7 @@ Node *node(K *k, Tag tag, Node *ty, Node *a, Node *b, Node *c, Node *d) {
   n = arena_alloc(k->m->arena, sizeof *n);
   if (!n) return fail(k, "OOM", "no room for a proof term");
   n->tag = tag;
+  n->serial = ++k->nodes;
   n->ty = ty;
   n->a = a;
   n->b = b;
@@ -259,9 +262,19 @@ static Node *substitute(K *k, Node *n, const Image *map) {
 }
 
 Node *inst(K *k, Node *t, Node *x, Node *value) {
-  Image map = {x, value, NULL, ++k->generation};
   if (!good(k)) return &k->error;
-  return substitute(k, t, &map);
+  if (!t || !possible(t, x->number)) return t;
+  /* This is the whole single substitution. Never memoize the inner
+     simultaneous map on just one of its bindings. */
+  unsigned slot = (t->serial * 65599u + x->serial * 33u + value->serial) % 2048;
+  Substitution *entry = &k->applied[slot];
+  if (entry->term == t && entry->var == x && entry->arg == value &&
+      entry->context == k->assume)
+    return tick(k) ? entry->result : &k->error;
+  Image map = {x, value, NULL, ++k->generation};
+  Node *result = substitute(k, t, &map);
+  if (good(k)) *entry = (Substitution){t, x, value, k->assume, result};
+  return result;
 }
 
 Node *app(K *k, Node *fn, Node *arg) {
@@ -357,6 +370,9 @@ Node *path_at(K *k, Node *p, Node *dim) {
 }
 
 static Node *step(K *k, Node *n) {
+  if (n->tag == K_DECODE || n->tag == K_COORDS || n->tag == K_WORD_AT ||
+      n->tag == K_SCORE || n->tag == K_BYTE_COUNT || n->tag == K_MAX)
+    return embedding_step(k, n);
   if (n->tag == K_TABLE || n->tag == K_FOLD || n->tag == K_INDEX ||
       n->tag == K_NAT_EQ || n->tag == K_NAT_LE || n->tag == K_NAT_SUB ||
       n->tag == K_CHECK_ADD || n->tag == K_CHECK_FIN || n->tag == K_DECIDE) return data_step(k, n);
@@ -400,6 +416,28 @@ Node *head(K *k, Node *n) {
 static int convert_mode(K *k, Node *a, Node *b, int eta);
 static int convert(K *k, Node *a, Node *b) { return convert_mode(k, a, b, 1); }
 
+/* A maximum is the union of its neutral leaves and its greatest
+   known score. Each left leaf must be covered by a right leaf.
+   Call ordinary conversion only below a pair of non-maximum heads. */
+static int dominated(K *k, Node *a, Node *b) {
+  int result;
+  if (!enter_cube(k)) return 0;
+  a = head(k, a);
+  b = head(k, b);
+  if (!good(k)) result = 0;
+  else if (a == b || a->tag == K_INL) result = 1;
+  else if (a->tag == K_MAX)
+    result = dominated(k, a->a, b) && dominated(k, a->b, b);
+  else if (b->tag == K_MAX)
+    result = dominated(k, a, b->a) || dominated(k, a, b->b);
+  else if (a->tag == K_INR && b->tag == K_INR &&
+           head(k, a->a)->tag == K_CODE && head(k, b->a)->tag == K_CODE)
+    result = head(k, a->a)->number <= head(k, b->a)->number;
+  else result = convert(k, a, b);
+  k->depth--;
+  return good(k) && result;
+}
+
 static int compare(K *k, Node *a, Node *b, int eta) {
   World w = {0};
   Node *ta, *tb;
@@ -421,6 +459,8 @@ static int compare(K *k, Node *a, Node *b, int eta) {
     return form_eq(x, y);
   }
   if (ta == k->unit && tb == k->unit) return 1;
+  if (a->tag == K_MAX || b->tag == K_MAX)
+    return ta && tb && convert(k, ta, tb) && dominated(k, a, b) && dominated(k, b, a);
   if (eta && ta && tb) {
     if (ta->tag == K_SIGMA && tb->tag == K_SIGMA &&
         !(a->tag == K_PAIR && b->tag == K_PAIR) &&
@@ -481,7 +521,17 @@ static int convert_mode(K *k, Node *a, Node *b, int eta) {
   int ok;
   if (!a || !b || a == b) return a == b && good(k);
   if (!enter_cube(k)) return 0;
+  /* Share completed comparisons of dependent subterms. Use the
+     allocation order for deterministic eviction. Hits still charge
+     a step and need the same inputs, mode and assumptions. */
+  unsigned slot = (a->serial * 65599u + b->serial) % 2048;
+  Conversion *pair = &k->recent[slot];
+  if (pair->a == a && pair->b == b && pair->eta == eta && pair->context == k->assume) {
+    k->depth--;
+    return 1;
+  }
   ok = compare(k, a, b, eta);
+  if (ok && good(k)) *pair = (Conversion){a, b, k->assume, eta};
   k->depth--;
   return ok && good(k);
 }

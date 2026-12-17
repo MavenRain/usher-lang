@@ -1,0 +1,4 @@
+def forgetOtherWinner : Proof ((f : Failure) -> Path (List AnyReference)
+  (winners baseSpace queryVector (dropFirst f))
+  (winners baseSpace queryVector (tiedDocs f))) :=
+  fun f => refl (winners baseSpace queryVector (tiedDocs f))

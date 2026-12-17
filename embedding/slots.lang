@@ -1,0 +1,77 @@
+-- Restrict a scoring fold to a recorded alphabet by decoding each
+-- letter. This keeps the order, repetitions and both contexts.
+def mapJoined : Proof ((A B : Type 0) -> (f : A -> B) -> (xs ys : List A) ->
+  Path (List B) (each A B f (cat A xs ys)) (cat B (each A B f xs) (each A B f ys))) :=
+  fun A B f xs ys => fold
+    (fun zs => Path (List B) (each A B f (cat A zs ys))
+      (cat B (each A B f zs) (each A B f ys)))
+    (refl (each A B f ys)) (fun a tail ih => ap (fun (l : List B) => cons (f a) l) ih) xs
+def restrictScores : Proof ((A B : Type 0) -> (A -> B) -> ScoringFold B -> ScoringFold A) :=
+  fun A B f h => pack (fun xs => fst h (each A B f xs)) (fun xs ys =>
+    follow (Option Score)
+      (fst h (each A B f (cat A xs ys)))
+      (fst h (cat B (each A B f xs) (each A B f ys)))
+      (max? (fst h (each A B f xs)) (fst h (each A B f ys)))
+      (ap (fst h) (mapJoined A B f xs ys))
+      (snd h (each A B f xs) (each A B f ys)))
+
+-- For a specified chart, ask for one word per slot. Check coverage
+-- on the empty word, single letters and all pairs of slots.
+def ScoreChart : Proof (Nat -> Type 0) := Chart (Option Score)
+def ScoreSlots : Proof ((A : Type 0) -> ScoringFold A -> (n : Nat) -> ScoreChart n -> Type 0) :=
+  fun A h n c =>
+  Prod ((i : Fin n) -> Preimage (List A) (Option Score) (fst h) (fst c i))
+  (Prod (Fits (Option Score) n c (fst h (nil A)))
+  (Prod ((a : A) -> Fits (Option Score) n c (fst h (cons a (nil A))))
+    ((i j : Fin n) -> Fits (Option Score) n c (max? (fst c i) (fst c j)))))
+def joinFits : Proof ((n : Nat) -> (c : ScoreChart n) ->
+  ((i j : Fin n) -> Fits (Option Score) n c (max? (fst c i) (fst c j))) ->
+  (x y : Option Score) -> Fits (Option Score) n c x -> Fits (Option Score) n c y ->
+  Fits (Option Score) n c (max? x y)) := fun n c joined x y px py =>
+  transport (fun i => Fits (Option Score) n c (max? (at px i) (at py i)))
+    (joined (fst (snd c) x) (fst (snd c) y))
+def allScoresFit : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) -> (c : ScoreChart n) ->
+  ScoreSlots A h n c -> (xs : List A) -> Fits (Option Score) n c (fst h xs)) :=
+  fun A h n c cert xs =>
+  fold (fun l => Fits (Option Score) n c (fst h l)) (fst (snd cert))
+    (fun a tail ih => coe
+      (fun i => Fits (Option Score) n c (at (snd h (cons a (nil A)) tail) i)) one zero
+      (joinFits n c (snd (snd (snd cert))) (fst h (cons a (nil A))) (fst h tail)
+        (fst (snd (snd cert)) a) ih)) xs
+
+def scoreSlot : Proof ((A : Type 0) -> ScoringFold A -> (n : Nat) -> ScoreChart n ->
+  ScoreWord A -> Fin n) := fun A h n c w => fst (snd c) (fst h (fst w))
+def representatives : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) ->
+  (c : ScoreChart n) -> ScoreSlots A h n c ->
+  Reaches (ScoreWord A) (Fin n) (scoreSlot A h n c)) := fun A h n c cert =>
+  pack (fun i => pair (fst (fst cert i)) unit) (fun i =>
+    follow (Fin n) (fst (snd c) (fst h (fst (fst cert i)))) (fst (snd c) (fst c i)) i
+      (ap (fst (snd c)) (snd (fst cert i))) (snd (snd c) i))
+def slotAdvance : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) ->
+  (c : ScoreChart n) -> ScoreSlots A h n c ->
+  Updates (ScoreWord A) (Tw (List A)) (Fin n) (surroundScoreWord A) (scoreSlot A h n c)) :=
+  fun A h n c cert =>
+  pack (fun p i => fst (snd c) (addSides A h p (fst c i))) (fun p w =>
+    coe (fun j => Path (Fin n) (scoreSlot A h n c (surroundScoreWord A p w))
+      (fst (snd c) (addSides A h p (at (allScoresFit A h n c cert (fst w)) j)))) one zero
+      (ap (fst (snd c)) (applySides A h p (fst w))))
+def slotReading : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) ->
+  (c : ScoreChart n) -> ScoreSlots A h n c ->
+  Readout (ScoreWord A) Unit (Option Score) (Fin n) (readScoreWord A h) (scoreSlot A h n c)) :=
+  fun A h n c cert => pack (fun i => fst c) (fun i w =>
+    goBack (Option Score) (fst c (scoreSlot A h n c w)) (fst h (fst w))
+      (allScoresFit A h n c cert (fst w)))
+def separateSlots : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) -> (c : ScoreChart n) ->
+  Separates (ScoreWord A) (Tw (List A)) Unit (Option Score) (Fin n)
+    (surroundScoreWord A) (readScoreWord A h) (scoreSlot A h n c)) :=
+  fun A h n c x y obs => ap (fst (snd c))
+    (cancelContext (List A) (nil A) (cat A) (catMonoid A)
+      (Option Score) (fst h) (fst x) (fst y) (fun a b => obs unit (pair a b)))
+def scoredCells : Proof ((A : Type 0) -> (h : ScoringFold A) -> (n : Nat) -> (c : ScoreChart n) ->
+  ScoreSlots A h n c -> CellImage (List A) Unit Unit (Option Score)
+    (nil A) (cat A) (readScoreWord A h)) := fun A h n c cert =>
+  pair (catMonoid A) (pair (cellLaws (List A) (nil A) (cat A) (catMonoid A))
+    (certify (ScoreWord A) (Tw (List A)) Unit (Option Score) (Fin n) n
+      (surroundScoreWord A) (readScoreWord A h) (scoreSlot A h n c)
+      (slotCodes n) (representatives A h n c cert)
+      (slotAdvance A h n c cert) (slotReading A h n c cert) (separateSlots A h n c)))

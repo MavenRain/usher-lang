@@ -1,0 +1,3 @@
+def collapseClasses : Proof ((f : Failure) -> Path (BestClass baseSpace queryVector)
+  (sampleClass f) (collectBest baseSpace queryVector (pair (tiedDocs f) unit))) :=
+  fun f => refl (sampleClass f)

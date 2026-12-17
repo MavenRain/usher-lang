@@ -1,0 +1,1 @@
+def inventZero : Proof (Path (Option Score) (max? none none) realZero) := refl realZero

@@ -1,0 +1,2 @@
+def inventRecord : Proof ((f : Failure) -> Document baseSpace) := fun f =>
+  pack panel (pack (leftRef f) (pack opposite (refl (success (V baseSpace document) opposite))))

@@ -1,0 +1,2 @@
+def changePolicy : Proof (Index -> FilePage panel ax firstId textSample sensitive) :=
+  fun b => b panel ax firstId textSample privatePolicy

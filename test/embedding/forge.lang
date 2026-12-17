@@ -1,0 +1,1 @@
+def pairIsVector : Proof (V baseSpace query) := pair baseSpace queryWire

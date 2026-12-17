@@ -1,0 +1,2 @@
+def emptyLetters : Proof (Path (List (Fin 1)) (fst oneSlot) (nil (Fin 1))) :=
+  refl (nil (Fin 1))

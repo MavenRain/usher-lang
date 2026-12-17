@@ -1,0 +1,2 @@
+def wrongAbsorption : Proof ((a : Option Score) -> Path (Option Score)
+  (max? a realZero) (max? a lowScore)) := fun a => refl (max? a lowScore)

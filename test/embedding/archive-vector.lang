@@ -1,0 +1,2 @@
+def collapseVectors : Proof (Fits (V baseSpace document) 1
+  (singleton (V baseSpace document) opposite) vertical) := refl vertical

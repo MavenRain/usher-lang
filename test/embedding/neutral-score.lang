@@ -1,0 +1,2 @@
+def arbitraryScore : Proof ((s : Space) -> (u : V s query) -> (a b : V s document) ->
+  Path Score (similarity s u a) (similarity s u b)) := fun s u a b => refl (similarity s u a)

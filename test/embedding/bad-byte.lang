@@ -1,0 +1,2 @@
+def invalidByte : Proof (Option (V baseSpace query)) :=
+  validateVector baseSpace query (cat Byte (coordinateBytes (fin 256 256) (fin 256 0)) stepWord)

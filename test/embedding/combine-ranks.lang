@@ -1,0 +1,2 @@
+def oneBoardOnly : Proof ((f : Failure) -> Path Shortlist
+  (snd (fst (boards f))) (snd (snd (boards f)))) := fun f => refl (aPlace peer panel)

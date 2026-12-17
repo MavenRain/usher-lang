@@ -1,0 +1,4 @@
+def reverseCompletion : Proof ((f : Failure) ->
+  Completed askedResult
+    (encodeQuery baseSpace mark privatePolicy (moment 6) f initialFunds qWire h1 h2 leaveCut)
+    h2 (success (V baseSpace query) queryVector) h1) := recoveredQuery

@@ -1,0 +1,39 @@
+-- Give a finite alphabet for this score query at the chosen points.
+-- Keep exactly the attained optional scores. The slot chart can be
+-- much smaller than the space of all queries or all catalogs.
+def AnswersAt : Proof ((d : Nat) -> Chart QueryPoint d -> Query (Option Score) -> Type 0) :=
+  fun d h q => Output (Fin d) (Option Score) (profile d h (Option Score) q)
+def atSlots : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (q : Query (Option Score)) ->
+  Query (AnswersAt d h q)) := fun d h q =>
+  replayQuery d h (AnswersAt d h q) (outputOf (Fin d) (Option Score) (profile d h (Option Score) q))
+def recoverSlots : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> (q : Query (Option Score)) ->
+  Path (VectorOf d (Option Score))
+    (profile d h (Option Score) (mapQ (AnswersAt d h q) (Option Score)
+      (fun x => fst x) (atSlots d h q)))
+    (profile d h (Option Score) q)) := fun d h q =>
+  snd (anyProfile d h (Option Score)) (profile d h (Option Score) q)
+def scoreImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> Alphabet (Fin d) ->
+  Fin d -> (q : Query (Option Score)) -> SearchImage d h (AnswersAt d h q)) :=
+  fun d h letters start q => searchImage d h (AnswersAt d h q)
+    (boundedQuery d h (AnswersAt d h q)
+      (outputAlphabet (Fin d) (Option Score) (profile d h (Option Score) q)
+        letters (optionalDecision Score (codeDecision 20001))) (atSlots d h q))
+    letters start
+def aboutImage : Proof ((d : Nat) -> (h : Chart QueryPoint d) -> Alphabet (Fin d) ->
+  Fin d -> (q : FixedQuery) -> (w : EvidenceWindow) -> (book : Index) ->
+  SearchImage d h (AnswersAt d h (askFixed q w book))) :=
+  fun d h letters start q w book => scoreImage d h letters start (askFixed q w book)
+
+-- Restrict completion observers to legal triples, with a truth
+-- certificate at every requested slot. A single actual completion
+-- supplies such a certificate on its singleton chart.
+def encodeImage : Proof ((s : Space) -> (r : Role) -> (d : Nat) ->
+  (c : Chart (RunPoint (Result (V s r))) d) ->
+  LegalProbes d (Result (V s r)) c -> Fin d ->
+  TruthImage d (Interaction (Result (V s r))) (asksRun d (Result (V s r)) c)) :=
+  fun s r d => runTruth d (Result (V s r))
+def inspectCompletion : Proof ((A : Type 0) -> (call : Interaction A) -> (x : RunPoint A) ->
+  Completed A call (fst x) (fst (snd x)) (snd (snd x)) ->
+  Tested 1 (Interaction A) (asksRun 1 A (singleton (RunPoint A) x))) :=
+  fun A call x p => testByDecision 1 (Interaction A)
+    (asksRun 1 A (singleton (RunPoint A) x)) call (fun i => inl p)

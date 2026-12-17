@@ -1,0 +1,31 @@
+-- The source decides both the coordinate system and the method.
+def ChunkId : Proof (Type 0) := Identifier 22
+def chunkId : Proof (Nat -> ChunkId) := identify 22
+def ChunkPart : Proof (Source -> Type 0) := fun c => flagIf (isAX c) TextRange Rect
+def Fragment : Proof (Source -> Type 0) := fun c =>
+  Prod ChunkId (Prod Text (Prod (ChunkPart c) (Model c)))
+def fragment : Proof ((c : Source) -> ChunkId -> Text -> ChunkPart c -> Model c -> Fragment c) :=
+  fun c id text where how => pair id (pair text (pair where how))
+def Chunk : Proof (Target -> Type 0) := fun t =>
+  Sigma (c : Source) (Prod (Sample t c) (Prod Policy (Fragment c)))
+def chunk : Proof ((t : Target) -> (c : Source) -> Sample t c -> Policy -> Fragment c -> Chunk t) :=
+  fun t c x acl piece => pack c (pair x (pair acl piece))
+def sourceOf : Proof ((t : Target) -> (x : Chunk t) -> Sample t (fst x)) :=
+  fun t x => fst (snd x)
+def chunkPolicy : Proof ((t : Target) -> Chunk t -> Policy) := fun t x => fst (snd (snd x))
+def fragmentOf : Proof ((t : Target) -> (x : Chunk t) -> Fragment (fst x)) :=
+  fun t x => snd (snd (snd x))
+def chunkReady : Proof ((t : Target) -> Chunk t -> Moment -> Flag) := fun t x time =>
+  natLe (snd (fst (snd (fst (acquired t (fst x) (sourceOf t x)))))) (snd time)
+def withinText : Proof (TextRange -> TextRange -> Flag) := fun full piece =>
+  bothTrue (natLe (fst full) (fst piece)) (natLe (fst (snd piece)) (fst (snd full)))
+def recordedClip : Proof ((t : Target) -> Sample t shot -> Rect) :=
+  fun t x => fst (snd (snd (fst (snd (snd (snd (snd x)))))))
+def partFits : Proof ((t : Target) -> (c : Source) -> Sample t c -> ChunkPart c -> Flag) :=
+  fun t c => fold (fun s => Sample t s -> ChunkPart s -> Flag)
+    (fun x r => bothTrue (available Text (textOf (body t ax x)))
+      (onOption TextRange Flag flagNo (fun whole => withinText whole r)
+        (rangeOf (body t ax x))))
+    (fun x box => inside (recordedClip t x) box) c
+def supportedChunk : Proof ((t : Target) -> Chunk t -> Flag) := fun t x =>
+  partFits t (fst x) (sourceOf t x) (fst (snd (snd (fragmentOf t x))))

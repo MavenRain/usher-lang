@@ -1,0 +1,2 @@
+def renameRequest : Proof (Index -> FilePage panel ax otherId textSample privatePolicy) :=
+  fun b => b panel ax firstId textSample privatePolicy

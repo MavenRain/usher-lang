@@ -1,0 +1,35 @@
+-- A coordinate is a signed two's complement code scaled by 1/32768.
+-- Scores use an offset of 10000. Order on codes is score order.
+def Coordinate : Proof (Type 0) := Fin 65536
+def Score : Proof (Type 0) := Fin 20001
+def V : Proof (Space -> Role -> Type 0) := fun s r => Q15Vector? s r
+def ValidVector : Proof (Dimension -> Type 0) := fun size => Q15Values? size
+def coords : Proof ((s : Space) -> (r : Role) -> V s r -> ValidVector (fst s)) :=
+  fun s r v => q15Coords? v
+def wordAt : Proof ((size : Dimension) -> ValidVector size -> Nat -> Option Coordinate) :=
+  fun size v i => q15At? v i
+def validateVector : Proof ((s : Space) -> (r : Role) -> Bytes -> Option (V s r)) :=
+  fun s r bytes => q15Decode? s r bytes
+def validEncoding : Proof (Space -> Role -> Bytes -> Flag) := fun s r bytes =>
+  available (V s r) (validateVector s r bytes)
+def similarity : Proof ((s : Space) -> V s query -> V s document -> Score) :=
+  fun s u v => q15Score? u v
+
+-- Project only with evidence of success. The impossible case uses
+-- the disjointness of flagNo and flagYes.
+def getPresent : Proof ((A : Type 0) -> (o : Option A) -> Holds (available A o) -> A) :=
+  fun A o => fold (fun z => Holds (available A z) -> A)
+    (fun x p => absurd A (bitDisjoint p)) (fun x p => x) o
+def presentPath : Proof ((A : Type 0) -> (o : Option A) -> (p : Holds (available A o)) ->
+  Path (Option A) o (some (getPresent A o p))) := fun A o =>
+  fold (fun z => (p : Holds (available A z)) -> Path (Option A) z (some (getPresent A z p)))
+    (fun x p => absurd (Path (Option A) (absent A) (some (getPresent A (absent A) p)))
+      (bitDisjoint p))
+    (fun x p => refl (found A x)) o
+def checkedVector : Proof ((s : Space) -> (r : Role) -> (bs : Bytes) ->
+  Holds (validEncoding s r bs) -> V s r) :=
+  fun s r bs => getPresent (V s r) (validateVector s r bs)
+def checkedEncoding : Proof ((s : Space) -> (r : Role) -> (bs : Bytes) ->
+  (p : Holds (validEncoding s r bs)) ->
+  Path (Option (V s r)) (validateVector s r bs) (some (checkedVector s r bs p))) :=
+  fun s r bs => presentPath (V s r) (validateVector s r bs)

@@ -1,0 +1,2 @@
+def notThatModel : Proof (V (space (fin 4096 1) (modelId 2) (revision 8) mark blank
+  (pooling 2) (normalization 1)) query) := queryVector

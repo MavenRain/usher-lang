@@ -1,0 +1,7 @@
+-- The binder lists agree. Only the query for the second list changes.
+def atFirstQuery : Proof ((s : Space) -> (u v : V s query) -> (xs ys : Documents s) ->
+  Path (Option Score) (best s u (union s xs ys))
+    (max? (best s u xs) (best s u ys))) := fun s u v xs ys => bestUnion s u xs ys
+def mixQuestions : Proof ((s : Space) -> (u v : V s query) -> (xs ys : Documents s) ->
+  Path (Option Score) (best s u (union s xs ys))
+    (max? (best s u xs) (best s v ys))) := atFirstQuery

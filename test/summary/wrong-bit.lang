@@ -1,0 +1,4 @@
+def discardCompletion : Proof ((f : Failure) -> Path (VectorOf 1 Flag)
+  (observedBits 1 (Interaction askedResult)
+    (asksRun 1 askedResult (singleton (RunPoint askedResult) queryProbe)) (checkedQuery f))
+    (fun i => flagNo)) := fun f => refl (fun (i : Fin 1) => flagNo)

@@ -1,0 +1,2 @@
+def dropTerm : Proof ((a b : Option Score) -> Path (Option Score)
+  (max? a b) (max? a a)) := fun a b => refl (max? a b)

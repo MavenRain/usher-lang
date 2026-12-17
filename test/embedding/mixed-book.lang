@@ -1,0 +1,2 @@
+def leakAcrossRevisions : Proof ((f : Failure) -> Path (Option Score)
+  (older f earlyView panel entryPair) highScore) := fun f => refl highScore

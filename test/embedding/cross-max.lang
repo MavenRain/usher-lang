@@ -1,0 +1,1 @@
+def badScoreType : Proof ((v : Option Nat) -> Option Score) := fun v => max? v highScore

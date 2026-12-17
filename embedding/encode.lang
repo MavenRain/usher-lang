@@ -1,0 +1,95 @@
+-- A simulated wire carries the request, the reservation for the
+-- reply and the actual outcome. Inference is external.
+def Wire : Proof (Type 0) := Prod Bytes (Prod Nat (Result Bytes))
+def wire : Proof (Bytes -> Nat -> Result Bytes -> Wire) :=
+  fun requestBytes capBytes response => pair requestBytes (pair capBytes response)
+def isQuery : Proof (Role -> Flag) := fun r =>
+  fold (fun i => Flag) flagYes flagNo (snd r)
+def EncodeInput : Proof (Role -> Type 0) := fun r =>
+  flagIf (isQuery r) Text (Sigma (t : Target) (Chunk t))
+def CallTerms : Proof (Type 0) := Prod Moment (Prod Failure (Prod Budget Wire))
+def terms : Proof (Moment -> Failure -> Budget -> Wire -> CallTerms) :=
+  fun time f funds exchange => pair time (pair f (pair funds exchange))
+def EncodeReceipt : Proof (Space -> Role -> Type 0) := fun s r =>
+  Prod (Sigma (actualSpace : Space) (Path Space actualSpace s))
+    (Prod (EncodeInput r) (Prod Policy CallTerms))
+def receiptOf : Proof ((s : Space) -> (r : Role) -> EncodeInput r -> Policy ->
+  Moment -> Failure -> Budget -> Wire -> EncodeReceipt s r) :=
+  fun s r input acl time f funds exchange =>
+    pair (pack s (refl s)) (pair input (pair acl (terms time f funds exchange)))
+def Encoding : Proof (Space -> Role -> Type 0) := fun s r =>
+  Prod Budget (Prod (Option (EncodeReceipt s r)) (Result (V s r)))
+def answerVector : Proof ((s : Space) -> (r : Role) -> Encoding s r -> Result (V s r)) :=
+  fun s r call => snd (snd call)
+def stopEncoding : Proof ((s : Space) -> (r : Role) -> Budget -> Failure -> Encoding s r) :=
+  fun s r funds reason => pair funds (pair none (failure (V s r) reason))
+
+-- Like reserve and accountReply, count both directions. Walk the byte
+-- lists iteratively so even the longest valid vector can be replayed.
+def reserveEncoding : Proof (Budget -> Wire -> Option Budget) := fun funds exchange =>
+  flagIf (natLe 1 (fst funds))
+    (onOption Nat (Option Budget) none
+      (fun cost => flagIf (natLe cost (snd funds))
+        (some (budget (natSub (fst funds) 1) (natSub (snd funds) cost))) none)
+      (checkedAdd (q15Bytes? (fst exchange)) (fst (snd exchange)))) none
+def decodeReply : Proof ((s : Space) -> (r : Role) -> Bytes -> Result (V s r)) :=
+  fun s r bytes => onOption (V s r) (Result (V s r))
+    (failure (V s r) unsupported) (success (V s r)) (validateVector s r bytes)
+def paidTerms : Proof ((s : Space) -> (r : Role) -> EncodeReceipt s r -> CallTerms) :=
+  fun s r note => snd (snd (snd note))
+def budgetFailure : Proof (CallTerms -> Failure) := fun ct => fst (snd ct)
+def originalFunds : Proof (CallTerms -> Budget) := fun ct => fst (snd (snd ct))
+def exchangeOf : Proof (CallTerms -> Wire) := fun ct => snd (snd (snd ct))
+def capOf : Proof (Wire -> Nat) := fun w => fst (snd w)
+def replyOf : Proof (Wire -> Result Bytes) := fun w => snd (snd w)
+def settleEncoding : Proof ((s : Space) -> (r : Role) -> EncodeReceipt s r ->
+  Budget -> Encoding s r) := fun s r note left =>
+  either (fun reason => pair left (pair (some note) (failure (V s r) reason)))
+    (fun bytes => flagIf (natLe (q15Bytes? bytes) (capOf (exchangeOf (paidTerms s r note))))
+      (pair left (pair (some note) (decodeReply s r bytes)))
+      (pair (budget 0 0) (pair (some note)
+        (failure (V s r) (budgetFailure (paidTerms s r note))))))
+    (replyOf (exchangeOf (paidTerms s r note)))
+def reserveCall : Proof ((s : Space) -> (r : Role) -> EncodeInput r -> Policy ->
+  Moment -> Failure -> Budget -> Wire -> Encoding s r) :=
+  fun s r input acl time f funds exchange =>
+  onOption Budget (Encoding s r) (stopEncoding s r funds f)
+    (settleEncoding s r (receiptOf s r input acl time f funds exchange))
+    (reserveEncoding funds exchange)
+def runQuery : Proof ((s : Space) -> Text -> Policy -> Moment -> Failure -> Budget ->
+  Wire -> Encoding s query) := fun s text acl time f funds exchange =>
+  flagIf (permitted acl time (modelOf s))
+    (reserveCall s query text acl time f funds exchange)
+    (stopEncoding s query funds denied)
+def runDoc : Proof ((t : Target) -> (s : Space) -> Chunk t -> Moment -> Failure ->
+  Budget -> Wire -> Encoding s document) := fun t s x time f funds exchange =>
+  flagIf (permitted (chunkPolicy t x) time (modelOf s))
+    (flagIf (chunkReady t x time)
+      (flagIf (supportedChunk t x)
+        (reserveCall s document (pack t x) (chunkPolicy t x) time f funds exchange)
+        (stopEncoding s document funds unsupported))
+      (stopEncoding s document funds changed))
+    (stopEncoding s document funds denied)
+
+-- Model outputs and receipts inherit the policy and release time.
+def PrivateVector : Proof (Space -> Role -> Type 0) := fun s r =>
+  Prod (EncodeReceipt s r) (Result (V s r))
+def afterCall : Proof (Access -> Policy -> Moment -> Flag) := fun a acl time =>
+  bothTrue (allows a acl) (natLe (snd time) (snd (fst a)))
+def inspectVector : Proof ((s : Space) -> (r : Role) -> Access -> Encoding s r ->
+  Option (PrivateVector s r)) := fun s r a call =>
+  onOption (EncodeReceipt s r) (Option (PrivateVector s r)) none
+    (fun note => flagIf (afterCall a (fst (snd (snd note))) (fst (paidTerms s r note)))
+      (some (pair note (answerVector s r call))) none) (fst (snd call))
+
+-- Completed relations have the one actual result at the recorded cuts.
+def encodeQuery : Proof ((s : Space) -> Text -> Policy -> Moment -> Failure -> Budget ->
+  Wire -> (h k : Hist) -> Extends h k -> Interaction (Result (V s query))) :=
+  fun s text acl time f funds exchange h k ext =>
+    actual (Result (V s query)) h k ext
+      (answerVector s query (runQuery s text acl time f funds exchange))
+def encodeDoc : Proof ((t : Target) -> (s : Space) -> Chunk t -> Moment -> Failure ->
+  Budget -> Wire -> (h k : Hist) -> Extends h k -> Interaction (Result (V s document))) :=
+  fun t s x time f funds exchange h k ext =>
+    actual (Result (V s document)) h k ext
+      (answerVector s document (runDoc t s x time f funds exchange))

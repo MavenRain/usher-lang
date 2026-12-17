@@ -1,0 +1,1 @@
+def pastMaximum : Proof Space := namedSpace (fin 4096 4096)

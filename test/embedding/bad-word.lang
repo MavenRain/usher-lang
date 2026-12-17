@@ -1,0 +1,1 @@
+def invalidWord : Proof Coordinate := fin 65536 65536

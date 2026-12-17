@@ -1,0 +1,3 @@
+def decodeBeforeSize : Proof ((f : Failure) -> Path (Result (V baseSpace query))
+  (answerVector baseSpace query (simulateQuestion f initialFunds hugeReply))
+  (success (V baseSpace query) queryVector)) := fun f => refl (success (V baseSpace query) queryVector)

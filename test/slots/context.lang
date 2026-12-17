@@ -1,0 +1,10 @@
+-- Both observations use the same positive path coordinate.
+def maxAlong : Proof ((a b c d : Option Score) ->
+  Path (Option Score) a b -> Path (Option Score) c d ->
+  Path (Option Score) (max? a c) (max? b d)) :=
+  fun a b c d p q => line (fun i => max? (at p i) (at q i))
+def scoreLine : Proof ((s : Space) -> (u : V s query) -> (x y : V s document) ->
+  Path (V s document) x y -> Path Score (similarity s u x) (similarity s u y)) :=
+  fun s u x y p => line (fun i => q15Score? u (at p i))
+def oneUse : Proof ((t : Target) -> (f : Ticket t -> Option Score) ->
+  Ticket t -> Option Score) := fun t f w => max? (f w) none

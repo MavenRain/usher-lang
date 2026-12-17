@@ -1,0 +1,4 @@
+def everyoneSees : Proof ((f : Failure) -> Path (Documents baseSpace)
+  (docs baseSpace earlyView (syntheticIndex f) panel anUnseenSource)
+  (docs baseSpace earlyView (syntheticIndex f) panel entryPair)) :=
+  fun f => refl (docs baseSpace earlyView (syntheticIndex f) panel entryPair)

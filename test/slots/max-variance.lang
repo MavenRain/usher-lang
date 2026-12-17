@@ -1,0 +1,3 @@
+def forgetSwap : Proof ((x y : Option Score) -> Path (Option Score) x y ->
+  Path (Option Score) x y) :=
+  fun x y p => line (fun i => max? (at p i) (at p (swap i)))

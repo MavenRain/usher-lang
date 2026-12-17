@@ -1,0 +1,2 @@
+def ignoreDocumentRecipe : Proof (V (space (fin 4096 1) intended (revision 8) mark mark
+  (pooling 2) (normalization 1)) query) := queryVector

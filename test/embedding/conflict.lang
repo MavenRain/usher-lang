@@ -1,0 +1,1 @@
+def chooseConflict : Proof (Member shown) := selectMember shown farPane (refl flagYes)

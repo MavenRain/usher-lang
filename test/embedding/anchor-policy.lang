@@ -1,0 +1,2 @@
+def sendOutside : Proof ((f : Failure) -> Path (Encoding baseSpace document)
+  (badChunk f outOfView) (badChunk f caption)) := fun f => refl rejectedPart

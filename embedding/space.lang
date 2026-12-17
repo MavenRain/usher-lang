@@ -1,0 +1,42 @@
+-- Dimensions count coordinates. The stored code is one less.
+def Dimension : Proof (Type 0) := Fin 4096
+def dimension : Proof (Nat -> Option Dimension) := fun n =>
+  flagIf (natLe 1 n) (checkedFin 4096 (natSub n 1)) (absent Dimension)
+def Pooling : Proof (Type 0) := Identifier 19
+def Normalization : Proof (Type 0) := Identifier 20
+def pooling : Proof (Nat -> Pooling) := identify 19
+def normalization : Proof (Nat -> Normalization) := identify 20
+def Scoring : Proof (Type 0) := Fin 1
+def cosineEven : Proof Scoring := fin 1 0
+def Role : Proof (Type 0) := Prod (Fin 21 -> Unit) (Fin 2)
+def query : Proof Role := pair (fun unused => unit) (fin 2 0)
+def document : Proof Role := pair (fun unused => unit) (fin 2 1)
+def Space : Proof (Type 0) := Prod Dimension (Prod (Prod ModelId Revision)
+  (Prod (Prod Text Text) (Prod (Prod Pooling Normalization) Scoring)))
+def space : Proof (Dimension -> ModelId -> Revision -> Text -> Text ->
+  Pooling -> Normalization -> Space) := fun size model rev q d pool norm =>
+  pair size (pair (pair model rev) (pair (pair q d) (pair (pair pool norm) cosineEven)))
+def dim : Proof (Space -> Nat) := fun s =>
+  onOption Nat Nat 0 (fun n => n) (checkedAdd 1 (indexOf (fst s)))
+def modelOf : Proof (Space -> ModelId) := fun s => fst (fst (snd s))
+def versionOf : Proof (Space -> Revision) := fun s => snd (fst (snd s))
+def recipesOf : Proof (Space -> Prod Text Text) := fun s => fst (snd (snd s))
+def preparationOf : Proof (Space -> Prod Pooling Normalization) :=
+  fun s => fst (snd (snd (snd s)))
+def ruleOf : Proof (Space -> Scoring) := fun s => snd (snd (snd (snd s)))
+
+def preparationDecision : Proof (DecisionOn (Prod (Prod Pooling Normalization) Scoring)) :=
+  productDecision (Prod Pooling Normalization) Scoring
+    (productDecision Pooling Normalization (identifierDecision 19) (identifierDecision 20))
+    (codeDecision 1)
+def spaceDecision : Proof (DecisionOn Space) :=
+  productDecision Dimension (Prod (Prod ModelId Revision)
+    (Prod (Prod Text Text) (Prod (Prod Pooling Normalization) Scoring)))
+    (codeDecision 4096)
+    (productDecision (Prod ModelId Revision)
+      (Prod (Prod Text Text) (Prod (Prod Pooling Normalization) Scoring))
+      (productDecision ModelId Revision (identifierDecision 17) (identifierDecision 12))
+      (productDecision (Prod Text Text) (Prod (Prod Pooling Normalization) Scoring)
+        (productDecision Text Text textDecision textDecision) preparationDecision))
+def sameSpace : Proof (Space -> Space -> Flag) := fun s t =>
+  answerOf (Path Space s t) (spaceDecision s t)

@@ -1,0 +1,31 @@
+-- One catalog. Its first two targets trade places after a revision.
+-- The third has a matching literal but no recording for either space.
+def aLine : Proof ((t : Target) -> Sample t ax) := fun t =>
+  sample t ax (sampleId 11) early buffer (associate t t currentScene (refl t))
+    (element 6) withText
+def oneReading : Proof ((t : Target) -> Evidence t) := fun t =>
+  pack (cons (observed t ax firstId previous privatePolicy (aLine t) none)
+    (nil (Observation t))) (refl flagYes)
+def parallelKeys : Proof TargetSet :=
+  targetSet (cons panel (cons peer (cons remote (nil Target)))) (refl flagYes)
+def sharedCatalog : Proof Catalog := pack parallelKeys (fun k => oneReading (fst k))
+def reversedFiles : Proof (Failure -> List (Filed ax)) := fun f =>
+  cons (filed ax baseSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds qWire)
+    (cons (filed ax nextSpace quotePiece h2 h3 resumeCut (moment 7) f initialFunds dWire)
+      (nil (Filed ax)))
+def twoEditions : Proof (Failure -> Index) := fun f t c =>
+  fold (Pages t)
+    (fun id x acl => filePage t ax id x acl (flagIf (sameTarget panel t)
+      (cons (oldDocument f) (cons (newDocument f) (nil (Filed ax))))
+      (flagIf (sameTarget peer t) (reversedFiles f) (nil (Filed ax)))))
+    (emptyPages t shot) c
+def literalRule : Proof Requirements := cons (mentions earlyView mark) (nil (Query Verdict))
+def firstEdition : Proof (Failure -> FixedQuery) := fun f =>
+  pack baseSpace (pack queryVector (savedQuestion f))
+def revisedEdition : Proof (Failure -> FixedQuery) := fun f =>
+  pack nextSpace (pack revisionQuery (newerQuestion f))
+def aPlace : Proof (Target -> Target -> Shortlist) := fun a b =>
+  pair (cons (scoreGroup (fin 20001 20000) a (nil Target))
+    (cons (scoreGroup (fin 20001 0) b (nil Target)) (nil Group))) (cons remote (nil Target))
+def boards : Proof (Failure -> Prod Board Board) := fun f =>
+  showBoth literalRule earlyView (twoEditions f) sharedCatalog (firstEdition f) (revisedEdition f)

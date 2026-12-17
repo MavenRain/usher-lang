@@ -1,0 +1,2 @@
+def roundAway : Proof (Path Score (similarity nearSpace negBasis halfwayEven)
+  (fin 20001 9997)) := refl (fin 20001 9997)

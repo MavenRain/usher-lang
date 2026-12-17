@@ -1,0 +1,2 @@
+def ignoreTimeout : Proof (Failure -> Option Score) := fun f =>
+  fold (fun i => Option Score) none none none none none none f

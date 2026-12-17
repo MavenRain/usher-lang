@@ -1,0 +1,3 @@
+def noHighWitness : Proof ((f : Failure) ->
+  Preimage (List (Fin 3)) (Option Score) (fst (scoreOnSlots f)) highScore) :=
+    fun f => pack (singleSlot (fin 3 0)) (refl lowScore)

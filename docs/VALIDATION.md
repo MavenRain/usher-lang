@@ -19,6 +19,10 @@ inputs and expected answers beside that file.
 | Search library and client | Both check, no exports, 72 refusals |
 | Finite query library and client | Both check, no exports, 24 refusals |
 | Interaction library and client | Both check, no exports, 24 refusals |
+| Embedding library and client | Both check, no exports, 76 refusals |
+| Score summaries and completed calls | Both check, no exports, 8 refusals |
+| Finite score charts and archives | Both check, no exports, 10 refusals |
+| Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
 | Lowering | 16 files, 56 entries |
@@ -107,6 +111,26 @@ changed input at an old key from a change of index. The call cases
 keep the result and the final history separate. See the
 [limits on observations](SEARCH.md#finite-observations).
 
+## S7 embeddings and choice
+
+Run `make check-embedding` for the [Q6 test](../test/score.c) and
+the three [embedding](EMBEDDING.md) suites. The driver records
+the compiler calls in `build/check/embedding.txt`. It checks all
+libraries together in `embedding-all.lang`. It also checks each
+library and client with its prerequisites. Each assembled client
+has empty ABI and IR. The [embedding](../test/embedding/expect.txt),
+[summary](../test/summary/expect.txt) and [chart](../test/slots/expect.txt)
+refusals require the precise error code and declaration on both
+the file and SQLite paths.
+
+The arithmetic cases include signed extremes, both parities at
+ties, near ties and a decimal check of the rounding interval at
+each dimension. The clients check policies, reservations, replay,
+roles and same-length revisions. They retain ties and test removing
+one occurrence. They check mandatory conditions, no embeddings,
+separate ranks and membership in a frozen shortlist. The finite
+proofs include every slot of a three-score chart.
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -117,11 +141,20 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 64 files, including 43 kernel files and five combined programs |
-| Stored refusal controls | 403 matching error codes and empty definition graphs |
+| Accepted through SQLite | 67 files, including 43 kernel files and eight combined programs |
+| Stored refusal controls | 497 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 5189 proof erasure checks |
-| Focused checks | 409 passed |
+| Stored evaluation | 88 results and 10378 proof erasure checks |
+| Focused checks | 469 passed |
+
+S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new
+focused checks add the libraries and clients separately. They
+exercise dimension, space, score and choice changes. Refused
+edits leave the checked graph intact. The tests follow references
+through the union and deletion laws, rename a score function,
+export and reopen. They use a score and a frozen choice again.
+They also check the two finite score presentations. Evaluation
+and executable references to proofs must fail.
 
 S6 adds 1338, 1441 and 1063 proof erasure checks. Each assembled
 program counts its prerequisites again. The 50 additional focused

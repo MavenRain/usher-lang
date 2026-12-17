@@ -321,6 +321,58 @@ int search_sources(void) {
          assemble("build/check/calls-use.lang", traces);
 }
 
+/* The clients use the S6 definitions they need. Also check all
+   libraries together, with the same source order as the S6 gate. */
+int embedding_sources(void) {
+  const char *body[] = {
+    "embedding/space.lang", "embedding/vectors.lang", "embedding/chunks.lang",
+    "embedding/encode.lang", "embedding/records.lang", "embedding/best.lang",
+    "embedding/index.lang", "embedding/rank.lang", "embedding/boards.lang", NULL
+  };
+  const char *all[] = {
+    "build/check/search-all.lang", "build/check/embedding-base.lang",
+    "embedding/maximum.lang", "embedding/archives.lang", "embedding/images.lang",
+    "embedding/slots.lang", NULL
+  };
+  const char *library[] = {"build/check/finite-lib.lang", "build/check/embedding-base.lang", NULL};
+  const char *summary[] = {
+    "build/check/finite-lib.lang", "search/extensions.lang", "search/truth.lang",
+    "search/probes.lang", "build/check/embedding-base.lang",
+    "embedding/maximum.lang", "embedding/images.lang", NULL
+  };
+  const char *fixtures[] = {
+    "build/check/search-fixtures.lang", "test/embedding/vectors.lang",
+    "test/embedding/rounding.lang", "test/embedding/encode.lang",
+    "test/embedding/privacy.lang", "test/embedding/best.lang",
+    "test/embedding/index.lang", "test/embedding/rank.lang", "test/embedding/catalog.lang", NULL
+  };
+  const char *examples[] = {
+    "build/check/embedding-fixtures.lang", "test/embedding/checks.lang",
+    "test/embedding/parallel.lang", NULL
+  };
+  const char *proofs[] = {
+    "build/check/embedding-fixtures.lang", "test/summary/image.lang", NULL
+  };
+  const char *slots[] = {
+    "build/check/embedding-lib.lang", "embedding/maximum.lang",
+    "embedding/slots.lang", "embedding/archives.lang", NULL
+  };
+  const char *table[] = {
+    "build/check/embedding-fixtures.lang", "test/slots/slots.lang",
+    "test/slots/occurrence.lang", "test/slots/context.lang", "test/slots/archives.lang", NULL
+  };
+  return search_sources() &&
+         assemble("build/check/embedding-base.lang", body) &&
+         assemble("build/check/embedding-all.lang", all) &&
+         assemble("build/check/embedding-lib.lang", library) &&
+         assemble("build/check/summary-lib.lang", summary) &&
+         assemble("build/check/embedding-fixtures.lang", fixtures) &&
+         assemble("build/check/embedding-use.lang", examples) &&
+         assemble("build/check/summary-use.lang", proofs) &&
+         assemble("build/check/slots-lib.lang", slots) &&
+         assemble("build/check/slots-use.lang", table);
+}
+
 /* Each client sees the same checked definitions. Keep the complete
    input and check the subject of each refusal on both paths. */
 static void proof_suite(const char *name, const char *stem, const char *lib,
@@ -380,6 +432,17 @@ static void search(void) {
               "build/check/finite-use.lang", 24);
   proof_suite("calls", "calls", "build/check/calls-lib.lang",
               "build/check/calls-use.lang", 24);
+}
+
+static void embedding(void) {
+  if (!embedding_sources() || !OK(compiler, "check", "build/check/embedding-all.lang") ||
+      !expected("build/check/embedding-all.lang", "ok\n")) return;
+  proof_suite("embedding", "embedding", "build/check/embedding-lib.lang",
+              "build/check/embedding-use.lang", 76);
+  proof_suite("summary", "summary", "build/check/summary-lib.lang",
+              "build/check/summary-use.lang", 8);
+  proof_suite("slots", "slots", "build/check/slots-lib.lang",
+              "build/check/slots-use.lang", 10);
 }
 
 static int scalar(const char *s) {
@@ -798,18 +861,22 @@ int main(int argc, char **argv) {
   int cell_only = argc >= 2 && !strcmp(argv[1], "--cells");
   int terminal_only = argc >= 2 && !strcmp(argv[1], "--terminal");
   int search_only = argc >= 2 && !strcmp(argv[1], "--search");
-  int focused = cell_only || terminal_only || search_only || (argc >= 2 && !strcmp(argv[1], "--store"));
+  int embedding_only = argc >= 2 && !strcmp(argv[1], "--embedding");
+  int focused = cell_only || terminal_only || search_only || embedding_only ||
+                (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
   trace = fopen(cell_only ? "build/check/cells.txt" :
                 terminal_only ? "build/check/terminal.txt" :
                 search_only ? "build/check/search.txt" :
+                embedding_only ? "build/check/embedding.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
     if (cell_only) cells();
     else if (terminal_only) terminal();
     else if (search_only) search();
+    else if (embedding_only) embedding();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -831,6 +898,7 @@ int main(int argc, char **argv) {
   cells();
   terminal();
   search();
+  embedding();
   suite("examples", "test/eval/expect.txt", 10);
   suite("test/safety", "test/safety/calls.txt", 6);
   bad_inputs();

@@ -1,0 +1,3 @@
+def sendExcluded : Proof ((f : Failure) -> Path (Encoding baseSpace query)
+  (runQuery baseSpace mark sensitive (moment 6) f initialFunds qWire) (queryAttempt f)) :=
+  fun f => refl (queryAttempt f)

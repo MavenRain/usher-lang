@@ -1,0 +1,24 @@
+-- The same recorded document can occur twice in a union.
+def repeats : Proof (Failure -> Documents baseSpace) :=
+  fun f => cons (leftDoc f) (cons (lowDoc f) (cons (leftDoc f) noDocs))
+def firstCopy : Proof ((f : Failure) ->
+  Occurs (Document baseSpace) (leftDoc f) (repeats f)) :=
+  fun f => atHead (Document baseSpace) (leftDoc f) (cons (lowDoc f) (cons (leftDoc f) noDocs))
+def secondCopy : Proof ((f : Failure) ->
+  Occurs (Document baseSpace) (leftDoc f) (repeats f)) :=
+  fun f => pack (cons (leftDoc f) (cons (lowDoc f) noDocs)) (pack noDocs (refl (repeats f)))
+def oneLeft : Proof ((f : Failure) -> Path (Prod (Documents baseSpace) (Documents baseSpace))
+  (pair (removeOne baseSpace (repeats f) (leftDoc f) (firstCopy f))
+    (removeOne baseSpace (repeats f) (leftDoc f) (secondCopy f)))
+  (pair (cons (lowDoc f) (cons (leftDoc f) noDocs)) (cons (leftDoc f) (cons (lowDoc f) noDocs)))) :=
+  fun f => refl (pair (cons (lowDoc f) (cons (leftDoc f) noDocs))
+    (cons (leftDoc f) (cons (lowDoc f) noDocs)))
+def oneWinner : Proof ((f : Failure) -> Path (Prod (Option Score) (List AnyReference))
+  (rescoreAfter baseSpace queryVector (repeats f) (leftDoc f) (firstCopy f))
+  (pair highScore (cons (pack panel (leftRef f)) (nil AnyReference)))) :=
+  fun f => refl (rescoreAfter baseSpace queryVector (repeats f) (leftDoc f) (firstCopy f))
+def reranked : Proof ((s : Space) -> (u : V s query) -> (xs : Documents s) ->
+  (d : Document s) -> (p : Occurs (Document s) d xs) ->
+  Path (Prod (Option Score) (List AnyReference)) (rescoreAfter s u xs d p)
+    (pair (max? (best s u (fst p)) (best s u (fst (snd p))))
+      (winners s u (removeOne s xs d p)))) := afterRemoving
