@@ -1,0 +1,1 @@
+def restoreSpent : Proof (Ticket panel -> Ticket panel) := fun w => ticketData w

@@ -1,0 +1,2 @@
+def aboveTilde : Proof Literal :=
+  literal (cons (fin 1112064 127) blank) (refl flagYes)

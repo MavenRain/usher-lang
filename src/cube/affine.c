@@ -96,7 +96,23 @@ Node *observe_step(K *k, Node *n) {
   Node *w = head(k, n->a);
   if (w->tag == K_COMP && !w->c && head(k, w->a->b)->tag == K_TICKET)
     return node(k, n->tag, n->ty, w->b, NULL, NULL, NULL);
-  if (w->tag == K_REQUIRE && n->tag == K_USE)
-    return node(k, K_USE, k->use, w->a, NULL, NULL, NULL);
+  if (w->tag == K_REQUIRE) {
+    if (n->tag == K_USE || n->tag == K_ISSUE_CUT)
+      return node(k, n->tag, n->ty, w->a, NULL, NULL, NULL);
+    if (n->tag == K_PINS) {
+      Node *pin = node(k, K_PIN_OF, k->pin, w->b, NULL, NULL, NULL);
+      Node *rest = node(k, K_PINS, n->ty, w->a, NULL, NULL, NULL);
+      return node(k, K_CONS, n->ty, pin, rest, NULL, NULL);
+    }
+  }
+  if (w->tag == K_ISSUED) {
+    if (n->tag == K_USE) return w->a;
+    if (n->tag == K_PINS) return node(k, K_NIL, n->ty, k->pin, NULL, NULL, NULL);
+    if (n->tag == K_ISSUE_CUT) {
+      Node *log = projection(k, w->b, 0);
+      Node *ledger = projection(k, projection(k, w->b, 1), 0);
+      return node(k, K_PAIR, n->ty, log, ledger, NULL, NULL);
+    }
+  }
   return n;
 }

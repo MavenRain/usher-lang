@@ -1,0 +1,84 @@
+-- A static draft has a proof. Reading it back loses no characters.
+def literalRoundTrip : Proof ((text : Text) -> (p : PrintableSingleLine text) ->
+  Path Literal (literal text p) (pack text p)) := fun text p => refl (literal text p)
+def literalBounds : Proof ((c : Fin 1112064) -> (tail : Text) ->
+  Path Flag (printableText (cons c tail))
+    (bothTrue (bothTrue (natLe 32 (indexOf c)) (natLe (indexOf c) 126))
+      (printableText tail))) := fun c tail => refl (printableText (cons c tail))
+
+-- The dynamic decision recovers exactly the static value. This also
+-- covers text whose proof did not come from the decision procedure.
+def certifiedText : Proof ((text : Text) -> (p : PrintableSingleLine text) ->
+  Path (Option Literal) (checkLiteral text) (some (literal text p))) :=
+  fun text p => fold (fun d => Path (Option Literal)
+      (either (fun q => some (literal text q)) (fun no => none) d) (some (literal text p)))
+    (fun q => ap (fun (r : PrintableSingleLine text) => found Literal (literal text r))
+      (setFromDecision Flag flagDecision (printableText text) flagYes q p))
+    (fun no => absurd (Path (Option Literal) none (some (literal text p))) (no p))
+    (flagDecision (printableText text) flagYes)
+def refusedText : Proof ((text : Text) -> (PrintableSingleLine text -> Fin 0) ->
+  Path (Option Literal) (checkLiteral text) none) :=
+  fun text bad => fold (fun d => Path (Option Literal)
+      (either (fun p => some (literal text p)) (fun no => none) d) none)
+    (fun p => absurd (Path (Option Literal) (some (literal text p)) none) (bad p))
+    (fun no => refl (absent Literal)) (flagDecision (printableText text) flagYes)
+def decodedCandidate : Proof ((bytes : Bytes) -> (text : Text) ->
+  Path (Option Text) (inputCandidate bytes) (some text) ->
+  Path (Option Literal) (decodeLiteral bytes) (checkLiteral text)) :=
+  fun bytes text p => ap (onOption Text (Option Literal) none checkLiteral) p
+def noCandidate : Proof ((bytes : Bytes) -> Path (Option Text) (inputCandidate bytes) none ->
+  Path (Option Literal) (decodeLiteral bytes) none) :=
+  fun bytes p => ap (onOption Text (Option Literal) none checkLiteral) p
+def inputEnds : Proof Text :=
+  cons (fin 1112064 32) (cons (fin 1112064 126) (nil (Fin 1112064)))
+def blankInput : Proof Literal := literal blank (refl flagYes)
+def endsInput : Proof Literal := literal inputEnds (refl flagYes)
+def endsWire : Proof Bytes := cons (fin 256 32) (cons (fin 256 126) (nil Byte))
+def inputEdges : Proof (Path (Prod (Option Literal) (Option Literal))
+  (pair (decodeLiteral (nil Byte)) (decodeLiteral endsWire))
+  (pair (some blankInput) (some endsInput))) :=
+  refl (pair (decodeLiteral (nil Byte)) (decodeLiteral endsWire))
+
+-- Quoting and backslash are ordinary characters. An ESC byte is not.
+def quoting : Proof Text := cons (fin 1112064 34) (cons (fin 1112064 92)
+  (cons (fin 1112064 39) (nil (Fin 1112064))))
+def quotingWire : Proof Bytes :=
+  cons (fin 256 34) (cons (fin 256 92) (cons (fin 256 39) (nil Byte)))
+def exactQuotes : Proof (Path (Option Literal) (decodeLiteral quotingWire)
+  (some (literal quoting (refl flagYes)))) := refl (decodeLiteral quotingWire)
+def middleByte : Proof (Byte -> Bytes) := fun b =>
+  cons (fin 256 65) (cons b (cons (fin 256 90) (nil Byte)))
+def embedded : Proof (Byte -> Option Literal) := fun b => decodeLiteral (middleByte b)
+def noInput : Proof (Option Literal) := none
+def controls : Proof (Path (List (Option Literal))
+  (cons (embedded (fin 256 0)) (cons (embedded (fin 256 9))
+    (cons (embedded (fin 256 10)) (cons (embedded (fin 256 13))
+    (cons (embedded (fin 256 27)) (cons (embedded (fin 256 31))
+    (cons (embedded (fin 256 127)) (nil (Option Literal)))))))))
+  (cons noInput (cons noInput (cons noInput (cons noInput
+    (cons noInput (cons noInput (cons noInput (nil (Option Literal)))))))))) :=
+  refl (cons noInput (cons noInput (cons noInput (cons noInput
+    (cons noInput (cons noInput (cons noInput (nil (Option Literal)))))))))
+def csi : Proof Bytes :=
+  cons (fin 256 27) (cons (fin 256 91) (cons (fin 256 65) (nil Byte)))
+def utfLine : Proof Bytes :=
+  cons (fin 256 226) (cons (fin 256 128) (cons (fin 256 168) (nil Byte)))
+def overlongSpace : Proof Bytes := cons (fin 256 192) (cons (fin 256 160) (nil Byte))
+def truncatedRune : Proof Bytes := cons (fin 256 194) (nil Byte)
+def highAndEscape : Proof (Path (List (Option Literal))
+  (cons (decodeLiteral csi) (cons (decodeLiteral utfLine)
+    (cons (decodeLiteral overlongSpace) (cons (decodeLiteral truncatedRune)
+    (cons (embedded (fin 256 128)) (cons (embedded (fin 256 255))
+      (nil (Option Literal))))))))
+  (cons noInput (cons noInput (cons noInput
+    (cons noInput (cons noInput (cons noInput (nil (Option Literal))))))))) :=
+  refl (cons noInput (cons noInput (cons noInput
+    (cons noInput (cons noInput (cons noInput (nil (Option Literal))))))))
+
+-- A terminal can return text that must never be input.
+def observedBreak : Proof Text :=
+  cons (fin 1112064 10) (cons (fin 1112064 8232) (nil (Fin 1112064)))
+def observedOnly : Proof (Path (Prod (Option Text) (Option Literal))
+  (pair (textOf (accessible (axTree 2) (some observedBreak) none)) (checkLiteral observedBreak))
+  (pair (some observedBreak) none)) :=
+  refl (pair (found Text observedBreak) noInput)

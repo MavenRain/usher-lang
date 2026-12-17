@@ -250,9 +250,10 @@ same capture checks and proof budgets apply.
 
 ## Indexed vectors and maxima
 
-The [S7 forms](../src/cube/embed.c) are proof syntax. Only the
-eight names below can end with a question mark. Their arities
-are fixed. The indices are ordinary expressions in the existing
+The [S7 forms](../src/cube/embed.c) are proof syntax. Only these
+eight names and the [authority forms](#authority-forms) below can
+end with a question mark. Their arities are fixed.
+The indices are ordinary expressions in the existing
 universes. See [the descriptor and arithmetic](EMBEDDING.md).
 
 | Form | Check and result |
@@ -303,7 +304,7 @@ In a sequence, record the live affine names used so far. A second
 use fails. Start each alternative after the scrutinee with the same
 set and keep their union afterward. Dropping is legal. Top-level proof
 definitions are reusable and cannot have affine types. Specification
-observations (`useId` and `ticketData`) have zero use. Reusable
+observations such as `useId` and `ticketData` have zero use. Reusable
 functions, lines (`line`, `refl` and `ap`), tubes, Kan families, `Glue`
 and `ua` cannot capture live affine variables. An affine family (or a
 function, pair, path or Glue family involving an affine sort) admits
@@ -312,8 +313,38 @@ coercion without sides. Transport consumes its argument once.
 [The D8 family test](../test/cube/ticket.lang) transports from
 `Ticket u` to `Ticket t` along a path from `u` to `t`. One product
 path checks that the use identity and payload are unchanged.
-`require g w` checks the guard index and preserves the use identity.
-This checks no issuance, shared-use table, live gate or enqueue.
+`require g w` checks the guard index, preserves the use identity and
+adds a pin to the list of conditions.
+
+## Authority forms
+
+The [kernel](../src/cube/authority.c) uses the structural types of
+the S5 history and ledger. It takes the replay and observation
+functions as checked terms. No definition gets special treatment
+because of its name. The [simulator](AUTHORITY.md) uses `replay`
+and `isLive` as indices of `Issuer`. Books for different procedures
+have different types unless the indices agree by conversion.
+
+| Form | Arguments | Check or result |
+|---|---|---|
+| `TicketBook?` | replay, liveness | Affine book type |
+| `startBook?` | book type, ordinary small result type, reusable function | Apply the function to a fresh book |
+| `checkedTicket?` | book, target, history, route path, live path | Next book and ticket in one affine pair |
+| `spendTicket?` | book, ticket | Prepend the use ID to the spent list |
+| `pinGuard?` | replay, run report, target, history, pin, path | Check the reported run for the pin |
+| `pinOf?` | guard | Run or run and prompt |
+| `useIndex?` | use ID | List of unit marks |
+| `nextUse?` | book | Next use ID |
+| `spentUses?` | book | Spent use IDs |
+| `issueCut?` | ticket | Original log and ledger |
+| `issuedAt?` | ticket | Route path at issue, transported with the target |
+| `ticketPins?` | ticket | All required pins |
+
+The last five forms observe affine data at quantity zero. The
+constructor of a book, ticket or nonce has no source spelling.
+Each issue advances the book even if the ticket is later dropped.
+The gate and the literal check are written in usher-lang. No form
+performs an enqueue.
 
 ## Why the rules are stable
 

@@ -1,0 +1,25 @@
+-- The book belongs to one simulated run. Both it and the ticket are
+-- affine. The two S5 definitions are explicit checked dependencies.
+def Issuer : Proof (Aff 0) := TicketBook? replay isLive
+def ticketSession : Proof ((A : Type 0) -> (Issuer -> A) -> A) :=
+  fun A f => startBook? Issuer A f
+def At : Proof (Target -> Hist -> Type 0) :=
+  fun t h => Path Route (focused h) (single t)
+def issue : Proof ((t : Target) -> (h : Hist) -> At t h -> Live h t ->
+  Issuer -> Prod Issuer (Ticket t)) :=
+  fun t h p l s => checkedTicket? s t h p l
+def IssueCut : Proof (Type 0) := Prod (List Event) Ledger
+def IssuedRoute : Proof (Target -> IssueCut -> Type 0) :=
+  fun t cut => Path Route (routeOf (fst (snd cut))) (single t)
+def IssueRecord : Proof (Target -> Type 0) :=
+  fun t => Sigma (cut : IssueCut) (IssuedRoute t cut)
+def issueEpoch : Proof (IssueCut -> Epoch) := fun cut => epochOf (fst (snd cut))
+
+-- A use is an ordinal within this session. A new issue adds one mark.
+-- It does not reuse the place of a spent or discarded ticket.
+def sameUse : Proof (UseId -> UseId -> Flag) := fun x y =>
+  answerOf (Path (List Unit) (useIndex? x) (useIndex? y))
+    (listDecision Unit unitDecision (useIndex? x) (useIndex? y))
+def unused : Proof (List UseId -> UseId -> Flag) :=
+  fun spent n => invert (existsIn UseId (sameUse n) spent)
+def Unspent : Proof (List UseId -> UseId -> Type 0) := fun spent n => Holds (unused spent n)

@@ -1,0 +1,3 @@
+def reuseRunForPrompt : Proof (Guard panel) :=
+  pinGuard? replay runAt panel promptGone (inr (pair (runId 5) (promptId 12)))
+    (refl (runAt panel promptGone))

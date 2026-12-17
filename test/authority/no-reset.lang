@@ -1,0 +1,3 @@
+def sameIssueNumber : Proof (Path Flag (ticketSession Flag (fun s =>
+  split (panelGrant s) (fun b w => split (panelGrant b) (fun c v =>
+    unused (spentUses? (spendTicket? c w)) (useId v))))) flagNo) := refl flagNo

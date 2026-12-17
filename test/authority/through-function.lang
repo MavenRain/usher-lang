@@ -1,0 +1,2 @@
+def duplicateInFunction : Proof ((A : Aff 0) -> (A -> A) -> A -> Prod A A) :=
+  fun A f w => pair (f w) (f w)

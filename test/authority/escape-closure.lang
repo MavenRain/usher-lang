@@ -1,0 +1,2 @@
+def throughThunk : Proof (Unit -> Ticket panel) :=
+  ticketSession (Unit -> Ticket panel) (fun s u => snd (panelGrant s))

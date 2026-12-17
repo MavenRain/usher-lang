@@ -1,0 +1,1 @@
+def routedFromNothing : Proof (At panel h0) := refl recipient

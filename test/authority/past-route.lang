@@ -1,0 +1,2 @@
+def oldProofForNewRoute : Proof (Issuer -> At panel h2) :=
+  fun s => issuedAt? (snd (panelGrant s))

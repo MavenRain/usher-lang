@@ -20,7 +20,9 @@ typedef enum {
   K_LIST, K_NIL, K_CONS, K_FOLD, K_FIN, K_CODE, K_TABLE, K_ARM,
   K_NAT_EQ, K_NAT_LE, K_NAT_SUB, K_CHECK_ADD, K_CHECK_FIN, K_INDEX, K_DECIDE,
   K_VECTOR, K_VALUES, K_ENCODED, K_VALID, K_WORDS, K_DECODE,
-  K_COORDS, K_WORD_AT, K_SCORE, K_BYTE_COUNT, K_MAX
+  K_COORDS, K_WORD_AT, K_SCORE, K_BYTE_COUNT, K_MAX,
+  K_BOOK_TYPE, K_BOOK, K_ISSUED, K_NONCE, K_PIN,
+  K_NEXT_USE, K_SPENT, K_USE_INDEX, K_PIN_OF, K_PINS, K_ISSUE_CUT, K_ISSUED_AT
 } Tag;
 
 typedef struct Node Node;
@@ -60,6 +62,7 @@ struct CubeKernel {
   Node *kind, *u[4], *dim, *face, *zero, *one, *top, *bot;
   Node *nat, *unit, *flag;
   Node *aff[4], *target, *data, *use, *failure;
+  Node *events, *ledger, *rows, *route, *pin;
   Node *assume;
   unsigned fuel, depth;
   uint64_t serial, generation;
@@ -137,5 +140,7 @@ Node *once(K *k, Node *x, Node *b);
 Node *sort_of(K *k, Node *a, Node *b, Tag tag);
 Node *affine_form(K *k, const Spine *s, Node *hint);
 Node *observe_step(K *k, Node *n);
+Node *authority_form(K *k, const Spine *s);
+Node *authority_step(K *k, Node *n);
 
 #endif

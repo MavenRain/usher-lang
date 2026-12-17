@@ -1,0 +1,2 @@
+def fabricatedAuthority : Proof (UseId -> IssueCut -> Ticket panel) :=
+  fun n cut => pair n cut

@@ -1,0 +1,2 @@
+def exportGrant : Proof (Unit -> Ticket panel) :=
+  fun u => ticketSession (Ticket panel) (fun s => snd (panelGrant s))

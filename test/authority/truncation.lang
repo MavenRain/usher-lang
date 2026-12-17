@@ -1,0 +1,3 @@
+def dropBadSuffix : Proof (Path (Option Literal)
+  (decodeLiteral (cons (fin 256 32) (cons (fin 256 126) truncatedRune)))
+  (some endsInput)) := refl (found Literal endsInput)

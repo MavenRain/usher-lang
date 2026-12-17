@@ -1,0 +1,2 @@
+def issueInTwoCalls : Proof (Issuer -> Prod Issuer Issuer) :=
+  fun s => pair (fst (panelGrant s)) (fst (anotherGrant s))

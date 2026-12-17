@@ -1,0 +1,2 @@
+def allLive : Proof (LiveMap -> Target -> Flag) := fun rows t => flagYes
+def changeLiveness : Proof (TicketBook? replay allLive -> Issuer) := fun s => s

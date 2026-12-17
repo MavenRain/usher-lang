@@ -1,0 +1,2 @@
+def repairBadEncoding : Proof (Path (Option Literal) (decodeLiteral overlongSpace)
+  (some (literal (cons (fin 1112064 32) blank) (refl flagYes)))) := refl (decodeLiteral overlongSpace)

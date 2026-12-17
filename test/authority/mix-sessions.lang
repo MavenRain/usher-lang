@@ -1,0 +1,2 @@
+def externalGrant : Proof (Ticket panel -> Unit) := fun w =>
+  ticketSession Unit (fun s => discardAuthority panel w)

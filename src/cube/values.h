@@ -34,7 +34,7 @@ static Node *option_value(K *k, Node *type, Node *value) {
               NULL, NULL, NULL);
 }
 
-static Node *code(K *k, Node *ty, uint64_t index) {
+static inline Node *code(K *k, Node *ty, uint64_t index) {
   Node *c = node(k, K_CODE, ty, ty == k->failure ? ty : ty->a, NULL, NULL, NULL);
   if (good(k)) c->number = index;
   return c;

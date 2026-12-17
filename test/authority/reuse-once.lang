@@ -1,0 +1,1 @@
+def callAgain : Proof (Issuer -> Once (Once Issuer Issuer) Issuer) := fun s f => f (f s)

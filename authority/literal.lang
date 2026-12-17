@@ -1,0 +1,21 @@
+-- Only literal input has the Q7 restriction. Text still admits all
+-- scalar ranks. Within ASCII a rank is the scalar value.
+def printableText : Proof (Text -> Flag) :=
+  every (Fin 1112064) (fun c => bothTrue (natLe 32 (indexOf c)) (natLe (indexOf c) 126))
+def PrintableSingleLine : Proof (Text -> Type 0) := fun text => Holds (printableText text)
+def Literal : Proof (Type 0) := Sigma (text : Text) (PrintableSingleLine text)
+def literal : Proof ((text : Text) -> PrintableSingleLine text -> Literal) :=
+  fun text p => pack text p
+def checkLiteral : Proof (Text -> Option Literal) := fun text =>
+  either (fun p => some (literal text p)) (fun no => none) (flagDecision (printableText text) flagYes)
+
+-- Every allowed UTF-8 sequence consists entirely of single-byte scalars.
+-- A byte outside that range always fails, even inside a valid sequence.
+-- Keep the whole candidate or fail. There is no replacement or trimming.
+def inputCandidate : Proof (Bytes -> Option Text) := fun bytes =>
+  fold (fun l => Option Text) (some (nil (Fin 1112064)))
+    (fun b tail rest => onOption Text (Option Text) none (fun text =>
+      onOption (Fin 1112064) (Option Text) none (fun c => some (cons c text))
+        (checkedFin 1112064 (indexOf b))) rest) bytes
+def decodeLiteral : Proof (Bytes -> Option Literal) := fun bytes =>
+  onOption Text (Option Literal) none checkLiteral (inputCandidate bytes)

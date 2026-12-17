@@ -1,0 +1,2 @@
+def hiddenIssuer : Proof (Issuer -> Unit -> Ticket panel) :=
+  fun s u => snd (panelGrant s)

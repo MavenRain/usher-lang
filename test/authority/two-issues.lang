@@ -1,0 +1,2 @@
+def forkIssuer : Proof (Issuer -> Prod (Ticket panel) (Ticket panel)) :=
+  fun s => pair (snd (panelGrant s)) (snd (panelGrant s))

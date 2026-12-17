@@ -1,0 +1,2 @@
+def matchingNumber : Proof (Path Flag
+  (checkPanel promptGone (some promptReused) justPrompt) flagYes) := refl flagYes

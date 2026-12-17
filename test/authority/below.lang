@@ -1,0 +1,2 @@
+def belowSpace : Proof Literal :=
+  literal (cons (fin 1112064 31) blank) (refl flagYes)

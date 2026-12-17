@@ -1,0 +1,47 @@
+-- The residual function may hold the book. Each body uses its last
+-- argument once. The paired refusals change only that last use.
+def singleAttempt : Proof (Issuer -> Once (Ticket panel) Issuer) :=
+  fun s w => snd (checkAndSpend panel h1 none s w)
+def singleUse : Proof (Issuer -> Once (Once Issuer Issuer) Issuer) := fun s f => f s
+def spendAlias : Proof (Issuer -> Once (Ticket panel) Issuer) :=
+  fun s w => spendOnce panel s (pinnedBoth w)
+def oneSuccess : Proof (Issuer -> Once (Result (Ticket panel)) Issuer) :=
+  fun s r => acceptResult panel s r
+
+-- A fresh issue at its own cut supplies the full gate.
+def initialGate : Proof ((t : Target) -> (h : Hist) -> (a : At t h) ->
+  (l : Live h t) -> (s : Issuer) -> Unspent (spentUses? s) (nextUse? s) ->
+  Gate t (snd (issue t h a l s)) (point t h (spentUses? (fst (issue t h a l s))) none)) :=
+  fun t h a l s fresh => pair a (pair (refl (epochOf (end h)))
+    (pair l (pair fresh (refl flagYes))))
+
+-- No positive number of issues returns to the old ordinal.
+def moveMark : Proof ((more old : List Unit) -> Path (List Unit)
+  (cat Unit more (cons unit old)) (cons unit (cat Unit more old))) :=
+  fun more old => fold (fun xs => Path (List Unit)
+    (cat Unit xs (cons unit old)) (cons unit (cat Unit xs old)))
+    (refl (cons unit old)) (fun x xs ih => line (fun i => cons unit (at ih i))) more
+def noOrdinalCycle : Proof ((old more : List Unit) ->
+  Path (List Unit) old (cons unit (cat Unit more old)) -> Fin 0) :=
+  fun old => fold (fun xs => (more : List Unit) ->
+      Path (List Unit) xs (cons unit (cat Unit more xs)) -> Fin 0)
+    (fun more p => bitDisjoint (ap (nonempty Unit) p))
+    (fun x xs ih more p => ih more (follow (List Unit) xs
+      (cat Unit more (cons unit xs)) (cons unit (cat Unit more xs))
+      (ap (restOf Unit) p) (moveMark more xs))) old
+def nextIsNew : Proof ((t : Target) -> (h : Hist) -> (a : At t h) ->
+  (l : Live h t) -> (s : Issuer) ->
+  Path UseId (useId (snd (issue t h a l s))) (nextUse? (fst (issue t h a l s))) -> Fin 0) :=
+  fun t h a l s p => noOrdinalCycle (useIndex? (nextUse? s)) (nil Unit)
+    (ap (fun (n : UseId) => useIndex? n) p)
+
+-- Return evidence for this decision and the state after this use.
+def assessmentLaw : Proof ((t : Target) -> (h : Hist) -> (prompt : Option (PromptAt t h)) ->
+  Path ((g : Prod Issuer (Ticket t)) ->
+    Prod (Choice (Gate t (snd g) (point t h (spentUses? (fst g)) prompt))) Issuer)
+    (assess t h prompt)
+    (fun g => pair
+      (gateDecision t (useId (snd g)) (issueCut? (snd g)) (ticketPins? (snd g))
+        (point t h (spentUses? (fst g)) prompt))
+      (split g (fun s w => spendTicket? s w)))) :=
+  fun t h prompt => refl (assess t h prompt)

@@ -1,0 +1,2 @@
+def embeddedBreak : Proof Literal :=
+  literal (cons (fin 1112064 65) (cons (fin 1112064 10) inputEnds)) (refl flagYes)

@@ -1,0 +1,1 @@
+def returnRestores : Proof (Path Flag (checkPanel h3 none unguarded) flagYes) := refl flagYes

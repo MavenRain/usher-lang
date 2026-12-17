@@ -10,13 +10,13 @@ CLANG_FLAGS = -std=c99 -Wall -Wextra -Wswitch-enum -Werror -fsyntax-only -Isrc
 FRONT = src/front/base.c src/front/lexer.c src/front/parser.c src/front/front.c src/front/eval.c src/front/check.c src/front/safety.c src/front/lower.c
 TARGET = src/wasm.c src/verify.c
 CUBE = src/cube/interval.c src/cube/term.c src/cube/kernel.c src/cube/kan.c src/cube/logic.c src/cube/glue.c src/cube/affine.c src/cube/data.c
-CUBE += src/cube/embed.c src/cube/score.c
+CUBE += src/cube/embed.c src/cube/score.c src/cube/authority.c
 STORE = src/store/store.c src/store/db.c src/store/graph.c src/store/query.c src/store/export.c src/store/encode.c src/store/decode.c src/store/hash.c
 SRC = src/main.c $(FRONT) $(CUBE) $(TARGET) $(STORE)
 FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$(FRONT)) $(CUBE)
 HEADERS = $(wildcard src/*.h src/front/*.h src/cube/*.h src/store/*.h)
 
-.PHONY: build check check-terminal check-search check-embedding check-clang clean force-sqlite-flags
+.PHONY: build check check-terminal check-search check-embedding check-authority check-clang clean force-sqlite-flags
 
 build: build/langc build/fronttool
 
@@ -77,6 +77,10 @@ check-embedding: build/langc build/gate build/score
 	mkdir -p build/check
 	build/score
 	build/gate --embedding
+
+check-authority: build/langc build/gate
+	mkdir -p build/check
+	build/gate --authority
 
 check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/lower-test check-clang
 	rm -rf build/check

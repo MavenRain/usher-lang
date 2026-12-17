@@ -1,0 +1,2 @@
+def spendIsNotAView : Proof (Prod Issuer (Ticket panel) -> Prod Issuer (Ticket panel)) :=
+  fun g => split g (fun s w => pair (spendTicket? s (pinnedBoth w)) w)

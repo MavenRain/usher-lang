@@ -1,0 +1,29 @@
+def pinnedRun : Proof (Guard panel) :=
+  sameRun panel (runWitness panel h1 (runId 5) (refl (found RunId (runId 5))))
+def promptHere : Proof (PromptAt panel h1) :=
+  promptWitness panel h1 (runId 5) (refl (found RunId (runId 5))) (promptId 12)
+def pinnedPrompt : Proof (Guard panel) := samePrompt panel (pack h1 promptHere)
+def pinnedBoth : Proof (Ticket panel -> Ticket panel) :=
+  fun w => require pinnedPrompt (require pinnedRun w)
+def guardKeys : Proof (Path (Prod Pin Pin)
+  (pair (pinOf? pinnedRun) (pinOf? pinnedPrompt))
+  (pair (inl (runId 5)) (inr (pair (runId 5) (promptId 12))))) :=
+  refl (pair (pinOf? pinnedRun) (pinOf? pinnedPrompt))
+def bothStillRequired : Proof ((w : Ticket panel) ->
+  Path (Prod UseId (Prod IssueCut (List Pin)))
+    (pair (useId (pinnedBoth w)) (pair (issueCut? (pinnedBoth w)) (ticketPins? (pinnedBoth w))))
+    (pair (useId w) (pair (issueCut? w)
+      (cons (pinOf? pinnedPrompt) (cons (pinOf? pinnedRun) (ticketPins? w)))))) :=
+  fun w => refl (pair (useId w) (pair (issueCut? w)
+    (cons (pinOf? pinnedPrompt) (cons (pinOf? pinnedRun) (ticketPins? w)))))
+def promptGone : Proof Hist := record (cons (redraw panel
+  (surface here flagYes view blank (some (runId 6)))) front)
+  (pair (state (cons (pair panel (surface here flagYes view blank (some (runId 6)))) (nil Row))
+    recipient (epoch 1)) (nil Target)) (refl (replay (cons (redraw panel
+      (surface here flagYes view blank (some (runId 6)))) front)))
+def pinOther : Proof (Guard panel) :=
+  sameRun panel (runWitness panel promptGone (runId 6) (refl (found RunId (runId 6))))
+def promptReused : Proof (PromptAt panel promptGone) :=
+  promptWitness panel promptGone (runId 6) (refl (found RunId (runId 6))) (promptId 12)
+def promptNext : Proof (PromptAt panel h1) :=
+  promptWitness panel h1 (runId 5) (refl (found RunId (runId 5))) (promptId 13)

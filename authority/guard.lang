@@ -1,0 +1,36 @@
+-- A prompt names an instance within a run. The simulated provider
+-- supplies this extra observation at the cut. A missing check fails.
+def PromptId : Proof (Type 0) := Identifier 23
+def promptId : Proof (Nat -> PromptId) := identify 23
+def runAt : Proof (Target -> Hist -> Option RunId) :=
+  fun t h => onOption Surface (Option RunId) none runOf (terminal t h)
+def RunAt : Proof (Target -> Hist -> RunId -> Type 0) :=
+  fun t h r => Path (Option RunId) (runAt t h) (some r)
+def RunIdOf : Proof (Target -> Type 0) :=
+  fun t => Sigma (h : Hist) (Sigma (r : RunId) (RunAt t h r))
+def runWitness : Proof ((t : Target) -> (h : Hist) -> (r : RunId) -> RunAt t h r -> RunIdOf t) :=
+  fun t h r p => pack h (pack r p)
+def PromptAt : Proof (Target -> Hist -> Type 0) :=
+  fun t h => Sigma (r : RunId) (Prod (RunAt t h r) PromptId)
+def promptWitness : Proof ((t : Target) -> (h : Hist) -> (r : RunId) ->
+  RunAt t h r -> PromptId -> PromptAt t h) :=
+  fun t h r p q => pack r (pair p q)
+def PromptIdOf : Proof (Target -> Type 0) := fun t => Sigma (h : Hist) (PromptAt t h)
+def Pin : Proof (Type 0) := Sum RunId (Prod RunId PromptId)
+def sameRun : Proof ((t : Target) -> RunIdOf t -> Guard t) :=
+  fun t evidence => pinGuard? replay runAt t (fst evidence)
+    (inl (fst (snd evidence))) (snd (snd evidence))
+def samePrompt : Proof ((t : Target) -> PromptIdOf t -> Guard t) :=
+  fun t evidence => pinGuard? replay runAt t (fst evidence)
+    (inr (pair (fst (snd evidence)) (snd (snd (snd evidence))))) (fst (snd (snd evidence)))
+
+def pinHolds : Proof ((t : Target) -> (h : Hist) -> Option (PromptAt t h) -> Pin -> Flag) :=
+  fun t h prompt pin => either
+    (fun r => onOption RunId Flag flagNo (sameId 7 r) (runAt t h))
+    (fun q => onOption (PromptAt t h) Flag flagNo (fun actual =>
+      bothTrue (sameId 7 (fst q) (fst actual)) (sameId 23 (snd q) (snd (snd actual)))) prompt)
+    pin
+def allPins : Proof ((t : Target) -> (h : Hist) -> Option (PromptAt t h) -> List Pin -> Flag) :=
+  fun t h prompt => every Pin (pinHolds t h prompt)
+def GuardHolds : Proof ((t : Target) -> (h : Hist) -> Option (PromptAt t h) -> List Pin -> Type 0) :=
+  fun t h prompt pins => Holds (allPins t h prompt pins)

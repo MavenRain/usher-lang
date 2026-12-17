@@ -1,0 +1,2 @@
+def escapeDraft : Proof Literal :=
+  literal (cons (fin 1112064 27) (cons (fin 1112064 91) inputEnds)) (refl flagYes)

@@ -1,0 +1,1 @@
+def restartCounter : Proof (Unit -> Issuer) := fun u => pair (nil Unit) (nil UseId)

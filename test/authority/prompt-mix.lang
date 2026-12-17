@@ -1,0 +1,1 @@
+def borrowPrompt : Proof (Guard peer) := samePrompt peer (pack h1 promptHere)

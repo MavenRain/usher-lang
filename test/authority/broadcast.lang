@@ -1,0 +1,1 @@
+def atBroadcast : Proof (At panel atGroup) := refl recipient

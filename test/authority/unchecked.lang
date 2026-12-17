@@ -1,0 +1,1 @@
+def skipValidation : Proof (Text -> Literal) := fun text => literal text (refl flagYes)

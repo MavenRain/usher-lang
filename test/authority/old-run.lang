@@ -1,0 +1,2 @@
+def unsupportedRun : Proof (Guard panel) :=
+  sameRun panel (runWitness panel h1 (runId 6) (refl (found RunId (runId 6))))

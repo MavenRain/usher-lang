@@ -1,0 +1,4 @@
+def guardedAliasFresh : Proof (Path Flag (ticketSession Flag (fun s =>
+  split (panelGrant s) (fun book w =>
+    gateFlag panel (useId w) (issueCut? w) (ticketPins? w)
+      (point panel h1 (spentUses? (spendTicket? book (pinnedBoth w))) none)))) flagYes) := refl flagYes

@@ -1,0 +1,2 @@
+def noLiveArgument : Proof (Issuer -> Prod Issuer (Ticket panel)) :=
+  fun s => checkedTicket? s panel h1 singleAtIssue

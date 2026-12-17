@@ -1,0 +1,7 @@
+-- All twelve unsuffixed binder names remain available in old sources.
+def ordinaryNames : Proof (Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat) :=
+  fun TicketBook startBook checkedTicket nextUse spentUses spendTicket
+    useIndex pinGuard pinOf ticketPins issueCut issuedAt => issueCut
+def ordinaryNameLaw : Proof (Path Nat (ordinaryNames 1 2 3 4 5 6 7 8 9 10 11 12) 11) :=
+  refl 11

@@ -1,0 +1,2 @@
+def retainAfterSplit : Proof (Prod Issuer (Ticket panel) -> Prod Issuer (Ticket panel)) :=
+  fun g => pair (split g (fun s w => spendTicket? s w)) (snd g)

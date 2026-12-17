@@ -1,0 +1,3 @@
+def retryRefused : Proof (Issuer -> Issuer) := fun s =>
+  split (panelGrant s) (fun b w =>
+    spendTicket? (snd (checkAndSpend panel h3 none b w)) w)

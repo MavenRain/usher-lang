@@ -1,0 +1,2 @@
+def issueBareState : Proof (Issuer -> Prod Issuer (Ticket panel)) :=
+  fun s => checkedTicket? s panel (recordAt recipient 1) (refl recipient) (refl flagYes)

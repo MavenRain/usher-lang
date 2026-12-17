@@ -7,6 +7,7 @@ a bounded proof checker and entry checker in TinyCC. S3 adds
 in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
 S7 adds [embeddings and choice](EMBEDDING.md).
+S8 starts with [tickets and literal input](AUTHORITY.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -53,6 +54,12 @@ covers arbitrary lists from one space. The tests keep every winning
 reference, remove a stale winner and rank only supported targets.
 One frozen membership witness suffices to choose a target.
 
+The simulator checks ticket issuance, transport and shared use.
+At one history it checks the sole recipient, epoch, liveness,
+unspent use ID and every provider guard. An attempt spends the
+ticket even on refusal. Literal input admits printable ASCII.
+Observed text keeps its wider range.
+
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
@@ -96,8 +103,9 @@ This settles the S5 order left open in [Q3](PLAN.md#12-questions-for-s1).
 Keep [both provider scopes](../SPEC.md#7-completed-interactions-d6).
 Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
-open. Live tickets, delivery and the worked
-[terminal request](../design/DESIGN.md) remain future work.
+open. The completed relation still needs a way to handle affine
+authority. Work remains on atomic delivery, reader exchange and the worked
+[terminal request](../design/DESIGN.md).
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

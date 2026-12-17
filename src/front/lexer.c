@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "front/lexer.h"
+#include "cube/authority.h"
 #include "cube/embed.h"
 
 typedef struct {
@@ -117,7 +118,8 @@ static int lex_ident(Lexer *lx) {
   int col = lx->col;
   while (is_ident_char(peek(lx, 0))) advance(lx, 1);
   if (peek(lx, 0) == '?' &&
-      embedding_name(lx->text + start, lx->pos - start + 1)) advance(lx, 1);
+      (embedding_name(lx->text + start, lx->pos - start + 1) ||
+       authority_name(lx->text + start, lx->pos - start + 1))) advance(lx, 1);
   push(lx, keyword_kind(lx->text + start, lx->pos - start), start, line, col);
   return 1;
 }

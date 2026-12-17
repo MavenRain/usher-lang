@@ -1,0 +1,2 @@
+def twoSuccesses : Proof (Issuer -> Once (Result (Ticket panel)) Issuer) :=
+  fun s r => acceptResult panel (acceptResult panel s r) r

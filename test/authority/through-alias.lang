@@ -1,0 +1,2 @@
+def replayPinned : Proof (Issuer -> Once (Ticket panel) Issuer) :=
+  fun s w => spendOnce panel (spendOnce panel s (pinnedBoth w)) w

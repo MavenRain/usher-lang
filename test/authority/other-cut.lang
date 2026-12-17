@@ -1,0 +1,2 @@
+def staleIssue : Proof (Issuer -> Prod Issuer (Ticket panel)) :=
+  fun s => issue panel h2 singleAtIssue (refl flagYes) s

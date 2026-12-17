@@ -1,0 +1,54 @@
+-- A decision uses one legal history. A prompt observation has to name
+-- this target and this cut. The history may have moved since issue.
+def GatePoint : Proof (Target -> Type 0) := fun t =>
+  Sigma (h : Hist) (Prod (List UseId) (Option (PromptAt t h)))
+def point : Proof ((t : Target) -> (h : Hist) -> List UseId ->
+  Option (PromptAt t h) -> GatePoint t) :=
+  fun t h spent prompt => pack h (pair spent prompt)
+def GateAt : Proof ((t : Target) -> UseId -> IssueCut -> List Pin -> GatePoint t -> Type 0) :=
+  fun t n cut pins now =>
+    Prod (At t (fst now))
+      (Prod (Path Epoch (epochOf (end (fst now))) (issueEpoch cut))
+        (Prod (Live (fst now) t)
+          (Prod (Unspent (fst (snd now)) n)
+            (GuardHolds t (fst now) (snd (snd now)) pins))))
+def Gate : Proof ((t : Target) -> Ticket t -> GatePoint t -> Type 0) :=
+  fun t w => GateAt t (useId w) (issueCut? w) (ticketPins? w)
+
+def together : Proof ((A B : Type 0) -> Choice A -> Choice B -> Choice (Prod A B)) :=
+  fun A B x y => requireBoth A B (Prod A B) x y (fun a b => pair a b)
+    (fun xy => fst xy) (fun xy => snd xy)
+def checkFacts : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) ->
+  (free pins : Flag) -> Choice (Prod (At t h) (Prod (Path Epoch (epochOf (end h)) e)
+    (Prod (Live h t) (Prod (Holds free) (Holds pins)))))) :=
+  fun t h e free pins =>
+    together (At t h)
+      (Prod (Path Epoch (epochOf (end h)) e) (Prod (Live h t) (Prod (Holds free) (Holds pins))))
+      (routeDecision (focused h) (single t))
+      (together (Path Epoch (epochOf (end h)) e) (Prod (Live h t) (Prod (Holds free) (Holds pins)))
+        (identifierDecision 8 (epochOf (end h)) e)
+        (together (Live h t) (Prod (Holds free) (Holds pins))
+          (flagDecision (isLive (liveMap (end h)) t) flagYes)
+          (together (Holds free) (Holds pins)
+            (flagDecision free flagYes) (flagDecision pins flagYes))))
+def gateDecision : Proof ((t : Target) -> (n : UseId) -> (cut : IssueCut) ->
+  (pins : List Pin) -> (now : GatePoint t) -> Choice (GateAt t n cut pins now)) :=
+  fun t n cut pins now => checkFacts t (fst now) (issueEpoch cut)
+    (unused (fst (snd now)) n) (allPins t (fst now) (snd (snd now)) pins)
+def gateFlag : Proof ((t : Target) -> UseId -> IssueCut -> List Pin -> GatePoint t -> Flag) :=
+  fun t n cut pins now =>
+    answerOf (GateAt t n cut pins now) (gateDecision t n cut pins now)
+
+-- The state for an attempt always comes from the current book.
+-- A decision on ordinary facts alone cannot spend a ticket.
+def assess : Proof ((t : Target) -> (h : Hist) -> (prompt : Option (PromptAt t h)) ->
+  (g : Prod Issuer (Ticket t)) ->
+  Prod (Choice (Gate t (snd g) (point t h (spentUses? (fst g)) prompt))) Issuer) :=
+  fun t h prompt g => pair
+    (gateDecision t (useId (snd g)) (issueCut? (snd g)) (ticketPins? (snd g))
+      (point t h (spentUses? (fst g)) prompt))
+    (split g (fun s w => spendTicket? s w))
+def checkAndSpend : Proof ((t : Target) -> (h : Hist) -> Option (PromptAt t h) ->
+  Issuer -> Once (Ticket t) (Prod Flag Issuer)) :=
+  fun t h prompt s w => split (assess t h prompt (pair s w))
+    (fun decision after => pair (either (fun yes => flagYes) (fun no => flagNo) decision) after)

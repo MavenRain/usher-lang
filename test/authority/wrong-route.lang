@@ -1,0 +1,2 @@
+def badRecipient : Proof (Issuer -> Prod Issuer (Ticket peer)) :=
+  fun s => issue peer twoLive (fst recipientFacts) (snd recipientFacts) s

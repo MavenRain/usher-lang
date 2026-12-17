@@ -376,7 +376,11 @@ static Node *step(K *k, Node *n) {
   if (n->tag == K_TABLE || n->tag == K_FOLD || n->tag == K_INDEX ||
       n->tag == K_NAT_EQ || n->tag == K_NAT_LE || n->tag == K_NAT_SUB ||
       n->tag == K_CHECK_ADD || n->tag == K_CHECK_FIN || n->tag == K_DECIDE) return data_step(k, n);
-  if (n->tag == K_DATA || n->tag == K_USE) return observe_step(k, n);
+  if (n->tag == K_DATA || n->tag == K_USE || n->tag == K_PINS || n->tag == K_ISSUE_CUT)
+    return observe_step(k, n);
+  if (n->tag == K_NEXT_USE || n->tag == K_SPENT || n->tag == K_USE_INDEX ||
+      n->tag == K_PIN_OF || n->tag == K_ISSUED_AT)
+    return authority_step(k, n);
   if (n->tag == K_COMP) return kan_step(k, n);
   if (n->tag == K_GLUE || n->tag == K_GLUE_VAL || n->tag == K_UNGLUE) return glue_step(k, n);
   if (n->tag == K_FST || n->tag == K_SND || n->tag == K_CASE || n->tag == K_SELECT ||

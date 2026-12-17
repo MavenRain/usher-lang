@@ -1,0 +1,2 @@
+def captureGrant : Proof (Ticket panel -> Unit -> Ticket panel) :=
+  fun w u => pinnedBoth w

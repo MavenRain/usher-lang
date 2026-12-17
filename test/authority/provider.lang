@@ -1,0 +1,8 @@
+-- Both guard forms carry the provider's run at the witnessed cut.
+def providerPins : Proof ((t : Target) -> (h : Hist) -> (r : RunId) ->
+  (p : RunAt t h r) -> (q : PromptId) ->
+  Path (Prod Pin Pin)
+    (pair (pinOf? (pinGuard? replay runAt t h (inl r) p))
+          (pinOf? (pinGuard? replay runAt t h (inr (pair r q)) p)))
+    (pair (inl r) (inr (pair r q)))) :=
+  fun t h r p q => line (fun i => pair (inl r) (inr (pair r q)))

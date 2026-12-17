@@ -10,6 +10,10 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S8 in progress.** [Check a simulated ticket](docs/AUTHORITY.md).
+Move focus away and back. The same pane has a new epoch, so the
+old ticket fails. Check printable input without sending it.
+
 **S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
 with a fixed query. Keep every tied source. See how a model revision
 can change the order of two targets. Choose a member of one frozen
@@ -54,6 +58,7 @@ without lattice assumptions.
 | Check a simulated read | `make check-terminal` | [Select a hidden tab and read it again](test/terminal/reread.lang). |
 | Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
 | Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |
+| Check a proposed input attempt | `make check-authority` | [Refuse a stale ticket](test/authority/gate.lang). |
 | Find, read or type into a terminal with checked delivery | Read the design now. The first checked delivery is planned for S8. | Answer the tab that asks a question in `orchard`, and refuse if the focus moved. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 

@@ -445,6 +445,23 @@ static void embedding(void) {
               "build/check/slots-use.lang", 10);
 }
 
+static void authority(void) {
+  const char *library[] = {
+    "build/check/terminal-lib.lang", "authority/ticket.lang", "authority/guard.lang",
+    "authority/gate.lang", "authority/literal.lang", NULL
+  };
+  const char *client[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
+    "test/authority/names.lang", "test/authority/ticket.lang", "test/authority/guard.lang",
+    "test/authority/provider.lang",
+    "test/authority/gate.lang", "test/authority/literal.lang", "test/authority/attempt.lang", NULL
+  };
+  if (terminal_sources() && assemble("build/check/authority-lib.lang", library) &&
+      assemble("build/check/authority-use.lang", client))
+    proof_suite("authority", "authority", "build/check/authority-lib.lang",
+                "build/check/authority-use.lang", 63);
+}
+
 static int scalar(const char *s) {
   size_t n = strspn(s, "0123456789");
   return n && n <= 20 && !strcmp(s + n, "\n") &&
@@ -862,7 +879,8 @@ int main(int argc, char **argv) {
   int terminal_only = argc >= 2 && !strcmp(argv[1], "--terminal");
   int search_only = argc >= 2 && !strcmp(argv[1], "--search");
   int embedding_only = argc >= 2 && !strcmp(argv[1], "--embedding");
-  int focused = cell_only || terminal_only || search_only || embedding_only ||
+  int authority_only = argc >= 2 && !strcmp(argv[1], "--authority");
+  int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
                 (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
@@ -870,6 +888,7 @@ int main(int argc, char **argv) {
                 terminal_only ? "build/check/terminal.txt" :
                 search_only ? "build/check/search.txt" :
                 embedding_only ? "build/check/embedding.txt" :
+                authority_only ? "build/check/authority.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -877,6 +896,7 @@ int main(int argc, char **argv) {
     else if (terminal_only) terminal();
     else if (search_only) search();
     else if (embedding_only) embedding();
+    else if (authority_only) authority();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -904,6 +924,7 @@ int main(int argc, char **argv) {
   bad_inputs();
   limits();
   review();
+  authority();
   store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");

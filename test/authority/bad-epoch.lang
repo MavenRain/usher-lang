@@ -1,0 +1,2 @@
+def useNewEpoch : Proof (Path Epoch (ticketSession Epoch (fun s =>
+  issueEpoch (issueCut? (snd (panelGrant s))))) (epochOf (end h3))) := refl (epoch 3)

@@ -1,0 +1,2 @@
+def oldProofForPeer : Proof ((w : Ticket panel) -> IssuedRoute peer (issueCut? w)) :=
+  fun w => issuedAt? w

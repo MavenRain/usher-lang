@@ -1,0 +1,2 @@
+def startWithTicket : Proof ((t : Target) -> Unit) :=
+  fun t => startBook? (Ticket t) Unit (fun w => unit)

@@ -1,0 +1,4 @@
+def certifyCurrent : Proof ((s : Issuer) ->
+  Gate panel (snd (panelGrant s)) (point panel h3 (nil UseId) none)) :=
+  fun s => pair singleAgain (pair (refl (epoch 3))
+    (pair (refl flagYes) (pair (refl flagYes) (refl flagYes))))

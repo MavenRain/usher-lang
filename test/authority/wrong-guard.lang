@@ -1,0 +1,1 @@
+def guardPeer : Proof (Ticket peer -> Ticket peer) := fun w => require pinnedRun w

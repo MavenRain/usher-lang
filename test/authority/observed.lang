@@ -1,0 +1,1 @@
+def observationAsInput : Proof Literal := observedBreak

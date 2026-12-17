@@ -1,0 +1,2 @@
+def lineSeparator : Proof Literal :=
+  literal (cons (fin 1112064 8232) blank) (refl flagYes)

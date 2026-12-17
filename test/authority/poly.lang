@@ -1,0 +1,3 @@
+def twiceOrdinary : Proof ((A : Type 0) -> A -> Prod A A) := fun A x => pair x x
+def unrestrictedTicket : Proof (Ticket panel -> Prod (Ticket panel) (Ticket panel)) :=
+  twiceOrdinary (Ticket panel)

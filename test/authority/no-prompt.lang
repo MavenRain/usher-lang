@@ -1,0 +1,1 @@
+def noProviderPrompt : Proof (Path Flag (checkPanel h1 none justPrompt) flagYes) := refl flagYes

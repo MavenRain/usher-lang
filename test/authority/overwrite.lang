@@ -1,0 +1,1 @@
+def lastWins : Proof (Path Flag (checkPanel h1 none contraryGuards) flagYes) := refl flagYes

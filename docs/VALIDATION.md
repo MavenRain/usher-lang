@@ -22,6 +22,7 @@ inputs and expected answers beside that file.
 | Embedding library and client | Both check, no exports, 76 refusals |
 | Score summaries and completed calls | Both check, no exports, 8 refusals |
 | Finite score charts and archives | Both check, no exports, 10 refusals |
+| Ticket and literal library and client | Both check, no exports, 63 refusals |
 | Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
@@ -131,6 +132,17 @@ one occurrence. They check mandatory conditions, no embeddings,
 separate ranks and membership in a frozen shortlist. The finite
 proofs include every slot of a three-score chart.
 
+## Tickets and literal input
+
+Run `make check-authority` to repeat the [authority checks](AUTHORITY.md).
+The command log is `build/check/authority.txt`. The clients check
+issuance, fresh use IDs, conjoined pins, transported route evidence
+and spending after success or refusal. They exercise old epochs,
+replacement panes, missing prompts and changed runs. The literal
+cases check static evidence and whole byte sequences. The
+[refusals](../test/authority/expect.txt) name each failing declaration
+and error. An accepted library and client have no executable entries.
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -141,11 +153,14 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 67 files, including 43 kernel files and eight combined programs |
-| Stored refusal controls | 497 matching error codes and empty definition graphs |
+| Accepted through SQLite | 68 files, including 43 kernel files and nine combined programs |
+| Stored refusal controls | 560 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 10378 proof erasure checks |
+| Stored evaluation | 88 results and 11214 proof erasure checks |
 | Focused checks | 469 passed |
+
+The ticket and literal program adds 836 proof erasure checks.
+The focused transaction cases still cover S3 through S7.
 
 S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new
 focused checks add the libraries and clients separately. They

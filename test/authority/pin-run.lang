@@ -1,0 +1,2 @@
+def claimNewRun : Proof (Guard panel) :=
+  pinGuard? replay runAt panel h1 (inl (runId 6)) (refl (runAt panel h1))

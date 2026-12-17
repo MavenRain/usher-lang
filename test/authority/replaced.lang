@@ -1,0 +1,2 @@
+def sameEndpointAgain : Proof (Path Flag (checkPanel hReplacement none unguarded) flagYes) :=
+  refl flagYes

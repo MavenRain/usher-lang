@@ -1,0 +1,76 @@
+def singleAtIssue : Proof (At panel h1) := refl recipient
+def singleAgain : Proof (At panel h3) := refl recipient
+def atGroup : Proof Hist := record multiple (pair (state panes broadcast (epoch 1)) (nil Target))
+  (refl (replay multiple))
+def twoLive : Proof Hist := record (cons (routing recipient) multiple)
+  (pair (state panes recipient (epoch 2)) (nil Target))
+  (refl (replay (cons (routing recipient) multiple)))
+def recipientFacts : Proof (Prod (At panel twoLive) (Live twoLive peer)) :=
+  pair (refl recipient) (refl flagYes)
+def hSearch : Proof Hist := record (cons (routing field) boot) (recordAt field 1)
+  (refl (replay (cons (routing field) boot)))
+def hReplacement : Proof Hist :=
+  record (cons (routing (single replacement)) renewed)
+    (pair (state (cons (pair replacement initial) (nil Row)) (single replacement) (epoch 3))
+      retiredPanel) (refl (replay (cons (routing (single replacement)) renewed)))
+
+-- Every gate decision carries the five components or a refutation.
+def unpackGate : Proof ((t : Target) -> (w : Ticket t) -> (h : Hist) ->
+  (spent : List UseId) -> (prompt : Option (PromptAt t h)) ->
+  Gate t w (point t h spent prompt) ->
+  Prod (At t h) (Prod (Path Epoch (epochOf (end h)) (issueEpoch (issueCut? w)))
+    (Prod (Live h t) (Prod (Unspent spent (useId w)) (GuardHolds t h prompt (ticketPins? w)))))) :=
+  fun t w h spent prompt p => p
+def alongside : Proof ((t : Target) -> (h : Hist) -> (grant : Prod Issuer (Ticket t)) ->
+  Prod Issuer (Prod (Choice (Gate t (snd grant) (point t h (spentUses? (fst grant)) none)))
+                   (Choice (Gate t (snd grant) (point t h (spentUses? (fst grant)) none))))) :=
+  fun t h grant => pair (split grant (fun s w => spendTicket? s w))
+    (pair (gateDecision t (useId (snd grant)) (issueCut? (snd grant)) (ticketPins? (snd grant))
+             (point t h (spentUses? (fst grant)) none))
+          (gateDecision t (useId (snd grant)) (issueCut? (snd grant)) (ticketPins? (snd grant))
+             (point t h (spentUses? (fst grant)) none)))
+def checkPanel : Proof ((h : Hist) -> Option (PromptAt panel h) ->
+  (Ticket panel -> Ticket panel) -> Flag) :=
+  fun h prompt pin => ticketSession Flag (fun s => split (panelGrant s) (fun s1 w =>
+    fst (checkAndSpend panel h prompt s1 (pin w))))
+def unguarded : Proof (Ticket panel -> Ticket panel) := fun w => w
+def justRun : Proof (Ticket panel -> Ticket panel) := fun w => require pinnedRun w
+def justPrompt : Proof (Ticket panel -> Ticket panel) := fun w => require pinnedPrompt w
+def contraryGuards : Proof (Ticket panel -> Ticket panel) :=
+  fun w => require pinnedRun (require pinOther w)
+def atIssueGate : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (checkPanel h1 none unguarded) (pair (checkPanel h1 none justRun)
+    (pair (checkPanel h1 (some promptHere) pinnedBoth) (checkPanel h1 none contraryGuards))))
+  (pair flagYes (pair flagYes (pair flagYes flagNo)))) :=
+  refl (pair flagYes (pair flagYes (pair flagYes flagNo)))
+def routeFailures : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (checkPanel hSearch none unguarded) (pair (checkPanel atGroup none unguarded)
+    (pair (checkPanel h2 none unguarded) (pair (checkPanel h3 none unguarded)
+      (checkPanel hReplacement none unguarded)))))
+  (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagNo))))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagNo))))
+def promptFailures : Proof (Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (checkPanel h1 none justPrompt) (pair (checkPanel h1 (some promptNext) pinnedBoth)
+    (pair (checkPanel promptGone none justRun)
+      (pair (checkPanel promptGone (some promptReused) justPrompt)
+        (checkPanel promptGone none unguarded)))))
+  (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes))))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo (pair flagNo flagYes))))
+
+-- The old name survives only in erased observations. Observe the state
+-- returned by an actual attempt, including one that failed its gate.
+def spentAfter : Proof (Hist -> Prod Flag (Prod Flag Flag)) := fun h =>
+  ticketSession (Prod Flag (Prod Flag Flag)) (fun s => split (panelGrant s) (fun s1 w =>
+    split (panelGrant s1) (fun s2 v =>
+      split (checkAndSpend panel h none s2 (carry panel panel (refl panel) (justRun w)))
+        (fun allowedNow after => pair allowedNow
+          (pair (unused (spentUses? after) (useId w)) (unused (spentUses? after) (useId v)))))))
+def spendEveryTime : Proof (Path (Prod (Prod Flag (Prod Flag Flag)) (Prod Flag (Prod Flag Flag)))
+  (pair (spentAfter h1) (spentAfter h3))
+  (pair (pair flagYes (pair flagNo flagYes)) (pair flagNo (pair flagNo flagYes)))) :=
+  refl (pair (pair flagYes (pair flagNo flagYes)) (pair flagNo (pair flagNo flagYes)))
+def oldKeyFails : Proof (Path Flag (ticketSession Flag (fun s =>
+  split (panelGrant s) (fun book w =>
+    gateFlag panel (useId w) (issueCut? w) (ticketPins? w)
+      (point panel h1 (spentUses? (spendTicket? book (pinnedBoth w))) none)))) flagNo) :=
+  refl flagNo

@@ -1,0 +1,2 @@
+def retainOld : Proof (Ticket panel -> Prod (Ticket panel) (Ticket panel)) :=
+  fun w => pair (pinnedBoth w) w

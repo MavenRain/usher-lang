@@ -1,0 +1,2 @@
+def claimAnything : Proof (List Event -> Option Ledger) := fun log => some origin
+def changeReplay : Proof (TicketBook? claimAnything isLive -> Issuer) := fun s => s

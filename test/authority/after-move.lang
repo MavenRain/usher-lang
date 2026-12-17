@@ -1,0 +1,3 @@
+def oldAfterMove : Proof ((u : Target) -> Path Target u panel -> Ticket u ->
+  Prod (Ticket panel) (Ticket u)) :=
+  fun u p w => pair (pinnedBoth (carry u panel p w)) w

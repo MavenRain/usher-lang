@@ -1,0 +1,2 @@
+def secondAttempt : Proof (Issuer -> Once (Ticket panel) Issuer) :=
+  fun s w => spendTicket? (snd (checkAndSpend panel h1 none s w)) w

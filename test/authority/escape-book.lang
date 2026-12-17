@@ -1,0 +1,2 @@
+def exportIssuer : Proof (Unit -> Issuer) :=
+  fun u => ticketSession Issuer (fun s => s)

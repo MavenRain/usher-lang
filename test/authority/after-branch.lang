@@ -1,0 +1,2 @@
+def keepBoth : Proof (Flag -> Ticket panel -> Prod (Ticket panel) (Ticket panel)) :=
+  fun b w => pair (flagIf b (justRun w) (justPrompt w)) w

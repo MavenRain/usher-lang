@@ -1,0 +1,2 @@
+def opinionAsRun : Proof (Guard panel) :=
+  sameRun panel (runWitness panel h0 (runId 5) (refl (found RunId (runId 5))))

@@ -1,0 +1,75 @@
+-- The cut is the complete log and ledger, including retired identities.
+def recordIssue : Proof ((t : Target) -> (h : Hist) -> (p : At t h) ->
+  (l : Live h t) -> (s : Issuer) ->
+  Path (Prod UseId (Prod (IssueRecord t) (Prod (List Pin) (Prod (List Unit) (List UseId)))))
+    (pair (useId (snd (issue t h p l s)))
+      (pair (pack (issueCut? (snd (issue t h p l s))) (issuedAt? (snd (issue t h p l s))))
+        (pair (ticketPins? (snd (issue t h p l s)))
+          (pair (useIndex? (nextUse? (fst (issue t h p l s))))
+            (spentUses? (fst (issue t h p l s)))))))
+    (pair (nextUse? s) (pair (pack (pair (fst h) (fst (snd h))) p)
+      (pair (nil Pin) (pair (cons unit (useIndex? (nextUse? s))) (spentUses? s)))))) :=
+  fun t h p l s => line (fun i => pair (nextUse? s) (pair (pack (pair (fst h) (fst (snd h))) p)
+    (pair (nil Pin) (pair (cons unit (useIndex? (nextUse? s))) (spentUses? s)))))
+def pinLaw : Proof ((t : Target) -> (g : Guard t) -> (w : Ticket t) ->
+  Path (Prod UseId (Prod (IssueRecord t) (List Pin)))
+    (pair (useId (require g w))
+      (pair (pack (issueCut? (require g w)) (issuedAt? (require g w))) (ticketPins? (require g w))))
+    (pair (useId w) (pair (pack (issueCut? w) (issuedAt? w)) (cons (pinOf? g) (ticketPins? w))))) :=
+  fun t g w => line (fun i => pair (useId w)
+    (pair (pack (issueCut? w) (issuedAt? w)) (cons (pinOf? g) (ticketPins? w))))
+def carry : Proof ((u t : Target) -> Path Target u t -> Ticket u -> Ticket t) :=
+  fun u t p w => transport (fun i => Ticket (at p i)) w
+def carryLaw : Proof ((u t : Target) -> (p : Path Target u t) -> (w : Ticket u) ->
+  Path (Prod UseId (Prod TicketData (Prod (IssueRecord t) (List Pin))))
+    (pair (useId (carry u t p w)) (pair (ticketData (carry u t p w))
+      (pair (pack (issueCut? (carry u t p w)) (issuedAt? (carry u t p w)))
+        (ticketPins? (carry u t p w)))))
+    (pair (useId w) (pair (ticketData w) (pair (pack (issueCut? w)
+      (transport (fun i => IssuedRoute (at p i) (issueCut? w)) (issuedAt? w))) (ticketPins? w))))) :=
+  fun u t p w => line (fun i => pair (useId w) (pair (ticketData w) (pair (pack (issueCut? w)
+    (transport (fun i => IssuedRoute (at p i) (issueCut? w)) (issuedAt? w))) (ticketPins? w))))
+def spendLaw : Proof ((t : Target) -> (s : Issuer) -> (w : Ticket t) ->
+  Path (Prod UseId (List UseId))
+    (pair (nextUse? (spendTicket? s w)) (spentUses? (spendTicket? s w)))
+    (pair (nextUse? s) (cons (useId w) (spentUses? s)))) :=
+  fun t s w => refl (pair (nextUse? s) (cons (useId w) (spentUses? s)))
+
+-- A move over an arbitrary segment has to move the route proof too.
+def segmentLaw : Proof ((u t : Target) -> (p : Path Target u t) -> (a b : Dim) ->
+  (w : Ticket (at p a)) -> (g : Guard (at p a)) ->
+  Path (Prod (IssuedRoute (at p b) (issueCut? w)) (List Pin))
+    (pair (issuedAt? (coe (fun i => Ticket (at p i)) a b (require g w)))
+          (ticketPins? (require (coe (fun i => Guard (at p i)) a b g)
+                        (coe (fun i => Ticket (at p i)) a b w))))
+    (pair (coe (fun i => IssuedRoute (at p i) (issueCut? w)) a b (issuedAt? w))
+          (cons (pinOf? g) (ticketPins? w)))) :=
+  fun u t p a b w g => line (fun j => pair
+    (coe (fun i => IssuedRoute (at p i) (issueCut? w)) a b (issuedAt? w))
+    (cons (pinOf? g) (ticketPins? w)))
+def discardAuthority : Proof ((t : Target) -> Ticket t -> Unit) := fun t w => unit
+def branchGuard : Proof ((t : Target) -> Guard t -> Flag -> Ticket t -> Ticket t) :=
+  fun t g yes w => flagIf yes (require g w) w
+def spendOnce : Proof ((t : Target) -> Issuer -> Once (Ticket t) Issuer) :=
+  fun t s w => spendTicket? s w
+def acceptOnce : Proof ((t : Target) -> Ticket t -> Once Issuer Issuer) :=
+  fun t w => fun s => spendTicket? s w
+def acceptResult : Proof ((t : Target) -> Issuer -> Once (Result (Ticket t)) Issuer) :=
+  fun t s r => either (fun reason => s) (fun w => spendTicket? s w) r
+
+-- These two grants are issued at one cut. Spending the first does not
+-- spend the second. The source advances even when a ticket is dropped.
+def panelGrant : Proof (Issuer -> Prod Issuer (Ticket panel)) :=
+  fun s => issue panel h1 (refl recipient) (refl flagYes) s
+def anotherGrant : Proof (Issuer -> Prod Issuer (Ticket panel)) :=
+  fun s => panelGrant (fst (panelGrant s))
+def freshTwice : Proof (Path (Prod (List Unit) (List Unit))
+  (ticketSession (Prod (List Unit) (List Unit)) (fun s =>
+    split (panelGrant s) (fun s1 w =>
+      split (panelGrant s1) (fun s2 v =>
+        pair (useIndex? (useId w)) (useIndex? (useId v))))))
+  (pair (nil Unit) (cons unit (nil Unit)))) :=
+  refl (pair (nil Unit) (cons unit (nil Unit)))
+def dropThenIssue : Proof (Path (List Unit)
+  (ticketSession (List Unit) (fun s => useIndex? (useId (snd (anotherGrant s)))))
+  (cons unit (nil Unit))) := refl (cons unit (nil Unit))

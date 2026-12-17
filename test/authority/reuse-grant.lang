@@ -1,0 +1,2 @@
+def twiceWithEvidence : Proof (Prod Issuer (Ticket panel) -> Prod Issuer Issuer) :=
+  fun grant => pair (snd (assess panel h1 none grant)) (snd (assess panel h3 none grant))
