@@ -10,8 +10,8 @@ for S3, [finite observations](docs/CELLS.md) for S4, the
 [search and interactions](docs/SEARCH.md) for S6,
 [embeddings and choice](docs/EMBEDDING.md) for S7 and
 [tickets and literal input](docs/AUTHORITY.md),
-[simulated delivery](docs/DELIVERY.md) and
-[reader exchange](docs/READER.md) for S8 so far. Start with
+[simulated delivery](docs/DELIVERY.md), [reader exchange](docs/READER.md)
+and the [worked request](docs/WORKED.md) for S8 so far. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -33,6 +33,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-authority` | Check ticket use, guards, gate evidence and literal input through files and SQLite. |
 | `make check-delivery` | Check simulated focus, one-use delivery and a separate submit through files and SQLite. |
 | `make check-reader` | Check the two readers, the exchange square and the refusals through files and SQLite. |
+| `make check-worked` | Check the worked request and its five intervening events through files and SQLite. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |

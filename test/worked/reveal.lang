@@ -1,0 +1,1 @@
+def revealGrantsFocus : Proof (Path Route (focused shownHistory) recipient) := refl recipient

@@ -1,0 +1,18 @@
+-- The caller receives exactly the outcome of this request. The
+-- provider can audit the sole dispatch, its contents and the debit.
+def draftAccepted : Proof (Path (Prod DraftReport (List Write))
+  (pair (reviewAttempt ordinary keepRun acknowledged)
+    (writes draftNumber (traceAt ordinary keepRun acknowledged)))
+  (pair (draftQueued ordinary) (cons draftWrite (nil Write)))) :=
+  refl (pair (draftQueued ordinary) (cons draftWrite (nil Write)))
+def typedAtB : Proof (Completed (Outcome chosenPane) (clickAndType ordinary keepRun acknowledged)
+  editorHistory (queued chosenPane draftReceipt) delivered) :=
+  inc (pair (refl editorHistory) (refl (pair (queued chosenPane draftReceipt) delivered)))
+def readDraft : Proof (Path (Prod (Option Text) (Prod Flag Flag))
+  (pair (observedDraft afterDraft) (pair (matchesDraft afterDraft) (matchesDraft afterEmpty)))
+  (pair (some draftText) (pair flagYes flagNo))) :=
+  refl (pair (observedDraft afterDraft) (pair flagYes flagNo))
+def independentCheck : Proof (Completed (Result (Sample chosenPane ax))
+  (readAct delivered draftCut draftExtension chosenPane ax draftRequest reportedDraft)
+  delivered (success (Sample chosenPane ax) draftSample) (fst draftCut)) :=
+  inspectionCompleted chosenPane delivered afterDraft

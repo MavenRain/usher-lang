@@ -1,0 +1,4 @@
+def submitWithDraft : Proof (Path (List Write)
+  (writes draftNumber (traceAt ordinary keepRun acknowledged))
+  (cons draftWrite (cons (pair chosenPane enter) (nil Write)))) :=
+  refl (writes draftNumber (traceAt ordinary keepRun acknowledged))

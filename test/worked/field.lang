@@ -1,0 +1,2 @@
+def typeIntoSearch : Proof (Path DraftReport (reviewAttempt inField keepRun acknowledged)
+  (draftQueued inField)) := refl (draftQueued inField)

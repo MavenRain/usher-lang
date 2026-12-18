@@ -1,0 +1,34 @@
+-- The reveal shows B while the user is still in A.
+def shownLog : Proof (List Event) := cons (selectTab chosenPane) scanLog
+def shownHistory : Proof Hist := record shownLog scanLedger (refl (replay shownLog))
+def revealMove : Proof (Motion scanHistory shownHistory (selectTab chosenPane)) :=
+  moved scanHistory shownHistory (selectTab chosenPane) scanHistory shownHistory
+    (idleCut scanHistory) (refl shownLog) (idleCut shownHistory)
+def menuScene : Proof SceneId := sceneId 9
+def menuStamp : Proof Stamp := stamp (moment 9) (moment 10) (refl flagYes) (some (revision 2))
+def menuRequest : Proof Request := request buffer (moment 9) (some (revision 2))
+def menuCut : Proof Cut := cut shownHistory menuScene
+  (interval (moment 9) (moment 11) (refl flagYes)) (some (revision 2))
+def menuArea : Proof PromptArea :=
+  areaFor (windowAt (access (moment 12) recordedModel) menuScene buffer (moment 9)
+    (revision 2)) boxA exactLabel
+
+-- An external change brings up a composer. The sample notice names
+-- the old menu. The new read needs the later revision.
+def editorEvents : Proof (List Event) := cons (redraw chosenPane bSurface)
+  (cons (notice (inr (pair chosenPane (sampleId 12)))) (nil Event))
+def editorLog : Proof (List Event) := cat Event editorEvents shownLog
+def besideB : Proof LiveMap := cons (pair peer neighboring) (cons (pair remote cSurface) (nil Row))
+def editorRows : Proof LiveMap := cons (pair panel bSurface) besideB
+def editorHistory : Proof Hist := record editorLog
+  (pair (state editorRows (single peer) (epoch 1)) (nil Target)) (refl (replay editorLog))
+def changeToEditor : Proof (Extends shownHistory editorHistory) :=
+  inc (pack editorEvents (refl editorLog))
+def editorScene : Proof SceneId := sceneId 13
+def editorStamp : Proof Stamp := stamp (moment 13) (moment 14) (refl flagYes) (some (revision 3))
+def editorRequest : Proof Request := request buffer (moment 13) (some (revision 3))
+def editorCut : Proof Cut := cut editorHistory editorScene
+  (interval (moment 13) (moment 15) (refl flagYes)) (some (revision 3))
+def editorArea : Proof PromptArea :=
+  areaFor (windowAt (access (moment 16) recordedModel) editorScene buffer (moment 13)
+    (revision 3)) boxA exactLabel

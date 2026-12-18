@@ -1,0 +1,28 @@
+-- The user's requested literal is "Keep it as a regression test."
+def draftText : Proof Text := cat (Fin 1112064) keepText
+  (letters (fin 1112064 32) (fin 1112064 105) (fin 1112064 116) (fin 1112064 32)
+  (letters (fin 1112064 97) (fin 1112064 115) (fin 1112064 32) (fin 1112064 97)
+  (letters (fin 1112064 32) (fin 1112064 114) (fin 1112064 101) (fin 1112064 103)
+  (letters (fin 1112064 114) (fin 1112064 101) (fin 1112064 115) (fin 1112064 115)
+  (letters (fin 1112064 105) (fin 1112064 111) (fin 1112064 110) (fin 1112064 32)
+  (letters (fin 1112064 116) (fin 1112064 101) (fin 1112064 115) (fin 1112064 116)
+    (cons (fin 1112064 46) blank)))))))
+def requestedDraft : Proof Literal := literal draftText (refl flagYes)
+def ComposerDraft : Proof ((t : Target) -> Text -> QuestionRead t -> Type 0) :=
+  fun t expected r => Prod Literal (Path NextStep (nextStep t expected r) prepareDraft)
+def preparedReply : Proof (ComposerDraft chosenPane questionText editorReading) :=
+  pair requestedDraft (refl prepareDraft)
+def draftInput : Proof Input := insert (fst preparedReply)
+def draftWrite : Proof Write := pair chosenPane draftInput
+
+-- Independent bytes from the later AX fixture. The provider does
+-- not derive these from the input or the dispatch receipt.
+def observedBytes : Proof Bytes :=
+  fourBytes (fin 256 75) (fin 256 101) (fin 256 101) (fin 256 112)
+  (fourBytes (fin 256 32) (fin 256 105) (fin 256 116) (fin 256 32)
+  (fourBytes (fin 256 97) (fin 256 115) (fin 256 32) (fin 256 97)
+  (fourBytes (fin 256 32) (fin 256 114) (fin 256 101) (fin 256 103)
+  (fourBytes (fin 256 114) (fin 256 101) (fin 256 115) (fin 256 115)
+  (fourBytes (fin 256 105) (fin 256 111) (fin 256 110) (fin 256 32)
+  (fourBytes (fin 256 116) (fin 256 101) (fin 256 115) (fin 256 116)
+    (symbolBytes (fin 256 46))))))))

@@ -1,0 +1,38 @@
+-- Two recorded questions about one crop. The control uses the
+-- reader protocol. The other reply quotes "Keep the failing example?".
+def fourBytes : Proof (Byte -> Byte -> Byte -> Byte -> Bytes -> Bytes) :=
+  fun a b c d xs => cons a (cons b (cons c (cons d xs)))
+def questionBytes : Proof Bytes :=
+  fourBytes (fin 256 75) (fin 256 101) (fin 256 101) (fin 256 112)
+  (fourBytes (fin 256 32) (fin 256 116) (fin 256 104) (fin 256 101)
+  (fourBytes (fin 256 32) (fin 256 102) (fin 256 97) (fin 256 105)
+  (fourBytes (fin 256 108) (fin 256 105) (fin 256 110) (fin 256 103)
+  (fourBytes (fin 256 32) (fin 256 101) (fin 256 120) (fin 256 97)
+  (fourBytes (fin 256 109) (fin 256 112) (fin 256 108) (fin 256 101)
+    (symbolBytes (fin 256 63)))))))
+def questionAnswer : Proof (Result Bytes) := success Bytes questionBytes
+def menuAnswer : Proof Bytes := cons (fin 256 63) (cons (fin 256 58)
+  (fourBytes (fin 256 75) (fin 256 101) (fin 256 101) (fin 256 112) (nil Byte)))
+def editorAnswer : Proof Bytes := symbolBytes (fin 256 62)
+def otherLabel : Proof Bytes :=
+  fourBytes (fin 256 63) (fin 256 58) (fin 256 78) (fin 256 111) (nil Byte)
+def transcribe : Proof (Byte -> Nat -> Result Bytes -> SomeInquiry shot) := fun tagByte bound answer =>
+  pack transcription (inquire shot transcription (model shot recordedModel (revision 2))
+    (askQuote shot) (symbolBytes tagByte) bound answer)
+def askAbout : Proof ((c : Cut) -> Reading chosenPane c shot -> Moment -> Budget ->
+  RequestId -> SomeInquiry shot -> Prod Budget (Observation chosenPane)) :=
+  fun c r time funds id => askAndRecord chosenPane shot timeout time funds id (fst r)
+    sealedPolicy (fst (snd (snd r)))
+def controlCall : Proof ((c : Cut) -> Reading chosenPane c shot -> Moment ->
+  RequestId -> Bytes -> Prod Budget (Observation chosenPane)) :=
+  fun c r time id raw => askAbout c r time (budget 2 33) id
+    (transcribe (fin 256 8) 6 (success Bytes raw))
+def attachQuestion : Proof (PromptArea -> Original chosenPane ax -> (c : Cut) ->
+  (r : Reading chosenPane c shot) -> Moment -> RequestId -> RequestId ->
+  Bytes -> Result Bytes -> QuestionRead chosenPane) :=
+  fun area tree c r time id q controlBytes answer =>
+    pack (readers chosenPane area tree
+      (bindRecording chosenPane shot c r (snd (controlCall c r time id controlBytes))
+        (refl (readingIndex chosenPane shot c r))))
+      (pack (snd (askAbout c r time (fst (controlCall c r time id controlBytes)) q
+        (transcribe (fin 256 9) 25 answer))) (refl (readingIndex chosenPane shot c r)))

@@ -1,0 +1,8 @@
+-- Express every erased observation in the family at the destination.
+def transportKeepsIssue : Proof ((u t : Target) -> (p : Path Target u t) -> (w : Ticket u) ->
+  Path (Prod TicketData (TicketView t))
+    (pair (ticketData (ticketThere u t p w)) (describeTicket t (ticketThere u t p w)))
+    (pair (ticketData w) (ticketNote t (useId w) (issueCut? w)
+      (transport (fun i => IssuedRoute (at p i) (issueCut? w)) (issuedAt? w)) (ticketPins? w)))) :=
+  fun u t p w => line (fun i => pair (ticketData w) (ticketNote t (useId w) (issueCut? w)
+    (transport (fun j => IssuedRoute (at p j) (issueCut? w)) (issuedAt? w)) (ticketPins? w)))

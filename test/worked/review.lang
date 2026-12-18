@@ -1,0 +1,20 @@
+-- Keep both actual answers, including a failed read. The only
+-- continuation after the read returns the pair.
+def AXResult : Proof (Type 0) := Result (Sample chosenPane ax)
+def Review : Proof (Type 0) := Prod (Outcome chosenPane) AXResult
+def reviewBoth : Proof (Interaction (Outcome chosenPane) -> Interaction AXResult ->
+  Interaction Review) := fun p q =>
+    bindAct (Outcome chosenPane) Review p (fun o => bindAct AXResult Review q
+      (fun r => returnAct Review (pair o r)))
+def joinRead : Proof ((p : Interaction (Outcome chosenPane)) -> (q : Interaction AXResult) ->
+  (o : Outcome chosenPane) -> (r : AXResult) ->
+  Completed (Outcome chosenPane) p editorHistory o delivered ->
+  Completed AXResult q delivered r reviewHistory ->
+  Completed Review (reviewBoth p q) editorHistory (pair o r) reviewHistory) :=
+  fun p q o r typed readBack =>
+    inc (pack (pair o delivered) (pair typed
+      (inc (pack (pair r reviewHistory) (pair readBack (inc (refl (pair (pair o r) reviewHistory))))))))
+def readForReview : Proof (Result (Reply ax) -> Interaction AXResult) :=
+  readAct delivered draftCut draftExtension chosenPane ax draftRequest
+def readAfter : Proof (Primitive -> Result (Reply ax) -> Interaction Review) := fun mode raw =>
+  reviewBoth (clickAndType ordinary keepRun mode) (readForReview raw)

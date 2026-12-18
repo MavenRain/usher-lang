@@ -1,0 +1,2 @@
+def trustConflict : Proof (Path NextStep (nextStep chosenPane questionText disputedReading)
+  (selectManually (optionLabel keepText))) := refl (selectManually (optionLabel keepText))

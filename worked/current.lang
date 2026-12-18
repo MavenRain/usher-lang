@@ -1,0 +1,39 @@
+-- A failed observation and a different recipient both stop before
+-- dispatch. Keep the inequality without extending Failure.
+def DifferentPane : Proof (Target -> Type 0) := fun t =>
+  Sigma (u : Target) (Path Target u t -> Fin 0)
+def StoppedHere : Proof (Target -> Type 0) := fun t => Sum Failure (DifferentPane t)
+def TypedThere : Proof (Target -> Literal -> DeliverySpan -> Type 0) := fun t x p =>
+  Sigma (b : BasisAt t) (Prod (Certified t p none b (insert x)) BookView)
+def There : Proof (Target -> Literal -> DeliverySpan -> Type 0) := fun t x p =>
+  Sum (StoppedHere t) (TypedThere t x p)
+def unavailableHere : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  Failure -> There t x p) := fun t x p f => inl (inl f)
+def wrongTarget : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  (u : Target) -> (Path Target u t -> Fin 0) -> There t x p) :=
+  fun t x p u ne => inl (inr (pack u ne))
+
+-- Use the actual ticket. A path changes its index. An optional run
+-- check adds to any pins it already has.
+def ticketThere : Proof ((u t : Target) -> Path Target u t -> Ticket u -> Ticket t) :=
+  fun u t p w => transport (fun i => Ticket (at p i)) w
+def guardThere : Proof ((t : Target) -> Option (RunIdOf t) -> Ticket t -> Ticket t) :=
+  fun t guard w => either (fun absentRun => w) (fun run => require (sameRun t run) w) guard
+
+-- Keep the certified report and the spent book's ordinary view.
+-- Dropping the continuation ends this simulation after one request.
+def attemptThere : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  Primitive -> Grant t -> There t x p) :=
+  fun t x p mode g =>
+    inr (pack (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+      (ticketPins? (snd g)) (spentUses? (fst g)))
+      (split (type t p none mode x g) (fun answer rest => pair answer (fst rest))))
+def tryThere : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> Option (RunIdOf t) -> Primitive -> Issuer -> There t x p) :=
+  fun t x h p ext guard mode s =>
+    split (current h (callStart p) ext s) (fun book result =>
+      either (unavailableHere t x p)
+        (fun tw => split tw (fun u w =>
+          either (fun path => attemptThere t x p mode
+            (pair book (guardThere t guard (ticketThere u t path w))))
+            (wrongTarget t x p u) (targetDecision u t))) result)

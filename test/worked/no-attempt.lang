@@ -1,0 +1,3 @@
+def billForMismatch : Proof (Completed (Outcome chosenPane) (clickAndType onA keepRun acknowledged)
+  editorHistory (refused chosenPane changed) (callEnd (fst onA))) :=
+  inc (pair (refl editorHistory) (refl (pair (refused chosenPane changed) (callEnd (fst onA)))))

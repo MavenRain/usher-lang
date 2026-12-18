@@ -1,0 +1,14 @@
+-- Synthetic Q15 replies. Words are big endian. The query is
+-- (1,0), the build is (24,7) and the question is (445,228).
+def topicBytes : Proof Bytes :=
+  cons (fin 256 0) (cons (fin 256 1) (cons (fin 256 0) (cons (fin 256 0) (nil Byte))))
+def buildBytes : Proof Bytes :=
+  cons (fin 256 0) (cons (fin 256 24) (cons (fin 256 0) (cons (fin 256 7) (nil Byte))))
+def menuBytes : Proof Bytes :=
+  cons (fin 256 1) (cons (fin 256 189) (cons (fin 256 0) (cons (fin 256 228) (nil Byte))))
+def topicVector : Proof (V topicSpace query) :=
+  checkedVector topicSpace query topicBytes (refl flagYes)
+def buildVector : Proof (V topicSpace document) :=
+  checkedVector topicSpace document buildBytes (refl flagYes)
+def menuVector : Proof (V topicSpace document) :=
+  checkedVector topicSpace document menuBytes (refl flagYes)

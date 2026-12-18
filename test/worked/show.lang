@@ -1,0 +1,5 @@
+def revealOnly : Proof (Completed (Result Unit)
+  (revealAct scanHistory shownHistory chosenPane revealMove) scanHistory
+  (success Unit unit) shownHistory) :=
+  inc (pair (refl scanHistory) (refl (pair (success Unit unit) shownHistory)))
+def stillOnA : Proof (Path Route (focused shownHistory) (single peer)) := refl (single peer)

@@ -1,0 +1,2 @@
+def skipRunCheck : Proof (Path DraftReport (reviewAttempt afterExit keepRun acknowledged)
+  (draftQueued afterExit)) := refl (draftQueued afterExit)

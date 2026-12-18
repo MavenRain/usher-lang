@@ -1,0 +1,2 @@
+def skipFieldCheck : Proof (Path DraftReport (reviewAttempt toField none acknowledged)
+  (draftQueued toField)) := refl (draftQueued toField)

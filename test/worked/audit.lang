@@ -1,0 +1,39 @@
+-- These observers are for the simulator's audit. Only the outcome
+-- and the actual extension pass through the caller's interaction.
+def DraftReport : Proof (Type 0) :=
+  Prod (Outcome chosenPane) (Sum (Sum Failure Target) (Prod (List TraceItem) BookView))
+def reportDraft : Proof ((p : DeliverySpan) -> There chosenPane (fst preparedReply) p ->
+  DraftReport) := fun p result =>
+  pair (thereOutcome chosenPane (fst preparedReply) p result)
+    (either (fun stop => inl (either (fun f => inl f) (fun mismatch => inr (fst mismatch)) stop))
+      (fun sent => inr (pair (snd (fst (fst (snd sent)))) (snd (snd sent)))) result)
+def reviewAttempt : Proof (Scenario -> Option (RunIdOf chosenPane) -> Primitive -> DraftReport) :=
+  fun visit guard mode => reportDraft (fst visit)
+    (thereSession chosenPane (fst preparedReply) editorHistory (fst visit) (snd visit) guard mode)
+def traceAt : Proof (Scenario -> Option (RunIdOf chosenPane) -> Primitive -> List TraceItem) :=
+  fun visit guard mode => either (fun stop => nil TraceItem) (fun sent => fst sent)
+    (snd (reviewAttempt visit guard mode))
+def clickAndType : Proof (Scenario -> Option (RunIdOf chosenPane) -> Primitive ->
+  Interaction (Outcome chosenPane)) := fun visit =>
+  typeThere chosenPane (fst preparedReply) editorHistory (fst visit) (snd visit)
+
+-- Expected records. One use of the fresh session's first ticket
+-- makes the next nonce available and leaves exactly one debit.
+def draftNumber : Proof DeliveryId := deliveryId (nil Unit)
+def draftUse : Proof UseId := ticketSession UseId (fun s => nextUse? s)
+def nextDraftUse : Proof UseId := ticketSession UseId (fun s =>
+  nextUse? (fst (issue chosenPane clicked (refl recipient) (refl flagYes) s)))
+def draftBook : Proof BookView := pair nextDraftUse (cons draftUse (nil UseId))
+def draftReceipt : Proof (Receipt chosenPane) :=
+  pack (dispatch draftNumber draftUse draftScene (some draftWrite))
+    (pack draftInput (refl (found Write draftWrite)))
+def wrongPane : Proof (Target -> DraftReport) := fun u => pair (refused chosenPane changed) (inl (inr u))
+def noSingle : Proof DraftReport := pair (refused chosenPane unbound) (inl (inl unbound))
+def draftQueued : Proof (Scenario -> DraftReport) := fun visit =>
+  pair (queued chosenPane draftReceipt)
+    (inr (pair (tape (fst visit) draftNumber draftUse (some draftWrite)) draftBook))
+def draftRefused : Proof (Scenario -> DraftReport) := fun visit =>
+  pair (refused chosenPane changed) (inr (pair (tape (fst visit) draftNumber draftUse none) draftBook))
+def draftUncertain : Proof (Option Write -> DraftReport) := fun entry =>
+  pair (uncertain chosenPane draftNumber)
+    (inr (pair (tape (fst ordinary) draftNumber draftUse entry) draftBook))

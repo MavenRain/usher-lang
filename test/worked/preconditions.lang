@@ -1,0 +1,3 @@
+-- No applicant can trade a better score for the mandatory question.
+def buildCannotWin : Proof (Member (rank orchardSearch)) :=
+  selectMember (rank orchardSearch) peer (refl flagYes)

@@ -1,0 +1,43 @@
+-- Three recorded S7 calls. Replay pays for each request and its
+-- four-byte reply. The query has a different role from the two pages.
+def queryExchange : Proof Wire := wire (symbolBytes (fin 256 5)) 4 (success Bytes topicBytes)
+def buildExchange : Proof Wire := wire (symbolBytes (fin 256 6)) 4 (success Bytes buildBytes)
+def menuExchange : Proof Wire := wire (symbolBytes (fin 256 7)) 4 (success Bytes menuBytes)
+def topicTime : Proof Moment := moment 8
+def topicRun : Proof QuestionRun := questionRecord topicText sealedPolicy
+  scanHistory scanHistory (idleCut scanHistory) topicTime timeout (remaining orchardFreeze) queryExchange
+def topicRecord : Proof (QueryRecord topicSpace topicVector) :=
+  pack topicRun (refl (success (V topicSpace query) topicVector))
+def afterQuery : Proof Budget := fst (runQuery topicSpace topicText sealedPolicy
+  topicTime timeout (remaining orchardFreeze) queryExchange)
+
+def buildPiece : Proof (Fragment ax) :=
+  fragment ax (chunkId 1) buildText buildRange (model ax recordedModel (revision 2))
+def menuPiece : Proof (Fragment shot) :=
+  fragment shot (chunkId 2) menuCaption boxA (model shot recordedModel (revision 2))
+def buildSource : Proof (Chunk peer) := chunk peer ax
+  (sample peer ax (sampleId 1) early buffer (associate peer peer currentScene (refl peer))
+    (element 21) buildAX) sealedPolicy buildPiece
+def menuSource : Proof (Chunk panel) := chunk panel shot
+  (sample panel shot (sampleId 4) early buffer linked windowLink cropped) sealedPolicy menuPiece
+def afterBuild : Proof Budget := fst (runDoc peer topicSpace buildSource
+  topicTime timeout afterQuery buildExchange)
+def afterEncodings : Proof Budget := fst (runDoc panel topicSpace menuSource
+  topicTime timeout afterBuild menuExchange)
+def buildRef : Proof (Reference peer) := reference peer (requestId 1) buildSource
+  scanHistory scanHistory (idleCut scanHistory) topicTime timeout afterQuery buildExchange
+def menuRef : Proof (Reference panel) := reference panel (requestId 4) menuSource
+  scanHistory scanHistory (idleCut scanHistory) topicTime timeout afterBuild menuExchange
+def buildRecording : Proof (Recorded peer topicSpace) :=
+  pack buildRef (pack buildVector (refl (success (V topicSpace document) buildVector)))
+def menuRecording : Proof (Recorded panel topicSpace) :=
+  pack menuRef (pack menuVector (refl (success (V topicSpace document) menuVector)))
+def topicDone : Proof (evidenceOfRun (V topicSpace query)
+  (whenQuestionRun topicRun) (replayQuestion topicSpace topicRun) topicVector) :=
+  queryCompletion topicSpace topicVector topicRecord
+def buildDone : Proof (evidenceOfRun (V topicSpace document)
+  (whenFiled peer buildRef) (replayDoc peer topicSpace buildRef) buildVector) :=
+  docCompletion peer topicSpace buildRecording
+def menuDone : Proof (evidenceOfRun (V topicSpace document)
+  (whenFiled panel menuRef) (replayDoc panel topicSpace menuRef) menuVector) :=
+  docCompletion panel topicSpace menuRecording

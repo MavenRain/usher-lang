@@ -1,0 +1,2 @@
+def noSurveyGap : Proof (Path Coverage (coverageOf (fst orchardFreeze)) completeScan) :=
+  refl completeScan

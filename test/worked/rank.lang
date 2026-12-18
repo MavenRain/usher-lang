@@ -1,0 +1,25 @@
+-- Private page lookup for this frozen catalog. Only the two cited
+-- acquisitions have files. Check their full records in savedFiles.
+def matchesFile : Proof ((t u : Target) -> RequestId -> RequestId -> SampleId -> SampleId -> Flag) :=
+  fun t u i j x y => bothTrue (sameTarget t u) (bothTrue (sameId 18 i j) (sameId 11 x y))
+def orchardIndex : Proof Index := fun t s => fold (Pages t)
+  (fun id x acl => filePage t ax id x acl
+    (flagIf (matchesFile t peer id (requestId 1) (fst x) (sampleId 1))
+      (cons (pair topicSpace (pair buildPiece (whenFiled peer buildRef))) (nil (Filed ax)))
+      (nil (Filed ax))))
+  (fun id x acl => filePage t shot id x acl
+    (flagIf (matchesFile t panel id (requestId 4) (fst x) (sampleId 4))
+      (cons (pair topicSpace (pair menuPiece (whenFiled panel menuRef))) (nil (Filed shot)))
+      (nil (Filed shot)))) s
+def topicDocs : Proof (Query (Documents topicSpace)) := docs topicSpace scanWindow orchardIndex
+def topicSimilarity : Proof (Query (Option Score)) :=
+  about topicSpace topicVector topicRecord scanWindow orchardIndex
+def orchardRules : Proof Requirements :=
+  cons (inRepo scanWindow orchard) (cons (hasQuestion scanWindow) (nil (Query Verdict)))
+def orchardSearch : Proof (Rows Judged) := judgedRows orchardRules topicSimilarity orchardCatalog
+def observedRows : Proof (Rows Judged -> List (Prod Target Judged)) := fun rows =>
+  each (KeyIn (fst rows)) (Prod Target Judged) (fun k => pair (fst k) (snd rows k))
+    (fst (keyAlphabet (fst rows)))
+def orchardRank : Proof Shortlist := rank orchardSearch
+def orchardMember : Proof (Member orchardRank) := selectMember orchardRank panel (refl flagYes)
+def chosenPane : Proof Target := choose orchardRank orchardMember

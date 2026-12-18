@@ -1,0 +1,52 @@
+-- Scalar ranks spell the synthetic text. Observed text stays
+-- separate from both the requested literal and the reply bytes.
+def letters : Proof (Fin 1112064 -> Fin 1112064 -> Fin 1112064 -> Fin 1112064 ->
+  Text -> Text) := fun a b c d xs => cons a (cons b (cons c (cons d xs)))
+-- orchard
+def orchard : Proof Text :=
+  letters (fin 1112064 111) (fin 1112064 114) (fin 1112064 99) (fin 1112064 104)
+    (cons (fin 1112064 97) (cons (fin 1112064 114) (cons (fin 1112064 100) blank)))
+-- orchard parser build running
+def buildText : Proof Text := cat (Fin 1112064) orchard
+  (letters (fin 1112064 32) (fin 1112064 112) (fin 1112064 97) (fin 1112064 114)
+  (letters (fin 1112064 115) (fin 1112064 101) (fin 1112064 114) (fin 1112064 32)
+  (letters (fin 1112064 98) (fin 1112064 117) (fin 1112064 105) (fin 1112064 108)
+  (letters (fin 1112064 100) (fin 1112064 32) (fin 1112064 114) (fin 1112064 117)
+  (letters (fin 1112064 110) (fin 1112064 110) (fin 1112064 105) (fin 1112064 110)
+    (cons (fin 1112064 103) blank))))))
+-- Keep the failing example?
+def keepText : Proof Text :=
+  letters (fin 1112064 75) (fin 1112064 101) (fin 1112064 101) (fin 1112064 112) blank
+def failing : Proof Text :=
+  letters (fin 1112064 102) (fin 1112064 97) (fin 1112064 105) (fin 1112064 108)
+    (letters (fin 1112064 105) (fin 1112064 110) (fin 1112064 103) (fin 1112064 32) blank)
+def exampleWord : Proof Text :=
+  letters (fin 1112064 101) (fin 1112064 120) (fin 1112064 97) (fin 1112064 109)
+    (cons (fin 1112064 112) (cons (fin 1112064 108) (cons (fin 1112064 101) blank)))
+def questionText : Proof Text := cat (Fin 1112064) keepText
+  (letters (fin 1112064 32) (fin 1112064 116) (fin 1112064 104) (fin 1112064 101)
+    (cons (fin 1112064 32) (cat (Fin 1112064) failing
+      (cat (Fin 1112064) exampleWord (cons (fin 1112064 63) blank)))))
+def menuCaption : Proof Text := cat (Fin 1112064) orchard (cons (fin 1112064 32) questionText)
+-- preserve a failing parser example
+def topicText : Proof Text :=
+  letters (fin 1112064 112) (fin 1112064 114) (fin 1112064 101) (fin 1112064 115)
+  (letters (fin 1112064 101) (fin 1112064 114) (fin 1112064 118) (fin 1112064 101)
+    (cons (fin 1112064 32) (cons (fin 1112064 97) (cons (fin 1112064 32)
+    (cat (Fin 1112064) failing
+      (letters (fin 1112064 112) (fin 1112064 97) (fin 1112064 114) (fin 1112064 115)
+        (cons (fin 1112064 101) (cons (fin 1112064 114) (cons (fin 1112064 32) exampleWord)))))))))
+-- search_query: and search_document: each end in one space.
+def searchPrefix : Proof Text :=
+  letters (fin 1112064 115) (fin 1112064 101) (fin 1112064 97) (fin 1112064 114)
+    (cons (fin 1112064 99) (cons (fin 1112064 104) (cons (fin 1112064 95) blank)))
+def questionRecipe : Proof Text := cat (Fin 1112064) searchPrefix
+  (letters (fin 1112064 113) (fin 1112064 117) (fin 1112064 101) (fin 1112064 114)
+    (cons (fin 1112064 121) (cons (fin 1112064 58) (cons (fin 1112064 32) blank))))
+def documentRecipe : Proof Text := cat (Fin 1112064) searchPrefix
+  (letters (fin 1112064 100) (fin 1112064 111) (fin 1112064 99) (fin 1112064 117)
+    (letters (fin 1112064 109) (fin 1112064 101) (fin 1112064 110) (fin 1112064 116)
+      (cons (fin 1112064 58) (cons (fin 1112064 32) blank))))
+def recordedModel : Proof ModelId := modelId 8
+def topicSpace : Proof Space := space (fin 4096 1) recordedModel (revision 3)
+  questionRecipe documentRecipe (pooling 1) (normalization 1)

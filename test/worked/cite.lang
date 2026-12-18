@@ -1,0 +1,3 @@
+def citeOtherPane : Proof (Path (List RequestId)
+  (references panel scanWindow pendingQuestion coveredB)
+  (cons (requestId 2) (nil RequestId))) := refl (cons (requestId 2) (nil RequestId))

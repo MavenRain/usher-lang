@@ -1,0 +1,2 @@
+def draftWhileMenu : Proof (ComposerDraft chosenPane questionText menuReading) :=
+  pair requestedDraft (refl prepareDraft)

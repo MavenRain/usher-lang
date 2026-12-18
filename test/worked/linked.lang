@@ -1,0 +1,4 @@
+def quoteOtherImage : Proof (Path (RecordIndex chosenPane)
+  (recordIndex chosenPane (fst (snd menuReading)))
+  (recordIndex chosenPane (snd (originals chosenPane (fst editorReading))))) :=
+  refl (recordIndex chosenPane (fst (snd menuReading)))

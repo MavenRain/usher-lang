@@ -1,0 +1,2 @@
+def titleCannotWin : Proof (Member (rank orchardSearch)) :=
+  selectMember (rank orchardSearch) remote (refl flagYes)

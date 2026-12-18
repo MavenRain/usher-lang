@@ -1,0 +1,2 @@
+def scoreForTitle : Proof (Path (Option Score) (topicSimilarity remote coveredC)
+  (some (fin 20001 10000))) := refl (found Score (fin 20001 10000))

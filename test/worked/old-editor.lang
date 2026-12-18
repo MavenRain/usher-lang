@@ -1,0 +1,2 @@
+def trustOldEditor : Proof (Path NextStep
+  (nextStep chosenPane questionText earlierEditor) prepareDraft) := refl prepareDraft

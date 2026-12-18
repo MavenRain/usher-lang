@@ -1,0 +1,27 @@
+-- The cut on a refusal from current differs from the cut on a
+-- refused attempt. Only the second branch ran the live gate.
+def thereOutcome : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  There t x p -> Outcome t) :=
+  fun t x p r => either
+    (fun stopped => either (refused t) (fun different => refused t changed) stopped)
+    (fun sent => fst (fst (fst (snd sent)))) r
+def thereEnd : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  There t x p -> Hist) :=
+  fun t x p r => either (fun stopped => callStart p) (fun sent => callEnd p) r
+def thereExtension : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> (r : There t x p) -> Extends h (thereEnd t x p r)) :=
+  fun t x h p ext r => fold (fun y => Extends h (thereEnd t x p y))
+    (fun stopped => ext)
+    (fun sent => extendTwice h (callStart p) (callEnd p) ext (passageExtends p)) r
+def thereSession : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> Option (RunIdOf t) -> Primitive -> There t x p) :=
+  fun t x h p ext guard mode =>
+    ticketSession (There t x p) (tryThere t x h p ext guard mode)
+def thereAct : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> There t x p -> Interaction (Outcome t)) :=
+  fun t x h p ext r => actual (Outcome t) h (thereEnd t x p r)
+    (thereExtension t x h p ext r) (thereOutcome t x p r)
+def typeThere : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> Option (RunIdOf t) -> Primitive -> Interaction (Outcome t)) :=
+  fun t x h p ext guard mode =>
+    thereAct t x h p ext (thereSession t x h p ext guard mode)

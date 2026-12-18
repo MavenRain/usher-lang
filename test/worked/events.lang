@@ -1,0 +1,37 @@
+-- At current, no usable ticket means no delivery extension at all.
+def wrongRecipient : Proof (Path (Prod DraftReport DraftReport)
+  (pair (reviewAttempt onA keepRun acknowledged)
+    (reviewAttempt onReplacement keepRun acknowledged))
+  (pair (wrongPane peer) (wrongPane replacement))) :=
+  refl (pair (wrongPane peer) (wrongPane replacement))
+def mismatchStopsHere : Proof (Completed (Outcome chosenPane) (clickAndType onA keepRun acknowledged)
+  editorHistory (refused chosenPane changed) editorHistory) :=
+  inc (pair (refl editorHistory) (refl (pair (refused chosenPane changed) editorHistory)))
+def noRecipient : Proof (Path (Prod DraftReport DraftReport)
+  (pair (reviewAttempt inField keepRun acknowledged)
+    (reviewAttempt inBroadcast keepRun acknowledged))
+  (pair noSingle noSingle)) := refl (pair noSingle noSingle)
+
+-- These changes all come after the B issue. Each attempt spends once.
+def lostEpoch : Proof (Path (Prod Route (Prod Epoch DraftReport))
+  (pair (focused backOnB)
+    (pair (epochOf (end backOnB)) (reviewAttempt roundTripToA keepRun acknowledged)))
+  (pair recipient (pair (epoch 4) (draftRefused roundTripToA)))) :=
+  refl (pair recipient (pair (epoch 4) (draftRefused roundTripToA)))
+def retiredB : Proof (Path (Prod (Option Surface) (Prod (Option Surface) DraftReport))
+  (pair (terminal chosenPane replaced)
+    (pair (terminal replacement replaced) (reviewAttempt reuseSlot none acknowledged)))
+  (pair none (pair (some bSurface) (draftRefused reuseSlot)))) :=
+  refl (pair (terminal chosenPane replaced)
+    (pair (terminal replacement replaced) (draftRefused reuseSlot)))
+def changedRoute : Proof (Path (Prod DraftReport DraftReport)
+  (pair (reviewAttempt toField none acknowledged)
+    (reviewAttempt toBroadcast none acknowledged))
+  (pair (draftRefused toField) (draftRefused toBroadcast))) :=
+  refl (pair (draftRefused toField) (draftRefused toBroadcast))
+def guardMatters : Proof (Path (Prod (Option RunId) (Prod DraftReport DraftReport))
+  (pair (runAt chosenPane noHarness)
+    (pair (reviewAttempt afterExit keepRun acknowledged)
+      (reviewAttempt afterExit none acknowledged)))
+  (pair none (pair (draftRefused afterExit) (draftQueued afterExit)))) :=
+  refl (pair (runAt chosenPane noHarness) (pair (draftRefused afterExit) (draftQueued afterExit)))

@@ -25,6 +25,7 @@ inputs and expected answers beside that file.
 | Ticket and literal library and client | Both check, no exports, 63 refusals |
 | Simulated delivery library and client | Both check, no exports, 76 refusals |
 | Reader exchange library and client | Both check, no exports, 59 refusals |
+| Worked request library and client | Both check, no exports, 41 refusals |
 | Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
@@ -168,6 +169,16 @@ include mismatched records, failed projections and incorrect faces.
 Both the file and SQLite checks require the named error and declaration.
 The combined program has no ABI or IR entries.
 
+## Worked request
+
+Run `make check-worked` to repeat the [D8 checks](WORKED.md).
+The log is `build/check/worked.txt`. One [client](../test/worked)
+checks the frozen catalog, the chosen member, both inspections,
+the draft, the five events and the independent read. It keeps the
+actual outcome through readback. Each [control](../test/worked/expect.txt)
+adds one declaration to that client. The file and SQLite checks
+require the same error and declaration. The ABI and IR are empty.
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -178,15 +189,16 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 70 files, including 43 kernel files and eleven combined programs |
-| Stored refusal controls | 695 matching error codes and empty definition graphs |
+| Accepted through SQLite | 71 files, including 43 kernel files and twelve combined programs |
+| Stored refusal controls | 736 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 14072 proof erasure checks |
+| Stored evaluation | 88 results and 15821 proof erasure checks |
 | Focused checks | 469 passed |
 
 The ticket and literal program adds 836 proof erasure checks.
 The delivery program adds 1455, including its dependencies.
 The reader program adds 1403, including its dependencies.
+The worked request adds 1749, including its dependencies.
 The focused transaction cases still cover S3 through S7.
 
 S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new

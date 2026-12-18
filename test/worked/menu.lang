@@ -1,0 +1,2 @@
+def menuAsEditor : Proof (Path NextStep (nextStep chosenPane questionText menuReading)
+  prepareDraft) := refl prepareDraft

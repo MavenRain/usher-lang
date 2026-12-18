@@ -1,0 +1,25 @@
+def menuQuestions : Proof (Bytes -> QuestionRead chosenPane) := fun controlBytes =>
+  attachQuestion menuArea menuTree menuCut menuShot (moment 11) (requestId 12) (requestId 13)
+    controlBytes questionAnswer
+def editorQuestions : Proof (Result Bytes -> QuestionRead chosenPane) :=
+  attachQuestion editorArea editorTree editorCut editorShot (moment 15)
+    (requestId 22) (requestId 23) editorAnswer
+def menuReading : Proof (QuestionRead chosenPane) := menuQuestions menuAnswer
+def editorReading : Proof (QuestionRead chosenPane) := editorQuestions questionAnswer
+
+-- A past crop with current AX, another selected item, a different
+-- question or a failed transcription all call for inspection.
+def staleReading : Proof (QuestionRead chosenPane) :=
+  attachQuestion editorArea editorTree menuCut menuShot (moment 11)
+    (requestId 12) (requestId 13) menuAnswer questionAnswer
+def disputedReading : Proof (QuestionRead chosenPane) := menuQuestions otherLabel
+def changedQuestion : Proof (QuestionRead chosenPane) :=
+  editorQuestions (success Bytes (symbolBytes (fin 256 63)))
+def missingReading : Proof (QuestionRead chosenPane) := editorQuestions (failure Bytes timeout)
+
+-- Only the required revision changes. Both recorded controls and
+-- the question still agree with the original editor.
+def earlierEditor : Proof (QuestionRead chosenPane) :=
+  pack (pair (areaFor (windowAt (access (moment 16) recordedModel)
+    editorScene buffer (moment 13) (revision 4)) boxA exactLabel)
+    (snd (fst editorReading))) (snd editorReading)

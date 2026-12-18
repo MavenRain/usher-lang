@@ -516,6 +516,46 @@ static void reader(void) {
                 "build/check/reader-use.lang", 59);
 }
 
+/* Check one client from survey through readback. Use only the
+   needed S6 sources. Composition and the gate both define together. */
+static void worked(void) {
+  const char *library[] = {
+    "build/check/terminal-lib.lang", "test/cube/hprop.lang",
+    "search/act.lang", "search/subsets.lang", "search/verdict.lang",
+    "search/claims.lang", "search/ask.lang", "search/evidence.lang",
+    "search/query.lang", "search/provider.lang", "search/recording.lang",
+    "search/conditions.lang", "search/orders.lang", "search/gather.lang",
+    "search/frozen.lang", "search/extensions.lang",
+    "authority/ticket.lang", "authority/guard.lang", "authority/gate.lang",
+    "authority/literal.lang", "delivery/motion.lang", "delivery/issue.lang",
+    "delivery/trace.lang", "delivery/passage.lang", "delivery/post.lang",
+    "delivery/inspection.lang", "reader/exchange.lang", "reader/agreement.lang",
+    "reader/originals.lang", "reader/prompts.lang", "reader/compare.lang",
+    "delivery/account.lang", "delivery/decision.lang", "delivery/attempt.lang",
+    "build/check/vector-base.lang", "search/profiles.lang", "search/rows.lang",
+    "search/domain.lang", "build/check/embedding-base.lang",
+    "worked/inspect.lang", "worked/current.lang", "worked/there.lang", NULL
+  };
+  const char *client[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang",
+    "test/terminal/pixels.lang", "test/terminal/samples.lang",
+    "test/worked/words.lang", "test/worked/vectors.lang", "test/worked/score-law.lang",
+    "test/worked/survey.lang", "test/worked/collect.lang", "test/worked/recordings.lang",
+    "test/worked/rank.lang", "test/worked/locate.lang", "test/worked/citations.lang",
+    "test/worked/steps.lang", "test/worked/scenes.lang", "test/worked/show.lang",
+    "test/worked/viewports.lang", "test/worked/review-law.lang", "test/worked/questions.lang",
+    "test/worked/readings.lang", "test/worked/inspect.lang", "test/worked/transport.lang",
+    "test/worked/current-law.lang", "test/worked/draft.lang", "test/worked/click.lang",
+    "test/worked/draft-law.lang", "test/worked/interference.lang", "test/worked/audit.lang",
+    "test/worked/events.lang", "test/worked/readback.lang", "test/worked/delivery.lang",
+    "test/worked/uncertain.lang", "test/worked/review.lang", "test/worked/complete.lang", NULL
+  };
+  if (embedding_sources() && assemble("build/check/worked-lib.lang", library) &&
+      assemble("build/check/worked-use.lang", client))
+    proof_suite("worked", "worked", "build/check/worked-lib.lang",
+                "build/check/worked-use.lang", 41);
+}
+
 static int scalar(const char *s) {
   size_t n = strspn(s, "0123456789");
   return n && n <= 20 && !strcmp(s + n, "\n") &&
@@ -936,8 +976,10 @@ int main(int argc, char **argv) {
   int authority_only = argc >= 2 && !strcmp(argv[1], "--authority");
   int delivery_only = argc >= 2 && !strcmp(argv[1], "--delivery");
   int reader_only = argc >= 2 && !strcmp(argv[1], "--reader");
+  int worked_only = argc >= 2 && !strcmp(argv[1], "--worked");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                delivery_only || reader_only || (argc >= 2 && !strcmp(argv[1], "--store"));
+                delivery_only || reader_only || worked_only ||
+                (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
   trace = fopen(cell_only ? "build/check/cells.txt" :
@@ -947,6 +989,7 @@ int main(int argc, char **argv) {
                 authority_only ? "build/check/authority.txt" :
                 delivery_only ? "build/check/delivery.txt" :
                 reader_only ? "build/check/reader.txt" :
+                worked_only ? "build/check/worked.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -957,6 +1000,7 @@ int main(int argc, char **argv) {
     else if (authority_only) authority();
     else if (delivery_only) delivery();
     else if (reader_only) reader();
+    else if (worked_only) worked();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -987,6 +1031,7 @@ int main(int argc, char **argv) {
   authority();
   delivery();
   reader();
+  worked();
   store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");

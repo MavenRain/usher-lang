@@ -1,0 +1,4 @@
+def replayWithoutAsking : Proof (Path (List Write)
+  (writes draftNumber (traceAt ordinary keepRun lostAfter))
+  (cons draftWrite (cons draftWrite (nil Write)))) :=
+  refl (cons draftWrite (cons draftWrite (nil Write)))

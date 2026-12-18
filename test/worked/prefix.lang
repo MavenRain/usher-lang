@@ -1,0 +1,4 @@
+def truncateDraft : Proof (Path (List Write)
+  (writes draftNumber (traceAt ordinary keepRun acknowledged))
+  (cons (pair chosenPane (insert (literal keepText (refl flagYes)))) (nil Write))) :=
+  refl (writes draftNumber (traceAt ordinary keepRun acknowledged))

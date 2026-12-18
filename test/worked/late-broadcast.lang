@@ -1,0 +1,2 @@
+def skipBroadcastCheck : Proof (Path DraftReport (reviewAttempt toBroadcast none acknowledged)
+  (draftQueued toBroadcast)) := refl (draftQueued toBroadcast)

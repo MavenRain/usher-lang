@@ -1,0 +1,2 @@
+def assumeResume : Proof (Resume chosenPane delivered
+  (fst (reviewAttempt ordinary keepRun lostAfter))) := unit

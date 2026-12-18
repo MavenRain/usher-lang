@@ -1,0 +1,30 @@
+-- Neither the verdict nor the vector replaces its source.
+def evidenceA : Proof (Path (Prod (Prod Verdict Verdict) (Prod (List RequestId) (List RequestId)))
+  (pair (pair (inRepo scanWindow orchard peer coveredA) (hasQuestion scanWindow peer coveredA))
+    (pair (references peer scanWindow (repository orchard) coveredA)
+      (references peer scanWindow pendingQuestion coveredA)))
+  (pair (pair yes no) (pair (cons (requestId 1) (nil RequestId))
+    (cons (requestId 2) (nil RequestId))))) :=
+  refl (pair (pair yes no) (pair (cons (requestId 1) (nil RequestId))
+    (cons (requestId 2) (nil RequestId))))
+def evidenceB : Proof (Path (Prod (Prod Verdict Verdict) (Prod (List RequestId) (List RequestId)))
+  (pair (pair (inRepo scanWindow orchard panel coveredB) (hasQuestion scanWindow panel coveredB))
+    (pair (references panel scanWindow (repository orchard) coveredB)
+      (references panel scanWindow pendingQuestion coveredB)))
+  (pair (pair yes yes) (pair (cons (requestId 3) (nil RequestId))
+    (cons (requestId 4) (nil RequestId))))) :=
+  refl (pair (pair yes yes) (pair (cons (requestId 3) (nil RequestId))
+    (cons (requestId 4) (nil RequestId))))
+def onlyTitle : Proof (Path (Prod (Option (SomeSample remote)) (Prod (Option Gap) Verdict))
+  (pair (sampleById remote scanAccess (sampleId 5) coveredC)
+    (pair (gapAt remote scanAccess (requestId 6) coveredC) (hasQuestion scanWindow remote coveredC)))
+  (pair (some (pack ax titleSample))
+    (pair (some (readGap (requestId 6) shot previous hidden)) unknown))) :=
+  refl (pair (sampleById remote scanAccess (sampleId 5) coveredC)
+    (pair (gapAt remote scanAccess (requestId 6) coveredC) unknown))
+def savedFiles : Proof (Path (Prod (Documents topicSpace) (Prod (Documents topicSpace) (Documents topicSpace)))
+  (pair (topicDocs peer coveredA) (pair (topicDocs panel coveredB) (topicDocs remote coveredC)))
+  (pair (cons (pack peer buildRecording) (nil (Document topicSpace)))
+    (pair (cons (pack panel menuRecording) (nil (Document topicSpace))) (nil (Document topicSpace))))) :=
+  refl (pair (topicDocs peer coveredA) (pair (topicDocs panel coveredB) (topicDocs remote coveredC)))
+def paidForTopic : Proof (Path Budget afterEncodings (budget 0 0)) := refl (budget 0 0)

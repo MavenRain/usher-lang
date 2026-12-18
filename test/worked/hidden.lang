@@ -1,0 +1,1 @@
+def notAskedIsNo : Proof (Path Verdict (hasQuestion scanWindow remote coveredC) no) := refl no

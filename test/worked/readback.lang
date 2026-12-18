@@ -1,0 +1,35 @@
+-- A fresh AX read at B after the request. The simulator may report
+-- the expected text or an empty buffer at the same recipient.
+def draftRedraw : Proof Event := redraw chosenPane bSurface
+def draftLog : Proof (List Event) := cons draftRedraw (fst delivered)
+def reviewHistory : Proof Hist := record draftLog clickLedger (refl (replay draftLog))
+def draftExtension : Proof (Extends delivered reviewHistory) :=
+  inc (pack (cons draftRedraw (nil Event)) (refl draftLog))
+def reviewScene : Proof SceneId := sceneId 19
+def draftCut : Proof Cut := cut reviewHistory reviewScene
+  (interval (moment 19) (moment 21) (refl flagYes)) (some (revision 4))
+def draftRequest : Proof Request := request buffer (moment 19) (some (revision 4))
+def reviewStamp : Proof Stamp :=
+  stamp (moment 19) (moment 20) (refl flagYes) (some (revision 4))
+def reviewTree : Proof (Option Text -> AX) := fun text => accessible (axTree 31) text none
+def echoReply : Proof (Option Text -> Result (Reply ax)) := fun text =>
+  success (Reply ax) (reply ax forChosen reviewScene (sampleId 31) reviewStamp buffer
+    (pair (element 31) (reviewTree text)))
+def echoSample : Proof (Option Text -> Sample chosenPane ax) := fun text =>
+  sample chosenPane ax (sampleId 31) reviewStamp buffer
+    (atChosen reviewScene) (element 31) (reviewTree text)
+def lookBack : Proof (Option Text -> Reinspection chosenPane delivered) :=
+  fun text => retainReading chosenPane delivered draftCut draftExtension ax draftRequest
+    (echoReply text) (echoSample text) (refl (readAX draftCut chosenPane draftRequest (echoReply text)))
+def reportedDraft : Proof (Result (Reply ax)) := echoReply (inputCandidate observedBytes)
+def draftSample : Proof (Sample chosenPane ax) := echoSample (inputCandidate observedBytes)
+def afterDraft : Proof (Reinspection chosenPane delivered) := lookBack (inputCandidate observedBytes)
+def afterEmpty : Proof (Reinspection chosenPane delivered) := lookBack (some blank)
+def observedAX : Proof ((s : Source) -> Sample chosenPane s -> Option Text) := fun s =>
+  fold (fun s => Sample chosenPane s -> Option Text)
+    (fun x => textOf (body chosenPane ax x)) (fun picture => none) s
+def observedDraft : Proof (Reinspection chosenPane delivered -> Option Text) := fun inspection =>
+  observedAX (sourceSeen chosenPane delivered inspection) (sampleSeen chosenPane delivered inspection)
+def matchesDraft : Proof (Reinspection chosenPane delivered -> Flag) := fun inspection =>
+  onOption Text Flag flagNo (fun text =>
+    answerOf (Path Text text draftText) (textDecision text draftText)) (observedDraft inspection)

@@ -1,0 +1,3 @@
+def discardPins : Proof ((u t : Target) -> (p : Path Target u t) -> (w : Ticket u) ->
+  Path (List Pin) (ticketPins? (ticketThere u t p w)) (nil Pin)) :=
+  fun u t p w => refl (nil Pin)

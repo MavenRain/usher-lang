@@ -1,0 +1,15 @@
+-- Both readers must report the same complete control. Matching
+-- kinds alone cannot establish which label is selected.
+def menuFacts : Proof PromptFacts := pair choiceKind (some (optionLabel keepText))
+def editorFacts : Proof PromptFacts := pair editorKind none
+def decisions : Proof (Path (Prod NextStep (Prod NextStep (Prod NextStep NextStep)))
+  (pair (decideStep questionText (some questionText) (pair (some menuFacts) (some menuFacts)))
+    (pair (decideStep questionText (some questionText) (pair (some editorFacts) (some editorFacts)))
+      (pair (decideStep questionText (some questionText) (pair (some menuFacts)
+        (some (pair choiceKind (some (optionLabel mark))))))
+        (decideStep questionText (some questionText)
+          (pair (some (pair choiceKind none)) (some (pair choiceKind none)))))))
+  (pair (selectManually (optionLabel keepText))
+    (pair prepareDraft (pair reviewAgain reviewAgain)))) :=
+  refl (pair (selectManually (optionLabel keepText))
+    (pair prepareDraft (pair reviewAgain reviewAgain)))

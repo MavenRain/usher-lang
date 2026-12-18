@@ -8,7 +8,8 @@ in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
 S7 adds [embeddings and choice](EMBEDDING.md).
 S8 checks [tickets and literal input](AUTHORITY.md),
-[simulated delivery](DELIVERY.md) and [reader exchange](READER.md).
+[simulated delivery](DELIVERY.md), [reader exchange](READER.md)
+and the [worked request](WORKED.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -70,6 +71,12 @@ consumer of the agreed facts can use either reader. The tests check
 all four faces of the dependent square. Agreement gives no guarantee
 of truth.
 
+The worked request chooses B from one frozen shortlist. A has the
+best topic score but no question. The inactive tab C has a title
+and an unresolved read. The client checks a menu and then a composer
+at B. It simulates a draft, reads B again and leaves the text for
+review. It checks all five intervening events in D8.
+
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
@@ -115,9 +122,9 @@ Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
 open. The completed relation records ordinary views and outcomes.
 Only the affine operations can pass on a ticket or the book.
-The simulated decision gives no host guarantee. The worked
-[terminal request](../design/DESIGN.md) and the remaining S8
-obligations are still open.
+The simulated decision gives no host guarantee. The remaining S8
+work includes the required first-class R3 derivations and storage
+checks.
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

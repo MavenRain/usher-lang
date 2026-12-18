@@ -1,0 +1,26 @@
+-- After inspecting the editor the user clicks B. The only call
+-- to current observes a route in the chosen scenario.
+def clickEvents : Proof (List Event) := cons (routing (single chosenPane))
+  (cons (notice (inr (pair chosenPane (fst editorSample)))) (nil Event))
+def clickLog : Proof (List Event) := cat Event clickEvents editorLog
+def clickLedger : Proof Ledger := pair (state editorRows recipient (epoch 2)) (nil Target)
+def clicked : Proof Hist := record clickLog clickLedger (refl (replay clickLog))
+def manualClick : Proof (Extends editorHistory clicked) := inc (pack clickEvents (refl clickLog))
+def keepRun : Proof (Option (RunIdOf chosenPane)) :=
+  some (runWitness chosenPane editorHistory (runId 5) (refl (found RunId (runId 5))))
+
+-- The request notice is part of the history only for an attempt.
+def draftScene : Proof SceneId := sceneId 17
+def draftNotice : Proof Event := notice (inl draftScene)
+def afterRequest : Proof (Hist -> Hist) := fun h =>
+  record (cons draftNotice (fst h)) (fst (snd h)) (ap (extendLog draftNotice) (snd (snd h)))
+def Scenario : Proof (Type 0) := Sigma (p : DeliverySpan) (Extends editorHistory (callStart p))
+def scenario : Proof ((h m : Hist) -> Extends editorHistory h -> (pre : List Ambient) ->
+  beforeStep h m pre -> Scenario) := fun h m ext pre before =>
+  pack (passage h m (afterRequest m) draftScene pre (nil Ambient) before
+    (refl (cons draftNotice (fst m)))) ext
+def atCurrent : Proof ((h : Hist) -> Extends editorHistory h -> Scenario) :=
+  fun h ext => scenario h h ext (nil Ambient) (refl (fst h))
+def ordinary : Proof Scenario := atCurrent clicked manualClick
+def delivered : Proof Hist := afterRequest clicked
+def onA : Proof Scenario := atCurrent editorHistory (idleCut editorHistory)

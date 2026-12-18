@@ -16,6 +16,9 @@ The same pane has a new epoch, so delivery fails. Lose the reply to
 a valid request and see why the caller must inspect the pane again.
 [Compare two readers](docs/READER.md) that agree a choice is needed
 but disagree about the selected option.
+[Follow the worked request](docs/WORKED.md) from a frozen search to
+a draft left for review. The best topic score belongs to the pane
+that is still building. Only the other visible pane has a question.
 
 **S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
 with a fixed query. Keep every tied source. See how a model revision
@@ -64,6 +67,7 @@ without lattice assumptions.
 | Check a proposed input attempt | `make check-authority` | [Refuse a stale ticket](test/authority/gate.lang). |
 | Check a simulated delivery | `make check-delivery` | [Inspect the pane again before a separate submit](test/delivery/inspection.lang). |
 | Compare a tree and a screenshot | `make check-reader` | [Ask about prompt kind alone](test/reader/consumers.lang). |
+| Follow one request through readback | `make check-worked` | [Check the five intervening events](docs/WORKED.md#five-intervening-events). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

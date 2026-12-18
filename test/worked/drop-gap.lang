@@ -1,0 +1,2 @@
+def noHiddenRead : Proof (Path (Option Gap) (gapAt remote scanAccess (requestId 6) coveredC)
+  none) := refl (absent Gap)

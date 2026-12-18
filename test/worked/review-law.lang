@@ -1,0 +1,10 @@
+def croppedAfterReveal : Proof (Completed (Result (Sample chosenPane shot))
+  (readAct shownHistory menuCut (idleCut shownHistory) chosenPane shot menuRequest menuReply)
+  shownHistory (success (Sample chosenPane shot) menuSample) shownHistory) :=
+  inc (pair (refl shownHistory)
+    (refl (pair (success (Sample chosenPane shot) menuSample) shownHistory)))
+def renewedImage : Proof (Completed (Result (Sample chosenPane shot))
+  (readAct shownHistory editorCut changeToEditor chosenPane shot editorRequest editorReply)
+  shownHistory (success (Sample chosenPane shot) editorSample) editorHistory) :=
+  inc (pair (refl shownHistory)
+    (refl (pair (success (Sample chosenPane shot) editorSample) editorHistory)))

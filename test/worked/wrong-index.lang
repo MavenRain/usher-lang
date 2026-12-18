@@ -1,0 +1,2 @@
+def takeCurrentByName : Proof ((u t : Target) -> Ticket u -> Ticket t) :=
+  fun u t w => w

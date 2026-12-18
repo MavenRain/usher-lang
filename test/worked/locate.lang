@@ -1,0 +1,25 @@
+-- The inventory includes the unreported area. The reads leave the
+-- route on A. All three rows survive in the same frozen catalog.
+def scanPreserved : Proof (Path (Prod (Result Inventory) (Prod Inventory (Prod Budget Route)))
+  (pair surveyed (pair (fst orchardFreeze) (pair (remaining orchardFreeze) (focused scanHistory))))
+  (pair (success Inventory scanInventory)
+    (pair scanInventory (pair (budget 3 15) (single peer))))) :=
+  refl (pair surveyed (pair (fst orchardFreeze) (pair (remaining orchardFreeze) (focused scanHistory))))
+def completedScan : Proof (Completed (Result SearchResult) orchardGather scanHistory
+  (success SearchResult (pair scanInventory orchardCatalog)) scanHistory) :=
+  inc (pack (pair (success Inventory scanInventory) scanHistory)
+    (pair (inc (pair (refl scanHistory)
+      (refl (pair (success Inventory scanInventory) scanHistory))))
+      (inc (pair (refl scanHistory)
+        (refl (pair (success SearchResult (pair scanInventory orchardCatalog)) scanHistory))))))
+def supportedRows : Proof (Path (List (Prod Target Judged)) (observedRows orchardSearch)
+  (cons (pair peer (pair no (some (fin 20001 19600))))
+    (cons (pair panel (pair yes (some (fin 20001 18900))))
+      (cons (pair remote (pair unknown none)) (nil (Prod Target Judged)))))) :=
+  refl (observedRows orchardSearch)
+def onlySupported : Proof (Path (Prod Shortlist Target)
+  (pair (rank orchardSearch) chosenPane)
+  (pair (pair (cons (scoreGroup (fin 20001 18900) panel (nil Target)) (nil Group))
+    (nil Target)) panel)) := refl (pair (rank orchardSearch) chosenPane)
+def selectedInRank : Proof (Occurs Target chosenPane (shortlisted (rank orchardSearch))) :=
+  chosenPosition (rank orchardSearch) orchardMember

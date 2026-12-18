@@ -1,0 +1,2 @@
+def reuseOldTicket : Proof (Path DraftReport (reviewAttempt reuseSlot none acknowledged)
+  (draftQueued reuseSlot)) := refl (draftQueued reuseSlot)

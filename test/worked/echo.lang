@@ -1,0 +1,2 @@
+def inferEcho : Proof (Path (Option Text) (observedDraft afterEmpty) (some draftText)) :=
+  refl (found Text draftText)

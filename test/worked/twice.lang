@@ -1,0 +1,3 @@
+def typeTwice : Proof ((u t : Target) -> Path Target u t -> Ticket u ->
+  Prod (Ticket t) (Ticket t)) :=
+  fun u t p w => pair (ticketThere u t p w) (ticketThere u t p w)

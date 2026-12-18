@@ -1,0 +1,2 @@
+def otherQuestion : Proof (Path NextStep (nextStep chosenPane questionText changedQuestion)
+  prepareDraft) := refl prepareDraft

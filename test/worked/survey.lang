@@ -1,0 +1,34 @@
+-- A is peer, B is panel and C is remote. The active tab contains
+-- A and B. C has an inactive tab. Route changes are explicit events.
+def bSurface : Proof Surface := surface here flagYes view orchard (some (runId 5))
+def cSurface : Proof Surface := surface behind flagNo view orchard none
+def scanRows : Proof LiveMap := cons (pair peer neighboring)
+  (cons (pair panel bSurface) (cons (pair remote cSurface) (nil Row)))
+def scanLog : Proof (List Event) :=
+  cons (routing (single peer)) (cons (arrive peer neighboring)
+    (cons (arrive panel bSurface) (cons (arrive remote cSurface) (nil Event))))
+def scanLedger : Proof Ledger := pair (state scanRows (single peer) (epoch 1)) (nil Target)
+def scanHistory : Proof Hist := record scanLog scanLedger (refl (replay scanLog))
+def surveyCut : Proof Cut := cut scanHistory currentScene span (some (revision 1))
+def permittedAX : Proof Area := pair (pair appA winA) ax
+def permittedShot : Proof Area := pair (pair appA winA) shot
+def otherWindow : Proof Area := pair (pair appA (window 6)) ax
+def scanPlan : Proof Plan :=
+  cons permittedAX (cons permittedShot (cons otherWindow (nil Area)))
+def visibleTitle : Proof Hint := hint currentScene (rect 12 1 2 1) (inl orchard)
+def orchardReport : Proof (Result SurveyReport) := success SurveyReport
+  (pair currentScene (pair early
+    (cons (pair permittedAX (success Findings
+      (pair (cons peer (cons remote (nil Target))) (cons visibleTitle (nil Hint)))))
+    (cons (pair permittedShot (success Findings
+      (pair (cons panel (nil Target)) (nil Hint)))) (nil Inspection)))))
+def surveyed : Proof (Result Inventory) := survey surveyCut scanPlan orchardReport
+def scanCoverage : Proof (Option (Result Unit) -> Coverage) := fun last =>
+  cons (pair permittedAX (some (success Unit unit)))
+    (cons (pair permittedShot (some (success Unit unit)))
+      (cons (pair otherWindow last) (nil InspectionStatus)))
+def coverageOf : Proof (Inventory -> Coverage) := fun i => fst (snd (snd i))
+def completeScan : Proof Coverage := scanCoverage (some (success Unit unit))
+def scanInventory : Proof Inventory := inventory
+  (targetSet (cons peer (cons panel (cons remote (nil Target)))) (refl flagYes))
+  (cons visibleTitle (nil Hint)) (scanCoverage none) early

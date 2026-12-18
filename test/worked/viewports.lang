@@ -1,0 +1,47 @@
+-- Take the current viewport at scroll 9. The two source requests
+-- at each revision have different samples and request IDs.
+def forChosen : Proof (List Target) := cons chosenPane (nil Target)
+def atChosen : Proof (SceneId -> Binding chosenPane) := fun scene =>
+  associate chosenPane chosenPane scene (refl chosenPane)
+def axControl : Proof (Text -> AX) := fun text => accessible (axTree 27) (some text) none
+def menuControl : Proof Text := cons (fin 1112064 63) (cons (fin 1112064 58) keepText)
+def editorControl : Proof Text := cons (fin 1112064 62) blank
+def menuAX : Proof (Sample chosenPane ax) := sample chosenPane ax (sampleId 11) menuStamp
+  buffer (atChosen menuScene) (element 27) (axControl menuControl)
+def menuTree : Proof (Original chosenPane ax) :=
+  bindRecording chosenPane ax menuCut
+    (pack menuRequest (pack (success (Reply ax)
+      (reply ax forChosen menuScene (sampleId 11) menuStamp buffer
+        (pair (element 27) (axControl menuControl))))
+      (pack menuAX (refl (success (Sample chosenPane ax) menuAX)))))
+    (observed chosenPane ax (requestId 11) menuRequest sealedPolicy menuAX none)
+    (refl (recordIndex chosenPane
+      (observed chosenPane ax (requestId 11) menuRequest sealedPolicy menuAX none)))
+def menuReply : Proof (Result (Reply shot)) := success (Reply shot)
+  (reply shot forChosen menuScene (sampleId 12) menuStamp buffer (pack windowLink fullPixels))
+def menuSample : Proof (Sample chosenPane shot) := sample chosenPane shot (sampleId 12)
+  menuStamp buffer (atChosen menuScene) windowLink cropped
+def menuShot : Proof (Reading chosenPane menuCut shot) := pack menuRequest
+  (pack menuReply (pack menuSample (refl (snapshot menuCut chosenPane menuRequest menuReply))))
+
+def editorAX : Proof (Sample chosenPane ax) := sample chosenPane ax (sampleId 21) editorStamp
+  buffer (atChosen editorScene) (element 27) (axControl editorControl)
+def editorTree : Proof (Original chosenPane ax) :=
+  bindRecording chosenPane ax editorCut
+    (pack editorRequest (pack (success (Reply ax)
+      (reply ax forChosen editorScene (sampleId 21) editorStamp buffer
+        (pair (element 27) (axControl editorControl))))
+      (pack editorAX (refl (success (Sample chosenPane ax) editorAX)))))
+    (observed chosenPane ax (requestId 21) editorRequest sealedPolicy editorAX none)
+    (refl (recordIndex chosenPane
+      (observed chosenPane ax (requestId 21) editorRequest sealedPolicy editorAX none)))
+def editorPixels : Proof (Pixels 4 2) := fun xy =>
+  fold (fun j => RGBA) outside
+    (fold (fun i => RGBA) outside light dark outside (fst xy)) (snd xy)
+def editorReply : Proof (Result (Reply shot)) := success (Reply shot)
+  (reply shot forChosen editorScene (sampleId 22) editorStamp buffer (pack windowLink editorPixels))
+def editorSample : Proof (Sample chosenPane shot) := sample chosenPane shot (sampleId 22)
+  editorStamp buffer (atChosen editorScene) windowLink (crop fullRect boxA intoPane editorPixels)
+def editorShot : Proof (Reading chosenPane editorCut shot) := pack editorRequest
+  (pack editorReply (pack editorSample
+    (refl (snapshot editorCut chosenPane editorRequest editorReply))))

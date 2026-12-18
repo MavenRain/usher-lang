@@ -1,0 +1,2 @@
+def sendToA : Proof (Path DraftReport (reviewAttempt onA keepRun acknowledged)
+  (draftQueued onA)) := refl (draftQueued onA)

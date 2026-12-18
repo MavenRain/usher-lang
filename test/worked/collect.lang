@@ -1,0 +1,60 @@
+-- Private recording. Each model request has a one-byte symbol
+-- in this fixture. Judgment replies are one byte each.
+def sealedPolicy : Proof Policy := policy (cons recordedModel (nil ModelId)) flagYes (moment 40)
+def scanAccess : Proof Access := access (moment 8) recordedModel
+def scanWindow : Proof EvidenceWindow :=
+  windowAt scanAccess currentScene buffer (moment 3) (revision 1)
+def symbolBytes : Proof (Byte -> Bytes) := fun b => cons b (nil Byte)
+def verdictTask : Proof ((s : Source) -> Condition -> Byte -> Byte -> SomeInquiry s) :=
+  fun s c requestByte answerByte => pack judgment
+    (inquire s judgment (model s recordedModel (revision 2)) (askCondition s c)
+      (symbolBytes requestByte) 1 (success Bytes (symbolBytes answerByte)))
+def buildRange : Proof TextRange := textRange 0 28 (refl flagYes)
+def buildAX : Proof AX := accessible (axTree 21) (some buildText) (some buildRange)
+def buildOrder : Proof (RequestId -> SampleId -> SomeInquiry ax -> Order) :=
+  fun id i task => order ax id previous sealedPolicy
+    (success (Reply ax) (reply ax (cons peer (nil Target)) currentScene i early buffer
+      (pair (element 21) buildAX))) (some task)
+def buildOrders : Proof (List Order) :=
+  cons (buildOrder (requestId 1) (sampleId 1)
+    (verdictTask ax (repository orchard) (fin 256 1) (fin 256 1)))
+  (cons (buildOrder (requestId 2) (sampleId 2)
+    (verdictTask ax pendingQuestion (fin 256 2) (fin 256 2))) (nil Order))
+def menuOrder : Proof (RequestId -> SampleId -> SomeInquiry shot -> Order) :=
+  fun id i task => order shot id previous sealedPolicy
+    (success (Reply shot) (reply shot (cons panel (nil Target)) currentScene i early buffer
+      (pack windowLink fullPixels))) (some task)
+def menuOrders : Proof (List Order) :=
+  cons (menuOrder (requestId 3) (sampleId 3)
+    (verdictTask shot (repository orchard) (fin 256 3) (fin 256 1)))
+  (cons (menuOrder (requestId 4) (sampleId 4)
+    (verdictTask shot pendingQuestion (fin 256 4) (fin 256 1))) (nil Order))
+def titleAX : Proof AX := accessible (axTree 22) (some orchard) (some (textRange 0 7 (refl flagYes)))
+def titleSample : Proof (Sample remote ax) :=
+  sample remote ax (sampleId 5) early label (associate remote remote currentScene (refl remote))
+    (element 22) titleAX
+def inactiveOrders : Proof (List Order) :=
+  cons (order ax (requestId 5) (request label (moment 3) (some (revision 1))) sealedPolicy
+    (success (Reply ax) (reply ax (cons remote (nil Target)) currentScene (sampleId 5)
+      early label (pair (element 22) titleAX))) none)
+  (cons (order shot (requestId 6) previous sealedPolicy (failure (Reply shot) denied) none) (nil Order))
+def orchardOrders : Proof Requests := fun t =>
+  flagIf (sameTarget t peer) buildOrders
+    (flagIf (sameTarget t panel) menuOrders
+      (flagIf (sameTarget t remote) inactiveOrders (nil Order)))
+
+-- Seven funded calls. The failure argument belongs to this recording.
+-- It is never needed for the four judgments or the three encodings.
+def scanFunds : Proof Budget := budget 7 23
+def orchardGather : Proof (Interaction (Result SearchResult)) :=
+  gather scanHistory surveyCut (idleCut scanHistory) scanPlan orchardReport
+    surveyCut (idleCut scanHistory) orchardOrders timeout scanFunds
+def collected : Proof (Result Frozen) := continueWith Inventory Frozen surveyed
+  (collectAt surveyCut scanPlan orchardOrders timeout scanFunds)
+def frozenAnswer : Proof (Option Frozen) :=
+  either (fun f => none) (fun z => some z) collected
+def orchardFreeze : Proof Frozen := getPresent Frozen frozenAnswer (refl flagYes)
+def orchardCatalog : Proof Catalog := catalogOf orchardFreeze
+def coveredA : Proof (Evidence peer) := snd orchardCatalog (pack peer (refl flagYes))
+def coveredB : Proof (Evidence panel) := snd orchardCatalog (pack panel (refl flagYes))
+def coveredC : Proof (Evidence remote) := snd orchardCatalog (pack remote (refl flagYes))

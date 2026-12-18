@@ -1,0 +1,16 @@
+-- Both tapes project to the same result and history. Neither is a
+-- reason to resend. The next operation is an independent inspection.
+def lostReplies : Proof (Path (Prod DraftReport DraftReport)
+  (pair (reviewAttempt ordinary keepRun lostBefore) (reviewAttempt ordinary keepRun lostAfter))
+  (pair (draftUncertain none) (draftUncertain (some draftWrite)))) :=
+  refl (pair (draftUncertain none) (draftUncertain (found Write draftWrite)))
+def noAnswerBefore : Proof (Completed (Outcome chosenPane) (clickAndType ordinary keepRun lostBefore)
+  editorHistory (uncertain chosenPane draftNumber) delivered) :=
+  inc (pair (refl editorHistory) (refl (pair (uncertain chosenPane draftNumber) delivered)))
+def noAnswerAfter : Proof (Completed (Outcome chosenPane) (clickAndType ordinary keepRun lostAfter)
+  editorHistory (uncertain chosenPane draftNumber) delivered) :=
+  inc (pair (refl editorHistory) (refl (pair (uncertain chosenPane draftNumber) delivered)))
+def reviewIfMissing : Proof (Resume chosenPane delivered (fst (reviewAttempt ordinary keepRun lostBefore))) :=
+  afterEmpty
+def reviewIfPresent : Proof (Resume chosenPane delivered (fst (reviewAttempt ordinary keepRun lostAfter))) :=
+  afterDraft

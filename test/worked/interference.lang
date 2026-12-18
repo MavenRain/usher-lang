@@ -1,0 +1,49 @@
+-- Histories and tapes use newest first. The same event sequence
+-- can precede current or intervene between issue and the live check.
+def sinceClick : Proof (List Ambient -> List Event) :=
+  fun es => cat Event (desktopEvents es) clickLog
+def beforeIssue : Proof ((es : List Ambient) -> (h : Hist) ->
+  beforeStep clicked h es -> Scenario) := fun es h path =>
+  atCurrent h (extendTwice editorHistory clicked h manualClick (inc (pack (desktopEvents es) path)))
+def afterIssue : Proof ((es : List Ambient) -> (h : Hist) ->
+  beforeStep clicked h es -> Scenario) :=
+  fun es h => scenario clicked h manualClick es
+
+-- B to A to B leaves the target and the run intact.
+def detour : Proof (List Ambient) :=
+  cons (external (routing recipient)) (cons (external (routing (single peer))) (nil Ambient))
+def backOnB : Proof Hist := record (sinceClick detour)
+  (pair (state editorRows recipient (epoch 4)) (nil Target)) (refl (replay (sinceClick detour)))
+def roundTripToA : Proof Scenario := afterIssue detour backOnB (refl (sinceClick detour))
+
+-- Retiring B clears its route. The new pane even has the same
+-- title, place, viewport and run number. Its incarnation is fresh.
+def swapPane : Proof (List Ambient) :=
+  cons (external (routing (single replacement)))
+    (cons (external (arrive replacement bSurface))
+      (cons (external (retire chosenPane)) (nil Ambient)))
+def replaced : Proof Hist := record (sinceClick swapPane)
+  (pair (state (cons (pair replacement bSurface) besideB) (single replacement) (epoch 4))
+    (cons panel (nil Target))) (refl (replay (sinceClick swapPane)))
+def onReplacement : Proof Scenario := beforeIssue swapPane replaced (refl (sinceClick swapPane))
+def reuseSlot : Proof Scenario := afterIssue swapPane replaced (refl (sinceClick swapPane))
+
+def routeChange : Proof (Route -> List Ambient) := fun r => cons (external (routing r)) (nil Ambient)
+def fieldLog : Proof (List Event) := sinceClick (routeChange field)
+def searchField : Proof Hist := record fieldLog
+  (pair (state editorRows field (epoch 3)) (nil Target)) (refl (replay fieldLog))
+def multiLog : Proof (List Event) := sinceClick (routeChange broadcast)
+def bothPanes : Proof Hist := record multiLog
+  (pair (state editorRows broadcast (epoch 3)) (nil Target)) (refl (replay multiLog))
+def inField : Proof Scenario := beforeIssue (routeChange field) searchField (refl fieldLog)
+def toField : Proof Scenario := afterIssue (routeChange field) searchField (refl fieldLog)
+def inBroadcast : Proof Scenario := beforeIssue (routeChange broadcast) bothPanes (refl multiLog)
+def toBroadcast : Proof Scenario := afterIssue (routeChange broadcast) bothPanes (refl multiLog)
+
+-- Only the run disappears. Focus and incarnation stay fixed.
+def survivor : Proof Surface := surface here flagYes view orchard none
+def exitEvent : Proof (List Ambient) := cons (external (redraw chosenPane survivor)) (nil Ambient)
+def noHarness : Proof Hist := record (sinceClick exitEvent)
+  (pair (state (cons (pair panel survivor) besideB) recipient (epoch 2)) (nil Target))
+  (refl (replay (sinceClick exitEvent)))
+def afterExit : Proof Scenario := afterIssue exitEvent noHarness (refl (sinceClick exitEvent))

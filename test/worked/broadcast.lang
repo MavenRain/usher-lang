@@ -1,0 +1,2 @@
+def typeToBoth : Proof (Path DraftReport (reviewAttempt inBroadcast keepRun acknowledged)
+  (draftQueued inBroadcast)) := refl (draftQueued inBroadcast)

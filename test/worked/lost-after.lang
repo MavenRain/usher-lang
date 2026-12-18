@@ -1,0 +1,2 @@
+def inferReceipt : Proof (Path (Outcome chosenPane) (fst (reviewAttempt ordinary keepRun lostAfter))
+  (queued chosenPane draftReceipt)) := refl (queued chosenPane draftReceipt)

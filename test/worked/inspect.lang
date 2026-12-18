@@ -1,0 +1,29 @@
+-- A question without the highlighted label is not the menu reading.
+def highlighted : Proof (Path (Prod (Option Text) (Prod (Projections PromptFacts) NextStep))
+  (pair (askedQuestion chosenPane menuReading)
+    (pair (readerViews chosenPane (fst menuReading)) (nextStep chosenPane questionText menuReading)))
+  (pair (some questionText)
+    (pair (pair (some menuFacts) (some menuFacts)) (selectManually (optionLabel keepText))))) :=
+  refl (pair (askedQuestion chosenPane menuReading)
+    (pair (readerViews chosenPane (fst menuReading)) (nextStep chosenPane questionText menuReading)))
+def nowEditable : Proof (Path (Prod (Option Text) (Prod (Projections PromptFacts) NextStep))
+  (pair (askedQuestion chosenPane editorReading)
+    (pair (readerViews chosenPane (fst editorReading)) (nextStep chosenPane questionText editorReading)))
+  (pair (some questionText) (pair (pair (some editorFacts) (some editorFacts)) prepareDraft))) :=
+  refl (pair (askedQuestion chosenPane editorReading)
+    (pair (readerViews chosenPane (fst editorReading)) (nextStep chosenPane questionText editorReading)))
+def inspectOnDoubt : Proof ((t : Target) -> (expected : Text) -> (r : QuestionRead t) ->
+  Path (Option Text) (askedQuestion t r) none ->
+  Path NextStep (nextStep t expected r) reviewAgain) :=
+  fun t expected r missing =>
+    line (fun i => decideStep expected (at missing i) (readerViews t (fst r)))
+def inspectConflicts : Proof (Path (Prod NextStep (Prod NextStep (Prod NextStep NextStep)))
+  (pair (nextStep chosenPane questionText staleReading)
+    (pair (nextStep chosenPane questionText disputedReading)
+      (pair (nextStep chosenPane questionText changedQuestion)
+        (nextStep chosenPane questionText missingReading))))
+  (pair reviewAgain (pair reviewAgain (pair reviewAgain reviewAgain)))) :=
+  refl (pair reviewAgain (pair reviewAgain (pair reviewAgain reviewAgain)))
+def inspectRevision : Proof (Path NextStep
+  (nextStep chosenPane questionText earlierEditor) reviewAgain) :=
+  inspectOnDoubt chosenPane questionText earlierEditor (refl (absent Text))

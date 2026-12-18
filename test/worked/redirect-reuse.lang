@@ -1,0 +1,2 @@
+def sendToNewPane : Proof (Path DraftReport (reviewAttempt onReplacement keepRun acknowledged)
+  (draftQueued onReplacement)) := refl (draftQueued onReplacement)

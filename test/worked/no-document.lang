@@ -1,0 +1,2 @@
+def dropMenuSource : Proof (Path (Documents topicSpace)
+  (topicDocs panel coveredB) (nil (Document topicSpace))) := refl (nil (Document topicSpace))

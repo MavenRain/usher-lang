@@ -1,0 +1,4 @@
+def ignoreInterference : Proof (Completed (Outcome chosenPane)
+  (clickAndType roundTripToA keepRun acknowledged) editorHistory
+  (refused chosenPane changed) delivered) :=
+  inc (pair (refl editorHistory) (refl (pair (refused chosenPane changed) delivered)))

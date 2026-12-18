@@ -1,0 +1,6 @@
+-- Check both points in the same space before using the recordings.
+def topicScores : Proof (Path (Prod Score Score)
+  (pair (similarity topicSpace topicVector buildVector)
+    (similarity topicSpace topicVector menuVector))
+  (pair (fin 20001 19600) (fin 20001 18900))) :=
+  refl (pair (fin 20001 19600) (fin 20001 18900))

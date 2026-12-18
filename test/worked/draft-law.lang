@@ -1,0 +1,7 @@
+-- The checked bytes include every space and the final period.
+def exactRequest : Proof (Path (Prod (Option Literal) Input)
+  (pair (decodeLiteral observedBytes) draftInput)
+  (pair (some (literal draftText (refl flagYes))) (insert (literal draftText (refl flagYes))))) :=
+  refl (pair (decodeLiteral observedBytes) draftInput)
+def clickOnB : Proof (Path (Prod Route Epoch) (pair (focused clicked) (epochOf (end clicked)))
+  (pair recipient (epoch 2))) := refl (pair recipient (epoch 2))

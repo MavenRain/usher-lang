@@ -1,0 +1,2 @@
+def skipQuote : Proof (Path NextStep (nextStep chosenPane questionText missingReading)
+  prepareDraft) := refl prepareDraft

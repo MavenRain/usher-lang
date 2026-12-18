@@ -1,0 +1,21 @@
+-- Neither failure arm gets as far as a delivery. The simulator
+-- keeps the mismatch witness while the caller gets a refusal.
+def stopOnFailure : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) -> (f : Failure) ->
+  Path (Prod (Outcome t) Hist)
+    (pair (thereOutcome t x p (unavailableHere t x p f)) (thereEnd t x p (unavailableHere t x p f)))
+    (pair (refused t f) (callStart p))) :=
+  fun t x p f => refl (pair (refused t f) (callStart p))
+def stopOnMismatch : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  (u : Target) -> (ne : Path Target u t -> Fin 0) ->
+  Path (Prod (Outcome t) Hist)
+    (pair (thereOutcome t x p (wrongTarget t x p u ne)) (thereEnd t x p (wrongTarget t x p u ne)))
+    (pair (refused t changed) (callStart p))) :=
+  fun t x p u ne => refl (pair (refused t changed) (callStart p))
+def actualTypeThere : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  (ext : Extends h (callStart p)) -> (guard : Option (RunIdOf t)) -> (mode : Primitive) ->
+  Completed (Outcome t) (typeThere t x h p ext guard mode) h
+    (thereOutcome t x p (thereSession t x h p ext guard mode))
+    (thereEnd t x p (thereSession t x h p ext guard mode))) :=
+  fun t x h p ext guard mode =>
+    inc (pair (refl h) (refl (pair (thereOutcome t x p (thereSession t x h p ext guard mode))
+      (thereEnd t x p (thereSession t x h p ext guard mode)))))

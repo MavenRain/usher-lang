@@ -1,0 +1,2 @@
+def inferRefusal : Proof (Path (Outcome chosenPane) (fst (reviewAttempt ordinary keepRun lostBefore))
+  (refused chosenPane changed)) := refl (refused chosenPane changed)

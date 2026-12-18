@@ -1,0 +1,2 @@
+def oldEpoch : Proof (Path DraftReport (reviewAttempt roundTripToA keepRun acknowledged)
+  (draftQueued roundTripToA)) := refl (draftQueued roundTripToA)

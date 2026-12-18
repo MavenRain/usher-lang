@@ -1,0 +1,28 @@
+-- Keep the question and the control separate. Both transcriptions
+-- must refer to the same request, channel and complete pane sample.
+def QuestionRead : Proof (Target -> Type 0) := fun t =>
+  Sigma (v : ReaderInputs t) (Sigma (o : Observation t)
+    (Path (RecordIndex t) (recordIndex t o) (recordIndex t (snd (originals t v)))))
+def askedQuestion : Proof ((t : Target) -> QuestionRead t -> Option Text) := fun t r =>
+  flagIf (inArea t (fst (fst r)) shot (snd (snd (fst r))))
+    (quoteOf t (fst (fst (fst (fst r)))) (fst (snd r))) none
+
+-- No branch grants input authority. A menu retains the selected
+-- label. Ambiguous controls and missing answers need a new reading.
+def NextStep : Proof (Type 0) := Sum Unit (Sum OptionLabel Unit)
+def reviewAgain : Proof NextStep := inl unit
+def selectManually : Proof (OptionLabel -> NextStep) := fun name => inr (inl name)
+def prepareDraft : Proof NextStep := inr (inr unit)
+def controlStep : Proof (PromptFacts -> NextStep) := fun facts =>
+  flagIf (isChoice (kindOf facts))
+    (onOption OptionLabel NextStep reviewAgain selectManually (snd facts))
+    (onOption OptionLabel NextStep prepareDraft (fun label => reviewAgain) (snd facts))
+def agreedStep : Proof (Projections PromptFacts -> NextStep) := fun views =>
+  either (fun equalViews => onOption PromptFacts NextStep reviewAgain controlStep (fst views))
+    (fun different => reviewAgain) (agree PromptFacts promptDecision views)
+def decideStep : Proof (Text -> Option Text -> Projections PromptFacts -> NextStep) :=
+  fun expected quote views => onOption Text NextStep reviewAgain
+    (fun text => either (fun equalText => agreedStep views) (fun other => reviewAgain)
+      (textDecision expected text)) quote
+def nextStep : Proof ((t : Target) -> Text -> QuestionRead t -> NextStep) :=
+  fun t expected r => decideStep expected (askedQuestion t r) (readerViews t (fst r))

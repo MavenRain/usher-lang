@@ -1,0 +1,23 @@
+-- The interaction ends at a read, including on either lost reply.
+-- All three completions keep the actual Outcome alongside the read.
+def leaveForReview : Proof (Completed Review
+  (readAfter acknowledged reportedDraft) editorHistory
+  (pair (queued chosenPane draftReceipt) (success (Sample chosenPane ax) draftSample))
+  reviewHistory) :=
+  joinRead (clickAndType ordinary keepRun acknowledged) (readForReview reportedDraft)
+    (queued chosenPane draftReceipt) (success (Sample chosenPane ax) draftSample)
+    typedAtB independentCheck
+def inspectIfLost : Proof (Completed Review
+  (readAfter lostAfter reportedDraft) editorHistory
+  (pair (uncertain chosenPane draftNumber) (success (Sample chosenPane ax) draftSample))
+  reviewHistory) :=
+  joinRead (clickAndType ordinary keepRun lostAfter) (readForReview reportedDraft)
+    (uncertain chosenPane draftNumber) (success (Sample chosenPane ax) draftSample)
+    noAnswerAfter independentCheck
+def inspectIfAbsent : Proof (Completed Review
+  (readAfter lostBefore (echoReply (some blank))) editorHistory
+  (pair (uncertain chosenPane draftNumber)
+    (success (Sample chosenPane ax) (echoSample (some blank)))) reviewHistory) :=
+  joinRead (clickAndType ordinary keepRun lostBefore) (readForReview (echoReply (some blank)))
+    (uncertain chosenPane draftNumber) (success (Sample chosenPane ax) (echoSample (some blank)))
+    noAnswerBefore (inspectionCompleted chosenPane delivered afterEmpty)

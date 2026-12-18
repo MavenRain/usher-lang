@@ -1,0 +1,4 @@
+def endAtAcceptance : Proof (Completed Review
+  (readAfter acknowledged reportedDraft) editorHistory
+  (pair (queued chosenPane draftReceipt) (success (Sample chosenPane ax) draftSample))
+  delivered) := leaveForReview

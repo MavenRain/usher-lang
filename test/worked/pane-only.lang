@@ -1,0 +1,2 @@
+def inferRunGuard : Proof (Path DraftReport (reviewAttempt afterExit none acknowledged)
+  (draftRefused afterExit)) := refl (draftRefused afterExit)
