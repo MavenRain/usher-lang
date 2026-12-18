@@ -1,0 +1,2 @@
+def missingHasAll : Proof (Matched panel noAXLabel PromptFacts allFields) :=
+  matching panel noAXLabel PromptFacts allFields promptDecision (refl flagYes)

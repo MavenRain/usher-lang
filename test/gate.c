@@ -493,6 +493,29 @@ static void delivery(void) {
                 "build/check/delivery-use.lang", 76);
 }
 
+static void reader(void) {
+  /* Use the checked Reading and its prerequisites. */
+  const char *library[] = {
+    "build/check/search-lib.lang", "search/extensions.lang",
+    "authority/ticket.lang", "authority/guard.lang", "authority/gate.lang",
+    "authority/literal.lang", "delivery/motion.lang", "delivery/issue.lang",
+    "delivery/trace.lang", "delivery/passage.lang", "delivery/post.lang",
+    "delivery/inspection.lang", "reader/exchange.lang", "reader/agreement.lang",
+    "reader/originals.lang", "reader/prompts.lang", "reader/compare.lang", NULL
+  };
+  const char *client[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
+    "test/terminal/pixels.lang", "test/terminal/samples.lang", "test/terminal/budget.lang",
+    "test/reader/square.lang", "test/reader/agreement.lang", "test/reader/records.lang",
+    "test/reader/inputs.lang", "test/reader/contexts.lang", "test/reader/projections.lang",
+    "test/reader/limits.lang", "test/reader/consumers.lang", "test/reader/consequences.lang", NULL
+  };
+  if (search_sources() && assemble("build/check/reader-lib.lang", library) &&
+      assemble("build/check/reader-use.lang", client))
+    proof_suite("reader", "reader", "build/check/reader-lib.lang",
+                "build/check/reader-use.lang", 59);
+}
+
 static int scalar(const char *s) {
   size_t n = strspn(s, "0123456789");
   return n && n <= 20 && !strcmp(s + n, "\n") &&
@@ -912,8 +935,9 @@ int main(int argc, char **argv) {
   int embedding_only = argc >= 2 && !strcmp(argv[1], "--embedding");
   int authority_only = argc >= 2 && !strcmp(argv[1], "--authority");
   int delivery_only = argc >= 2 && !strcmp(argv[1], "--delivery");
+  int reader_only = argc >= 2 && !strcmp(argv[1], "--reader");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                delivery_only || (argc >= 2 && !strcmp(argv[1], "--store"));
+                delivery_only || reader_only || (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
   trace = fopen(cell_only ? "build/check/cells.txt" :
@@ -922,6 +946,7 @@ int main(int argc, char **argv) {
                 embedding_only ? "build/check/embedding.txt" :
                 authority_only ? "build/check/authority.txt" :
                 delivery_only ? "build/check/delivery.txt" :
+                reader_only ? "build/check/reader.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -931,6 +956,7 @@ int main(int argc, char **argv) {
     else if (embedding_only) embedding();
     else if (authority_only) authority();
     else if (delivery_only) delivery();
+    else if (reader_only) reader();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -960,6 +986,7 @@ int main(int argc, char **argv) {
   review();
   authority();
   delivery();
+  reader();
   store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");

@@ -1,0 +1,1 @@
+def transcribeFailure : Proof (Holds (kindsAgree failedQuote)) := refl flagYes

@@ -1,0 +1,2 @@
+def changeProjectedFact : Proof ((F : Type 0) -> (a b : F) ->
+  Agreement F (pair (some a) (some b))) := fun F a b => refl a

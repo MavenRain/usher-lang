@@ -24,6 +24,7 @@ inputs and expected answers beside that file.
 | Finite score charts and archives | Both check, no exports, 10 refusals |
 | Ticket and literal library and client | Both check, no exports, 63 refusals |
 | Simulated delivery library and client | Both check, no exports, 76 refusals |
+| Reader exchange library and client | Both check, no exports, 59 refusals |
 | Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
@@ -156,6 +157,17 @@ both traces for a lost reply and a fresh issue before submit. Each
 passing program. The file and SQLite checks require the same error
 and declaration. The combined proofs have no ABI or IR entries.
 
+## Reader exchange
+
+Run `make check-reader` to repeat the [D7 checks](READER.md).
+The log is `build/check/reader.txt`. The [client](../test/reader)
+uses two checked reads and a recorded answer. It tests the exact
+optional facts, comparison of kind alone, arbitrary consumers, the
+dependent square and its four faces. The [controls](../test/reader/expect.txt)
+include mismatched records, failed projections and incorrect faces.
+Both the file and SQLite checks require the named error and declaration.
+The combined program has no ABI or IR entries.
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -166,14 +178,15 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 69 files, including 43 kernel files and ten combined programs |
-| Stored refusal controls | 636 matching error codes and empty definition graphs |
+| Accepted through SQLite | 70 files, including 43 kernel files and eleven combined programs |
+| Stored refusal controls | 695 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 12669 proof erasure checks |
+| Stored evaluation | 88 results and 14072 proof erasure checks |
 | Focused checks | 469 passed |
 
 The ticket and literal program adds 836 proof erasure checks.
 The delivery program adds 1455, including its dependencies.
+The reader program adds 1403, including its dependencies.
 The focused transaction cases still cover S3 through S7.
 
 S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new

@@ -1,0 +1,2 @@
+def unilateralAgreement : Proof ((F : Type 0) -> (a : F) ->
+  Agreement F (pair none (some a))) := fun F a => refl a

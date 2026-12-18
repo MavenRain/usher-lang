@@ -1,0 +1,1 @@
+def acceptOld : Proof (Holds (kindsAgree earlierRevision)) := refl flagYes

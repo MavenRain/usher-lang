@@ -1,0 +1,66 @@
+-- Compare records from one target. A pair must use distinct request
+-- and sample IDs, as in an S6 recording. Keep both original records
+-- even when the comparison fails.
+def readerViews : Proof ((t : Target) -> ReaderInputs t -> Projections PromptFacts) :=
+  fun t v => flagIf
+    (distinctFrom t (fst (originals t v)) (cons (snd (originals t v)) (nil (Observation t))))
+    (pair (fromAX t (fst v) (fst (snd v))) (fromShot t (fst v) (snd (snd v))))
+    (pair none none)
+def selectedViews : Proof ((t : Target) -> ReaderInputs t -> (F : Type 0) ->
+  (PromptFacts -> F) -> Projections F) := fun t v F select =>
+  projectBoth PromptFacts F select (readerViews t v)
+def Saved : Proof ((t : Target) -> ReaderInputs t -> Type 0 -> Type 0) :=
+  fun t v A => Sigma (kept : ReaderInputs t) (Prod (Path (ReaderInputs t) kept v) A)
+def compareReaders : Proof ((t : Target) -> (v : ReaderInputs t) -> (F : Type 0) ->
+  (select : PromptFacts -> F) -> DecisionOn F ->
+  Saved t v (Choice (Agreement F (selectedViews t v F select)))) :=
+  fun t v F select d => pack v (pair (refl v) (agree F d (selectedViews t v F select)))
+def canExchange : Proof ((t : Target) -> ReaderInputs t -> (F : Type 0) ->
+  (PromptFacts -> F) -> DecisionOn F -> Flag) := fun t v F select d =>
+  answerOf (Agreement F (selectedViews t v F select)) (snd (snd (compareReaders t v F select d)))
+
+-- Use the very witness returned by the decision. A negative arm
+-- cannot provide the proof needed to take this step.
+def answerWitness : Proof ((A : Type 0) -> (c : Choice A) ->
+  Holds (answerOf A c) -> A) := fun A c =>
+  fold (fun branch => Holds (answerOf A branch) -> A)
+    (fun a proof => a) (fun refute proof => absurd A (bitDisjoint proof)) c
+def Matched : Proof ((t : Target) -> ReaderInputs t -> (F : Type 0) ->
+  (PromptFacts -> F) -> Type 0) := fun t v F select =>
+  Saved t v (Success F (selectedViews t v F select))
+def matching : Proof ((t : Target) -> (v : ReaderInputs t) -> (F : Type 0) ->
+  (select : PromptFacts -> F) -> (d : DecisionOn F) ->
+  Holds (canExchange t v F select d) -> Matched t v F select) :=
+  fun t v F select d proof => pack v (pair (refl v)
+    (successOf F (selectedViews t v F select)
+      (answerWitness (Agreement F (selectedViews t v F select))
+        (snd (snd (compareReaders t v F select d))) proof)))
+
+-- Conversely, transport a proposed path back along its proof of
+-- both successes. A negative decision rules out every such match.
+def asAgreement : Proof ((F : Type 0) -> (v : Projections F) ->
+  Success F v -> Agreement F v) := fun F v proof =>
+  coe (fun i => Agreement F (at (fst (snd proof)) i)) one zero (snd (snd proof))
+def acceptGiven : Proof ((A : Type 0) -> (c : Choice A) -> A -> Holds (answerOf A c)) :=
+  fun A c a => fold (fun branch => Holds (answerOf A branch))
+    (fun x => refl flagYes)
+    (fun refute => absurd (Holds flagNo) (refute a)) c
+def matchAccepted : Proof ((t : Target) -> (v : ReaderInputs t) -> (F : Type 0) ->
+  (select : PromptFacts -> F) -> (d : DecisionOn F) -> Matched t v F select ->
+  Path Flag (canExchange t v F select d) flagYes) := fun t v F select d m =>
+  acceptGiven (Agreement F (selectedViews t v F select))
+    (snd (snd (compareReaders t v F select d)))
+    (asAgreement F (selectedViews t v F select) (snd (snd m)))
+
+-- Keep the context in Matched. Its Success component suffices for
+-- consumers, including those that use only the common kind.
+def factPath : Proof ((F : Type 0) -> (v : Projections F) -> (s : Success F v) ->
+  Path F (fst (fst s)) (snd (fst s))) := fun F v s => snd (snd s)
+def readerExchange : Proof ((F : Type 0) -> (v : Projections F) -> (s : Success F v) ->
+  (A : Type 0) -> (q : F -> A) -> Path A (q (fst (fst s))) (q (snd (fst s)))) :=
+  fun F v s A q => exchange F A (fst (fst s)) (snd (fst s)) q (factPath F v s)
+def readerPrefix : Proof ((F : Type 0) -> (v : Projections F) -> (s : Success F v) ->
+  (A : Type 0) -> (q : F -> A) ->
+  PathP (fun i => Path A (q (fst (fst s))) (q (at (factPath F v s) i)))
+    (refl (q (fst (fst s)))) (readerExchange F v s A q)) :=
+  fun F v s A q => prefix F A (fst (fst s)) (snd (fst s)) q (factPath F v s)

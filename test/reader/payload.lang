@@ -1,0 +1,3 @@
+def identifySources : Proof (Path (Observation panel)
+  (fst (recordedPair equalLabels)) (snd (recordedPair equalLabels))) :=
+  fullConsumer (Observation panel) (fun facts => fst (recordedPair equalLabels))

@@ -17,7 +17,7 @@ FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$
 HEADERS = $(wildcard src/*.h src/front/*.h src/cube/*.h src/store/*.h)
 
 .PHONY: build check check-terminal check-search check-embedding check-authority check-delivery
-.PHONY: check-clang clean force-sqlite-flags
+.PHONY: check-reader check-clang clean force-sqlite-flags
 
 build: build/langc build/fronttool
 
@@ -86,6 +86,10 @@ check-authority: build/langc build/gate
 check-delivery: build/langc build/gate
 	mkdir -p build/check
 	build/gate --delivery
+
+check-reader: build/langc build/gate
+	mkdir -p build/check
+	build/gate --reader
 
 check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/lower-test check-clang
 	rm -rf build/check

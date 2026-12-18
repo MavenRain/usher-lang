@@ -1,0 +1,56 @@
+-- Check the precise fields as well as both comparison decisions.
+def menuOf : Proof (Text -> Option PromptFacts) := fun text =>
+  some (pair choiceKind (some (optionLabel text)))
+def choiceOnly : Proof (Option PromptFacts) := some (pair choiceKind none)
+def editorOnly : Proof (Option PromptFacts) := some (pair editorKind none)
+def namedKeep : Proof (Option PromptFacts) := menuOf keepText
+def menuPair : Proof (Projections PromptFacts) := pair namedKeep namedKeep
+def ReaderOutcome : Proof (Type 0) := Prod (Projections PromptFacts) (Prod Flag Flag)
+def outcome : Proof (ReaderInputs panel -> ReaderOutcome) := fun v =>
+  pair (readerViews panel v) (fieldChecks v)
+def agreeKeep : Proof ReaderOutcome := pair menuPair allAgree
+def normalized : Proof (Path ReaderOutcome (outcome equalLabels) agreeKeep) := refl agreeKeep
+def normalizedPicture : Proof (Path ReaderOutcome (outcome spacedPicture) agreeKeep) := refl agreeKeep
+def changedReply : Proof (Path ReaderOutcome (outcome sameFactsNewReply) agreeKeep) := refl agreeKeep
+def exactWhitespace : Proof (Path ReaderOutcome (outcome rawLabels)
+  (pair (pair (menuOf spaced) namedKeep) kindOnly)) :=
+  refl (pair (pair (menuOf spaced) namedKeep) kindOnly)
+def differentNames : Proof (Path ReaderOutcome (outcome otherLabel)
+  (pair (pair namedKeep (menuOf mark)) kindOnly)) :=
+  refl (pair (pair namedKeep (menuOf mark)) kindOnly)
+def absentOnTree : Proof (Path ReaderOutcome (outcome noAXLabel)
+  (pair (pair choiceOnly namedKeep) kindOnly)) :=
+  refl (pair (pair choiceOnly namedKeep) kindOnly)
+def absentOnShot : Proof (Path ReaderOutcome (outcome noShotLabel)
+  (pair (pair namedKeep choiceOnly) kindOnly)) :=
+  refl (pair (pair namedKeep choiceOnly) kindOnly)
+def emptyIsPresent : Proof (Path ReaderOutcome (outcome emptyLabel)
+  (pair (pair (menuOf blank) choiceOnly) kindOnly)) :=
+  refl (pair (pair (menuOf blank) choiceOnly) kindOnly)
+def bothUnmarked : Proof (Path ReaderOutcome (outcome noHighlights)
+  (pair (pair choiceOnly choiceOnly) allAgree)) :=
+  refl (pair (pair choiceOnly choiceOnly) allAgree)
+def editors : Proof (Path ReaderOutcome (outcome sameEditor)
+  (pair (pair editorOnly editorOnly) allAgree)) :=
+  refl (pair (pair editorOnly editorOnly) allAgree)
+def mismatch : Proof (Path ReaderOutcome (outcome unlikeKinds)
+  (pair (pair choiceOnly editorOnly) noExchange)) :=
+  refl (pair (pair choiceOnly editorOnly) noExchange)
+
+-- A present but unrecognized character also fails. The normalization
+-- touches the label once, after recognition. Nothing fills in an absence.
+def syntaxCases : Proof (Path (Prod (Option PromptFacts) (Prod (Option PromptFacts)
+  (Prod (Option PromptFacts) (Option PromptFacts))))
+  (pair (parsePrompt skipSpace mark)
+    (pair (parsePrompt skipSpace (highlighted (cons (fin 1112064 32) spaced)))
+      (pair (parsePrompt skipSpace (highlighted blank)) (parsePrompt skipSpace choiceText))))
+  (pair none (pair (menuOf spaced) (pair (menuOf blank) choiceOnly)))) :=
+  refl (pair (absent PromptFacts) (pair (menuOf spaced) (pair (menuOf blank) choiceOnly)))
+def doNotInvent : Proof ((rule : Text -> Text) ->
+  Path (Prod (Option PromptFacts) (Option PromptFacts))
+    (pair (parsePrompt rule choiceText) (parsePrompt rule blank))
+    (pair choiceOnly none)) :=
+  fun rule => refl (pair choiceOnly (absent PromptFacts))
+def keepName : Proof ((rule : Text -> Text) -> (name : Text) ->
+  Path (Option PromptFacts) (parsePrompt rule (highlighted name)) (menuOf (rule name))) :=
+  fun rule name => refl (menuOf (rule name))

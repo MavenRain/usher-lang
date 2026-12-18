@@ -1,0 +1,32 @@
+-- Compare the exposed facts themselves. Absence cannot stand for a
+-- pair of successful readings, even for an empty fact type.
+def neitherAgrees : Proof ((F : Type 0) -> (d : DecisionOn F) ->
+  Path (Choice (Fin 0)) (agree F d (pair none none)) noComparison) :=
+  fun F d => refl noComparison
+def compareOptions : Proof ((F : Type 0) -> (d : DecisionOn F) -> (a b : F) ->
+  Path (Prod (Choice (Path F a b)) (Prod (Choice (Fin 0)) (Choice (Fin 0))))
+    (pair (agree F d (pair (some a) (some b)))
+      (pair (agree F d (pair none (some b))) (agree F d (pair (some a) none))))
+    (pair (d a b) (pair noComparison noComparison))) :=
+  fun F d a b => refl (pair (d a b) (pair noComparison noComparison))
+
+def keepEndpoints : Proof ((F : Type 0) -> (a b : F) -> (p : Path F a b) ->
+  Path (Success F (pair (some a) (some b)))
+    (successOf F (pair (some a) (some b)) p)
+    (pack (pair a b) (pair (refl (pair (found F a) (found F b))) p))) :=
+  fun F a b p => refl (successOf F (pair (some a) (some b)) p)
+def noDefault : Proof ((F A : Type 0) -> (select : F -> A) -> (a : F) ->
+  Path (Projections A) (projectBoth F A select (pair none (some a)))
+    (pair none (some (select a)))) :=
+  fun F A select a => refl (pair (absent A) (found A (select a)))
+
+-- Specialize the arbitrary consumer law to both recovered values.
+def successfulAction : Proof ((F : Type 0) -> (v : Projections F) -> (s : Success F v) ->
+  (A : Type 0) -> (q : F -> A) -> (i j : Dim) ->
+  Path (Prod (Path A (q (fst (fst s))) (q (snd (fst s)))) (Prod A A))
+    (pair (readerExchange F v s A q)
+      (pair (at (readerExchange F v s A q) i) (at (at (readerPrefix F v s A q) i) j)))
+    (pair (ap q (factPath F v s)) (pair (q (at (factPath F v s) i))
+      (q (at (factPath F v s) (meet i j)))))) :=
+  fun F v s A q i j =>
+    readerAction F A (fst (fst s)) (snd (fst s)) q (factPath F v s) i j

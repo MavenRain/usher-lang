@@ -1,0 +1,81 @@
+-- A single comparison fixes the viewport, time bounds, revision,
+-- access and normalization for both records.
+def promptArea : Proof PromptArea := areaFor promptWindow boxA skipSpace
+def exactArea : Proof PromptArea := areaFor promptWindow boxA exactLabel
+def axOriginal : Proof (Policy -> Option Text -> Original panel ax) :=
+  fun acl text => bindRecording panel ax promptCut (treeRead text)
+    (treeObservation acl text) (refl (recordIndex panel (treeObservation acl text)))
+def tree : Proof (Option Text -> Original panel ax) := axOriginal privatePolicy
+def imageRecord : Proof (Failure -> Budget -> RequestId -> SomeInquiry shot ->
+  Original panel shot) := fun f funds id job =>
+  bindRecording panel shot promptCut pictureRead (snd (pictureLog f funds id job))
+    (refl (recordIndex panel (snd (pictureLog f funds id job))))
+def picture : Proof (Bytes -> Original panel shot) := fun raw =>
+  imageRecord timeout (budget 1 12) (requestId 32) (visionJob (success Bytes raw))
+def noStatement : Proof (Original panel shot) :=
+  bindRecording panel shot promptCut pictureRead
+    (observed panel shot (requestId 32) now privatePolicy shotSample none)
+    (refl (recordIndex panel
+      (observed panel shot (requestId 32) now privatePolicy shotSample none)))
+def menuTree : Proof (Original panel ax) := tree (some (highlighted spaced))
+def menuImage : Proof (Original panel shot) := picture pictureKeep
+def presented : Proof (PromptArea -> Original panel ax -> Original panel shot ->
+  ReaderInputs panel) := readers panel
+def equalLabels : Proof (ReaderInputs panel) := presented promptArea menuTree menuImage
+def rawLabels : Proof (ReaderInputs panel) := presented exactArea menuTree menuImage
+def otherLabel : Proof (ReaderInputs panel) := presented promptArea menuTree (picture pictureStar)
+def noAXLabel : Proof (ReaderInputs panel) := presented promptArea (tree (some choiceText)) menuImage
+def noShotLabel : Proof (ReaderInputs panel) := presented promptArea menuTree (picture choiceBytes)
+def noHighlights : Proof (ReaderInputs panel) :=
+  presented promptArea (tree (some choiceText)) (picture choiceBytes)
+def emptyLabel : Proof (ReaderInputs panel) :=
+  presented promptArea (tree (some (highlighted blank))) (picture choiceBytes)
+def unlikeKinds : Proof (ReaderInputs panel) :=
+  presented promptArea (tree (some choiceText)) (picture editorBytes)
+def sameEditor : Proof (ReaderInputs panel) :=
+  presented promptArea (tree (some editorText)) (picture editorBytes)
+def neitherRead : Proof (ReaderInputs panel) := presented promptArea (tree none) noStatement
+def missingTree : Proof (ReaderInputs panel) := presented promptArea (tree none) menuImage
+def missingAnswer : Proof (ReaderInputs panel) := presented promptArea menuTree noStatement
+
+def withAnswer : Proof (Budget -> RequestId -> SomeInquiry shot -> ReaderInputs panel) :=
+  fun funds id job => presented promptArea menuTree (imageRecord timeout funds id job)
+def paid : Proof (SomeInquiry shot -> ReaderInputs panel) :=
+  withAnswer (budget 1 12) (requestId 32)
+def failedQuote : Proof (ReaderInputs panel) := paid (visionJob (failure Bytes timeout))
+def verdictOnly : Proof (ReaderInputs panel) := paid judgmentJob
+def noFunds : Proof (ReaderInputs panel) :=
+  withAnswer (budget 0 12) (requestId 32) (visionJob (success Bytes pictureKeep))
+def reusedId : Proof (ReaderInputs panel) :=
+  withAnswer (budget 1 12) (requestId 31) (visionJob (success Bytes pictureKeep))
+def forbiddenTree : Proof (ReaderInputs panel) :=
+  presented promptArea (axOriginal sensitive (some (highlighted spaced))) menuImage
+def changeView : Proof (Access -> SceneId -> Scope -> Moment -> Revision -> Rect ->
+  ReaderInputs panel) := fun a scene scope lower rev bounds =>
+  presented (areaFor (windowAt a scene scope lower rev) bounds skipSpace) menuTree menuImage
+def normalView : Proof (Access -> ReaderInputs panel) := fun a =>
+  changeView a currentScene buffer (moment 5) (revision 2) boxA
+def earlyView : Proof (ReaderInputs panel) := normalView (access (moment 7) intended)
+def expiredView : Proof (ReaderInputs panel) := normalView (access (moment 20) intended)
+def deniedView : Proof (ReaderInputs panel) := normalView (access (moment 9) (modelId 2))
+def movedScene : Proof (ReaderInputs panel) :=
+  changeView promptAccess (sceneId 6) buffer (moment 5) (revision 2) boxA
+def movedScroll : Proof (ReaderInputs panel) :=
+  changeView promptAccess currentScene (atScroll (scroll 10)) (moment 5) (revision 2) boxA
+def movedBounds : Proof (ReaderInputs panel) :=
+  changeView promptAccess currentScene buffer (moment 5) (revision 2) (rect 13 8 2 1)
+def laterLower : Proof (ReaderInputs panel) :=
+  changeView promptAccess currentScene buffer (moment 6) (revision 2) boxA
+def movedRevision : Proof (ReaderInputs panel) :=
+  changeView promptAccess currentScene buffer (moment 5) (revision 3) boxA
+
+def allFields : Proof (PromptFacts -> PromptFacts) := fun facts => facts
+def fieldsAgree : Proof (ReaderInputs panel -> Flag) := fun v =>
+  canExchange panel v PromptFacts allFields promptDecision
+def kindsAgree : Proof (ReaderInputs panel -> Flag) := fun v =>
+  canExchange panel v PromptKind kindOf kindDecision
+def fieldChecks : Proof (ReaderInputs panel -> Prod Flag Flag) :=
+  fun v => pair (fieldsAgree v) (kindsAgree v)
+def kindOnly : Proof (Prod Flag Flag) := pair flagNo flagYes
+def allAgree : Proof (Prod Flag Flag) := pair flagYes flagYes
+def noExchange : Proof (Prod Flag Flag) := pair flagNo flagNo

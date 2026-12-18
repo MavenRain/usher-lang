@@ -1,0 +1,34 @@
+-- A missing projection offers no fact, even if the other side also
+-- failed. A successful projection may itself contain optional fields.
+def Projections : Proof (Type 0 -> Type 0) := fun F => Prod (Option F) (Option F)
+def projectField : Proof ((F A : Type 0) -> (F -> A) -> Option F -> Option A) :=
+  fun F A select => onOption F (Option A) none (fun v => some (select v))
+def projectBoth : Proof ((F A : Type 0) -> (F -> A) -> Projections F -> Projections A) :=
+  fun F A select v =>
+    pair (projectField F A select (fst v)) (projectField F A select (snd v))
+
+def Agreement : Proof ((F : Type 0) -> Projections F -> Type 0) := fun F v =>
+  either (fun u => Fin 0)
+    (fun a => either (fun u => Fin 0) (fun b => Path F a b) (snd v)) (fst v)
+def noComparison : Proof (Choice (Fin 0)) := reject (Fin 0) (fun impossible => impossible)
+def agree : Proof ((F : Type 0) -> DecisionOn F -> (v : Projections F) ->
+  Choice (Agreement F v)) := fun F d v =>
+  fold (fun x => Choice (Agreement F (pair x (snd v))))
+    (fun u => noComparison)
+    (fun a => fold (fun y => Choice (Agreement F (pair (some a) y)))
+      (fun u => noComparison) (d a) (snd v)) (fst v)
+
+-- Expose both actual values, their two successes and the path
+-- between them. The values need no default inhabitant of F.
+def Success : Proof ((F : Type 0) -> Projections F -> Type 0) := fun F v =>
+  Sigma (ends : Prod F F)
+    (Prod (Path (Projections F) v (pair (some (fst ends)) (some (snd ends))))
+      (Path F (fst ends) (snd ends)))
+def successOf : Proof ((F : Type 0) -> (v : Projections F) ->
+  Agreement F v -> Success F v) := fun F v =>
+  fold (fun x => Agreement F (pair x (snd v)) -> Success F (pair x (snd v)))
+    (fun u => absurd (Success F (pair (inl u) (snd v))))
+    (fun a => fold (fun y => Agreement F (pair (some a) y) -> Success F (pair (some a) y))
+      (fun u => absurd (Success F (pair (some a) (inl u))))
+      (fun b p => pack (pair a b) (pair (refl (pair (found F a) (found F b))) p))
+      (snd v)) (fst v)

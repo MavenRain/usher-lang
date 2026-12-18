@@ -1,0 +1,3 @@
+def substituteText : Proof (Original panel ax) :=
+  bindRecording panel ax promptCut (treeRead (some choiceText)) checkedTree
+    (refl (recordIndex panel checkedTree))

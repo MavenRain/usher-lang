@@ -1,0 +1,1 @@
+def countBothFailures : Proof (Holds (fieldsAgree neitherRead)) := refl flagYes

@@ -14,6 +14,8 @@ one focus epoch. A delivery is queued, refused or uncertain.
 and [trace one delivery](docs/DELIVERY.md). Move focus away and back.
 The same pane has a new epoch, so delivery fails. Lose the reply to
 a valid request and see why the caller must inspect the pane again.
+[Compare two readers](docs/READER.md) that agree a choice is needed
+but disagree about the selected option.
 
 **S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
 with a fixed query. Keep every tied source. See how a model revision
@@ -61,6 +63,7 @@ without lattice assumptions.
 | Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |
 | Check a proposed input attempt | `make check-authority` | [Refuse a stale ticket](test/authority/gate.lang). |
 | Check a simulated delivery | `make check-delivery` | [Inspect the pane again before a separate submit](test/delivery/inspection.lang). |
+| Compare a tree and a screenshot | `make check-reader` | [Ask about prompt kind alone](test/reader/consumers.lang). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

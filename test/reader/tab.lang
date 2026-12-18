@@ -1,0 +1,2 @@
+def readLabelAsPrompt : Proof (Holds (available PromptFacts (fromAX panel tabArea tabTree))) :=
+  refl flagYes

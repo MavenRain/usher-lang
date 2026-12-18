@@ -1,0 +1,3 @@
+def selectFromKind : Proof (Path (Option OptionLabel)
+  (some (optionLabel keepText)) (some (optionLabel mark))) :=
+  conflictConsumer (Option OptionLabel) (fun k => some (optionLabel keepText))

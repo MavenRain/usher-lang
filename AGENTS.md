@@ -9,8 +9,9 @@ for S3, [finite observations](docs/CELLS.md) for S4, the
 [terminal simulator](docs/TERMINAL.md) for S5,
 [search and interactions](docs/SEARCH.md) for S6,
 [embeddings and choice](docs/EMBEDDING.md) for S7 and
-[tickets and literal input](docs/AUTHORITY.md) and
-[simulated delivery](docs/DELIVERY.md) for S8 so far. Start with
+[tickets and literal input](docs/AUTHORITY.md),
+[simulated delivery](docs/DELIVERY.md) and
+[reader exchange](docs/READER.md) for S8 so far. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -31,6 +32,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-embedding` | Check exact scores, recorded exchanges, shortlists and finite score observers. Check refusals through files and SQLite. |
 | `make check-authority` | Check ticket use, guards, gate evidence and literal input through files and SQLite. |
 | `make check-delivery` | Check simulated focus, one-use delivery and a separate submit through files and SQLite. |
+| `make check-reader` | Check the two readers, the exchange square and the refusals through files and SQLite. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
@@ -58,7 +60,7 @@ that do not exist yet.
 | S5 | Check targets, histories, behaviours and indexed acquisition with the [in-language simulator](docs/TERMINAL.md). All macOS choices remain open. |
 | S6 | Check [frozen catalogs, paired queries and completed interactions](docs/SEARCH.md). Use synthetic recordings. |
 | S7 | Check [embeddings and choice](docs/EMBEDDING.md) on frozen evidence. Keep model calls outside proofs. |
-| S8 | Check tickets, gates, delivery and its obligations. Replay the worked request and its five intervening events. |
+| S8 | Check tickets, gates, delivery obligations and reader exchange. Replay the worked request and its five intervening events. |
 | S9 | Produce a core Wasm executable exporting `run` with explicit host-operation imports for checked provider code. |
 | S10 | Emit native C11 source. |
 | S11 | Produce a WASI 0.2 component. |

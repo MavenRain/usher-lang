@@ -1,0 +1,3 @@
+def unsafeReaderSubstitution : Proof ((F A : Type 0) -> (a b : F) ->
+  (q : F -> A) -> (p : Path F a b) -> Dim -> Dim -> A) :=
+  fun F A a b q p i j => at (at (prefix F A a b q p) (swap i)) j

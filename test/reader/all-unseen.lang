@@ -1,0 +1,2 @@
+def unmarkedShotHasAll : Proof (Matched panel noShotLabel PromptFacts allFields) :=
+  matching panel noShotLabel PromptFacts allFields promptDecision (refl flagYes)

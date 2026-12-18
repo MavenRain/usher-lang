@@ -1,0 +1,4 @@
+def wrongRightFace : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  (p : Path F a b) -> (j : Dim) ->
+  Path A (at (at (prefix F A a b q p) one) j) (q a)) :=
+  fun F A a b q p j => refl (q a)

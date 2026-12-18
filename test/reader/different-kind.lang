@@ -1,0 +1,2 @@
+def unlikeExchange : Proof (Matched panel unlikeKinds PromptKind kindOf) :=
+  matching panel unlikeKinds PromptKind kindOf kindDecision (refl flagYes)

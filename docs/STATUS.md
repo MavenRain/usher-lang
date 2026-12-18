@@ -7,8 +7,8 @@ a bounded proof checker and entry checker in TinyCC. S3 adds
 in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
 S7 adds [embeddings and choice](EMBEDDING.md).
-S8 checks [tickets and literal input](AUTHORITY.md) and
-[simulated delivery](DELIVERY.md).
+S8 checks [tickets and literal input](AUTHORITY.md),
+[simulated delivery](DELIVERY.md) and [reader exchange](READER.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -64,6 +64,12 @@ writes belong to this request. Literal input admits printable ASCII.
 Observed text keeps its wider range. A separate submit needs another
 read and a new ticket.
 
+Two readers can agree on a prompt kind even if the highlighted
+labels differ. The comparison keeps both private recordings. A
+consumer of the agreed facts can use either reader. The tests check
+all four faces of the dependent square. Agreement gives no guarantee
+of truth.
+
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
@@ -109,9 +115,9 @@ Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
 open. The completed relation records ordinary views and outcomes.
 Only the affine operations can pass on a ticket or the book.
-The simulated decision gives no host guarantee. Reader exchange,
-the worked [terminal request](../design/DESIGN.md) and the remaining
-S8 obligations are still open.
+The simulated decision gives no host guarantee. The worked
+[terminal request](../design/DESIGN.md) and the remaining S8
+obligations are still open.
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

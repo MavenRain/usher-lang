@@ -1,0 +1,2 @@
+def unilateralAX : Proof ((F : Type 0) -> (a : F) ->
+  Agreement F (pair (some a) none)) := fun F a => refl a

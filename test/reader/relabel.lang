@@ -1,0 +1,4 @@
+def defaultMissing : Proof ((F A : Type 0) -> (select : F -> A) -> (a : F) ->
+  Path (Projections A) (projectBoth F A select (pair none (some a)))
+    (pair (some (select a)) (some (select a)))) :=
+  fun F A select a => refl (pair (found A (select a)) (found A (select a)))

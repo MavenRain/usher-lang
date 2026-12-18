@@ -1,0 +1,1 @@
+def guessRevision : Proof (Holds (kindsAgree absentRevision)) := refl flagYes

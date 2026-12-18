@@ -1,0 +1,3 @@
+def absenceIsAgreement : Proof ((F : Type 0) -> (d : DecisionOn F) ->
+  Holds (answerOf (Agreement F (pair none none)) (agree F d (pair none none)))) :=
+  fun F d => refl flagYes

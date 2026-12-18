@@ -1,0 +1,4 @@
+def failedOriginal : Proof (Original panel shot) :=
+  bindRecording panel shot promptCut pictureRead
+    (missed panel shot (requestId 32) now privatePolicy timeout)
+    (refl (recordIndex panel (missed panel shot (requestId 32) now privatePolicy timeout)))

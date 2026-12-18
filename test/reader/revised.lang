@@ -1,0 +1,1 @@
+def ignoreRevision : Proof (Holds (kindsAgree movedRevision)) := refl flagYes

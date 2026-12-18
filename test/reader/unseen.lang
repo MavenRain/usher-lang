@@ -1,0 +1,2 @@
+def manufactureFacts : Proof ((F : Type 0) -> (v : Projections F) ->
+  Agreement F v) := fun F v => refl (fst v)

@@ -1,0 +1,51 @@
+-- Two tagged fields for the simulator's prompt question. The label
+-- is observed text. It is never a literal input or a command.
+def PromptKind : Proof (Type 0) := Prod (Fin 25 -> Unit) Flag
+def choiceKind : Proof PromptKind := pair (fun i => unit) flagYes
+def editorKind : Proof PromptKind := pair (fun i => unit) flagNo
+def isChoice : Proof (PromptKind -> Flag) := fun k => snd k
+def OptionLabel : Proof (Type 0) := Prod (Fin 26 -> Unit) Text
+def optionLabel : Proof (Text -> OptionLabel) := fun name => pair (fun i => unit) name
+def PromptFacts : Proof (Type 0) := Prod PromptKind (Option OptionLabel)
+def kindOf : Proof (PromptFacts -> PromptKind) := fun facts => fst facts
+def kindDecision : Proof (DecisionOn PromptKind) :=
+  productDecision (Fin 25 -> Unit) Flag
+    (propDecision (Fin 25 -> Unit) (fun a b => refl a)) flagDecision
+def labelDecision : Proof (DecisionOn OptionLabel) :=
+  productDecision (Fin 26 -> Unit) Text
+    (propDecision (Fin 26 -> Unit) (fun a b => refl a)) textDecision
+def promptDecision : Proof (DecisionOn PromptFacts) :=
+  productDecision PromptKind (Option OptionLabel) kindDecision
+    (optionalDecision OptionLabel labelDecision)
+
+-- Synthetic records start with '?' or '>'. Only ':' introduces a
+-- selected label. Normalize the present text, even when it is empty.
+def exactLabel : Proof (Text -> Text) := fun name => name
+def skipSpace : Proof (Text -> Text) := fun name =>
+  fold (fun xs => Text) name
+    (fun c tail rest => flagIf (natEq (indexOf c) 32) tail name) name
+def labelPart : Proof ((Text -> Text) -> PromptKind -> Text -> Option PromptFacts) :=
+  fun rule k text => fold (fun xs => Option PromptFacts) (some (pair k none))
+    (fun c tail rest => flagIf (natEq (indexOf c) 58)
+      (some (pair k (some (optionLabel (rule tail))))) none) text
+def parsePrompt : Proof ((Text -> Text) -> Text -> Option PromptFacts) := fun rule text =>
+  fold (fun xs => Option PromptFacts) none
+    (fun c tail rest => flagIf (natEq (indexOf c) 63) (labelPart rule choiceKind tail)
+      (flagIf (natEq (indexOf c) 62) (labelPart rule editorKind tail) none)) text
+
+-- AX supplies observed text. The screenshot requires a successful
+-- recorded transcription. A judgment has a different answer type.
+def quotedText : Proof ((k : Schema) -> Answer k -> Option Text) :=
+  fun k => fold (fun schema => Answer schema -> Option Text)
+    (fun u verdict => none) (fun u text => some text) k
+def quoteOf : Proof ((t : Target) -> Access -> Observation t -> Option Text) :=
+  fun t a => inspectAnswer t Text a (fun s k q tx result =>
+    either (fun reason => none) (fun value => quotedText k (fst value)) result)
+def projectPrompt : Proof (PromptArea -> Option Text -> Option PromptFacts) :=
+  fun area => onOption Text (Option PromptFacts) none (parsePrompt (snd (snd area)))
+def fromAX : Proof ((t : Target) -> PromptArea -> Original t ax -> Option PromptFacts) :=
+  fun t area v => flagIf (inArea t area ax v)
+    (projectPrompt area (textOf (body t ax (recordedSample t ax v)))) none
+def fromShot : Proof ((t : Target) -> PromptArea -> Original t shot -> Option PromptFacts) :=
+  fun t area v => flagIf (inArea t area shot v)
+    (projectPrompt area (quoteOf t (fst (fst area)) (recording t shot v))) none

@@ -1,0 +1,31 @@
+def blankView : Proof ReaderOutcome := pair (pair none none) noExchange
+def treeOnly : Proof ReaderOutcome := pair (pair namedKeep none) noExchange
+def shotOnly : Proof ReaderOutcome := pair (pair none namedKeep) noExchange
+def noResults : Proof (Path ReaderOutcome (outcome neitherRead) blankView) := refl blankView
+def noTree : Proof (Path ReaderOutcome (outcome missingTree) shotOnly) := refl shotOnly
+def noTreeText : Proof (Path ReaderOutcome (outcome emptyTextTree) shotOnly) := refl shotOnly
+def noQuote : Proof (Path ReaderOutcome (outcome missingAnswer) treeOnly) := refl treeOnly
+def noQuoteText : Proof (Path ReaderOutcome (outcome emptyPicture) treeOnly) := refl treeOnly
+def wrongSeparator : Proof (Path ReaderOutcome (outcome brokenTree) shotOnly) := refl shotOnly
+def badQuote : Proof (Path ReaderOutcome (outcome brokenPicture) treeOnly) := refl treeOnly
+def ignoreVerdict : Proof (Path ReaderOutcome (outcome verdictOnly) treeOnly) := refl treeOnly
+def skipFailed : Proof (Path ReaderOutcome (outcome failedQuote) treeOnly) := refl treeOnly
+def skipUnsent : Proof (Path ReaderOutcome (outcome noFunds) treeOnly) := refl treeOnly
+def distinctRequests : Proof (Path ReaderOutcome (outcome reusedId) blankView) := refl blankView
+def distinctSamples : Proof (Path ReaderOutcome (outcome reusedSample) blankView) := refl blankView
+def checkTreePolicy : Proof (Path ReaderOutcome (outcome forbiddenTree) shotOnly) := refl shotOnly
+def checkRecipient : Proof (Path ReaderOutcome (outcome deniedView) blankView) := refl blankView
+def checkExpiry : Proof (Path ReaderOutcome (outcome expiredView) blankView) := refl blankView
+def checkRelease : Proof (Path ReaderOutcome (outcome earlyView) treeOnly) := refl treeOnly
+def checkScene : Proof (Path ReaderOutcome (outcome movedScene) blankView) := refl blankView
+def checkBounds : Proof (Path ReaderOutcome (outcome movedBounds) blankView) := refl blankView
+def checkScroll : Proof (Path ReaderOutcome (outcome movedScroll) blankView) := refl blankView
+def checkSince : Proof (Path ReaderOutcome (outcome laterLower) treeOnly) := refl treeOnly
+def checkRevision : Proof (Path ReaderOutcome (outcome movedRevision) blankView) := refl blankView
+def crossedRevision : Proof (Path ReaderOutcome (outcome earlierRevision) shotOnly) := refl shotOnly
+def requireRevision : Proof (Path ReaderOutcome (outcome absentRevision) shotOnly) := refl shotOnly
+def checkScope : Proof (Path ReaderOutcome (outcome wrongScope) shotOnly) := refl shotOnly
+def noTabPrompt : Proof (Path (Option PromptFacts) (fromAX panel tabArea tabTree) none) :=
+  refl (absent PromptFacts)
+def constantCannotRepair : Proof (Path Flag
+  (canExchange panel neitherRead Unit (fun facts => unit) unitDecision) flagNo) := refl flagNo

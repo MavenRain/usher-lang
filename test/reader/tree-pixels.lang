@@ -1,0 +1,3 @@
+def treeIsPixels : Proof (Path (SomeSample panel)
+  (pack ax (treeSample (some (highlighted spaced)))) (pack shot shotSample)) :=
+  fullConsumer (SomeSample panel) (fun facts => pack shot shotSample)

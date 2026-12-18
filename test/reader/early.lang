@@ -1,0 +1,1 @@
+def predateQuote : Proof (Holds (kindsAgree earlyView)) := refl flagYes

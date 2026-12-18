@@ -1,0 +1,1 @@
+def eraseEmpty : Proof (Holds (fieldsAgree emptyLabel)) := refl flagYes

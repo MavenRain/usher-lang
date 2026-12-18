@@ -1,0 +1,65 @@
+-- Two reads of the same viewport. The acquisitions have different
+-- stamps. No model runs here. Each answer below is a fixed fixture.
+def promptCut : Proof Cut := cut h4 currentScene span (some (revision 2))
+def promptTime : Proof Stamp :=
+  stamp (moment 6) (moment 7) (refl flagYes) (some (revision 2))
+def promptRecipients : Proof (List Target) := cons panel (nil Target)
+def treePayload : Proof (Option Text -> Payload ax) := fun text =>
+  accessible (axTree 1) text none
+def treeSample : Proof (Option Text -> Sample panel ax) := fun text =>
+  sample panel ax (sampleId 11) promptTime buffer linked (element 6) (treePayload text)
+def treeReply : Proof (Option Text -> Result (Reply ax)) := fun text =>
+  success (Reply ax) (reply ax promptRecipients currentScene (sampleId 11)
+    promptTime buffer (pair (element 6) (treePayload text)))
+def treeRead : Proof (Option Text -> Reading panel promptCut ax) := fun text =>
+  pack now (pack (treeReply text) (pack (treeSample text)
+    (refl (success (Sample panel ax) (treeSample text)))))
+def pictureReply : Proof (Result (Reply shot)) :=
+  success (Reply shot) (reply shot promptRecipients currentScene (sampleId 12)
+    recent buffer (pack windowLink fullPixels))
+def pictureRead : Proof (Reading panel promptCut shot) :=
+  pack now (pack pictureReply (pack shotSample (refl (success (Sample panel shot) shotSample))))
+
+-- '?' marks a choice. '>' marks an editor. A colon introduces a label.
+def choiceText : Proof Text := cons (fin 1112064 63) blank
+def editorText : Proof Text := cons (fin 1112064 62) blank
+def keepText : Proof Text := cons (fin 1112064 75) (cons (fin 1112064 101)
+  (cons (fin 1112064 101) (cons (fin 1112064 112) blank)))
+def highlighted : Proof (Text -> Text) := fun name =>
+  cons (fin 1112064 63) (cons (fin 1112064 58) name)
+def spaced : Proof Text := cons (fin 1112064 32) keepText
+def choiceBytes : Proof Bytes := cons (fin 256 63) (nil Byte)
+def editorBytes : Proof Bytes := cons (fin 256 62) (nil Byte)
+def labelBytes : Proof (Bytes -> Bytes) := fun name =>
+  cons (fin 256 63) (cons (fin 256 58) name)
+def keepBytes : Proof Bytes := cons (fin 256 75) (cons (fin 256 101)
+  (cons (fin 256 101) (cons (fin 256 112) (nil Byte))))
+def pictureKeep : Proof Bytes := labelBytes keepBytes
+def pictureStar : Proof Bytes := labelBytes (cons (fin 256 42) (nil Byte))
+
+def treeObservation : Proof (Policy -> Option Text -> Observation panel) :=
+  fun acl text => observed panel ax (requestId 31) now acl (treeSample text) none
+def visionJob : Proof (Result Bytes -> SomeInquiry shot) := fun result =>
+  pack transcription (inquire shot transcription (model shot intended (revision 9))
+    (askQuote shot) inputBytes 10 result)
+def judgmentJob : Proof (SomeInquiry shot) :=
+  pack judgment (inquire shot judgment (model shot intended (revision 9))
+    (askCondition shot pendingQuestion) inputBytes 10 inbound)
+def pictureLog : Proof (Failure -> Budget -> RequestId -> SomeInquiry shot ->
+  Prod Budget (Observation panel)) := fun exhausted funds id job =>
+  askAndRecord panel shot exhausted (moment 8) funds id now privatePolicy shotSample job
+def pictureObservation : Proof (Bytes -> Observation panel) := fun raw =>
+  snd (pictureLog timeout (budget 1 12) (requestId 32) (visionJob (success Bytes raw)))
+def promptAccess : Proof Access := access (moment 9) intended
+def promptWindow : Proof EvidenceWindow :=
+  windowAt promptAccess currentScene buffer (moment 5) (revision 2)
+
+def recordingBasis : Proof ((f : Failure) -> Path
+  (Prod Budget (Prod (Option SampleId) (Option SampleId)))
+  (pair (fst (pictureLog f (budget 1 12) (requestId 32)
+    (visionJob (success Bytes pictureKeep))))
+    (pair (sampleKey panel (treeObservation privatePolicy (some (highlighted keepText))))
+      (sampleKey panel (pictureObservation pictureKeep))))
+  (pair (budget 0 0) (pair (some (sampleId 11)) (some (sampleId 12))))) :=
+  fun f => refl (pair (budget 0 0)
+    (pair (found SampleId (sampleId 11)) (found SampleId (sampleId 12))))

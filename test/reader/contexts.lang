@@ -1,0 +1,48 @@
+-- Each tree below is a successful read. It can still fail the stricter
+-- comparison with the fixed window and the other reader.
+def alternateTree : Proof (SampleId -> Stamp -> Scope -> Sample panel ax) :=
+  fun id a scope => sample panel ax id a scope linked (element 6)
+    (treePayload (some (highlighted spaced)))
+def alternateReply : Proof (SampleId -> Stamp -> Scope -> Result (Reply ax)) :=
+  fun id a scope => success (Reply ax) (reply ax promptRecipients currentScene id a scope
+    (pair (element 6) (treePayload (some (highlighted spaced)))))
+def alternate : Proof ((c : Cut) -> (q : Request) -> (id : SampleId) -> (a : Stamp) ->
+  Path (Result (Sample panel ax))
+    (read c panel ax q (alternateReply id a (fst q)))
+    (success (Sample panel ax) (alternateTree id a (fst q))) ->
+  Original panel ax) := fun c q id a proof =>
+  bindRecording panel ax c
+    (pack q (pack (alternateReply id a (fst q)) (pack (alternateTree id a (fst q)) proof)))
+    (observed panel ax (requestId 31) q privatePolicy (alternateTree id a (fst q)) none)
+    (refl (pair q (found (SomeSample panel) (pack ax (alternateTree id a (fst q))))))
+def oldTree : Proof (Original panel ax) :=
+  alternate (cut h4 currentScene span (some (revision 1))) previous (sampleId 11) early
+    (refl (success (Sample panel ax) (alternateTree (sampleId 11) early buffer)))
+def unversionedTree : Proof (Original panel ax) :=
+  alternate (cut h4 currentScene span none) noRevision (sampleId 11) unknownTime
+    (refl (success (Sample panel ax) (alternateTree (sampleId 11) unknownTime buffer)))
+def clashingTree : Proof (Original panel ax) :=
+  alternate promptCut now (sampleId 12) promptTime
+    (refl (success (Sample panel ax) (alternateTree (sampleId 12) promptTime buffer)))
+def tabTree : Proof (Original panel ax) :=
+  alternate promptCut (request label (moment 5) (some (revision 2))) (sampleId 11) promptTime
+    (refl (success (Sample panel ax) (alternateTree (sampleId 11) promptTime label)))
+def wideWindow : Proof PromptArea :=
+  areaFor (windowAt promptAccess currentScene buffer (moment 3) (revision 2)) boxA skipSpace
+def earlierRevision : Proof (ReaderInputs panel) := presented wideWindow oldTree menuImage
+def absentRevision : Proof (ReaderInputs panel) := presented wideWindow unversionedTree menuImage
+def reusedSample : Proof (ReaderInputs panel) := presented promptArea clashingTree menuImage
+def tabArea : Proof PromptArea :=
+  areaFor (windowAt promptAccess currentScene label (moment 5) (revision 2)) boxA skipSpace
+def wrongScope : Proof (ReaderInputs panel) := presented promptArea tabTree menuImage
+def emptyTextTree : Proof (ReaderInputs panel) := presented promptArea (tree (some blank)) menuImage
+def brokenText : Proof Text := cons (fin 1112064 63) mark
+def brokenTree : Proof (ReaderInputs panel) := presented promptArea (tree (some brokenText)) menuImage
+def brokenPicture : Proof (ReaderInputs panel) :=
+  presented promptArea menuTree (picture (cons (fin 256 63) (cons (fin 256 42) (nil Byte))))
+def emptyPicture : Proof (ReaderInputs panel) :=
+  presented promptArea menuTree (picture (nil Byte))
+def spacedPicture : Proof (ReaderInputs panel) := presented promptArea
+  (tree (some (highlighted keepText))) (picture (labelBytes (cons (fin 256 32) keepBytes)))
+def sameFactsNewReply : Proof (ReaderInputs panel) := presented promptArea menuTree
+  (picture (labelBytes (cons (fin 256 32) keepBytes)))

@@ -1,0 +1,15 @@
+-- Use the general matchAccepted law to rule out all proposed matches.
+def conflictRulesOutFull : Proof (Matched panel otherLabel PromptFacts allFields -> Fin 0) :=
+  fun m => bitDisjoint (matchAccepted panel otherLabel PromptFacts allFields promptDecision m)
+def absentRulesOutFull : Proof (Matched panel noAXLabel PromptFacts allFields -> Fin 0) :=
+  fun m => bitDisjoint (matchAccepted panel noAXLabel PromptFacts allFields promptDecision m)
+def twoFailuresCannotMatch : Proof ((F : Type 0) -> (select : PromptFacts -> F) ->
+  DecisionOn F -> Matched panel neitherRead F select -> Fin 0) :=
+  fun F select d m => bitDisjoint (matchAccepted panel neitherRead F select d m)
+
+-- The source tags differ even on the fully agreeing example.
+def observationsDiffer : Proof (Path (Observation panel)
+  (fst (recordedPair equalLabels)) (snd (recordedPair equalLabels)) -> Fin 0) :=
+  fun p => bitDisjoint (line (fun i => invert (isAX (channelOf panel (at p i)))))
+def noWorldLaw : Proof (((world : PromptFacts) -> Path PromptFacts world chosenFacts) -> Fin 0) :=
+  fun claim => bitDisjoint (ap isChoice (ap kindOf (claim (pair editorKind none))))

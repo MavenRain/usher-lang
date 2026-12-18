@@ -1,0 +1,57 @@
+-- The same inputs remain accessible on both branches, for any
+-- projection and any decision procedure on its codomain.
+def keepInputs : Proof ((t : Target) -> (v : ReaderInputs t) -> (F : Type 0) ->
+  (select : PromptFacts -> F) -> (d : DecisionOn F) ->
+  Path (ReaderInputs t) (fst (compareReaders t v F select d)) v) :=
+  fun t v F select d => refl v
+def recordedPair : Proof (ReaderInputs panel -> Prod (Observation panel) (Observation panel)) :=
+  fun v => originals panel (fst (compareReaders panel v PromptFacts allFields promptDecision))
+def checkedTree : Proof (Observation panel) :=
+  treeObservation privatePolicy (some (highlighted spaced))
+def bothOriginals : Proof (Path (Prod (Observation panel) (Observation panel))
+  (recordedPair equalLabels) (pair checkedTree (pictureObservation pictureKeep))) :=
+  refl (pair checkedTree (pictureObservation pictureKeep))
+def keepConflict : Proof (Path (Prod (Observation panel) (Observation panel))
+  (recordedPair otherLabel) (pair checkedTree (pictureObservation pictureStar))) :=
+  refl (pair checkedTree (pictureObservation pictureStar))
+
+-- These are actual witnesses obtained from the comparison.
+def allProof : Proof (Matched panel equalLabels PromptFacts allFields) :=
+  matching panel equalLabels PromptFacts allFields promptDecision (refl flagYes)
+def conflictProof : Proof (Matched panel otherLabel PromptKind kindOf) :=
+  matching panel otherLabel PromptKind kindOf kindDecision (refl flagYes)
+def absentProof : Proof (Matched panel noAXLabel PromptKind kindOf) :=
+  matching panel noAXLabel PromptKind kindOf kindDecision (refl flagYes)
+def otherAbsentProof : Proof (Matched panel noShotLabel PromptKind kindOf) :=
+  matching panel noShotLabel PromptKind kindOf kindDecision (refl flagYes)
+def chosenFacts : Proof PromptFacts := pair choiceKind (some (optionLabel keepText))
+def bothChoices : Proof (Projections PromptKind) := pair (some choiceKind) (some choiceKind)
+def fullConsumer : Proof ((A : Type 0) -> (q : PromptFacts -> A) ->
+  Path A (q chosenFacts) (q chosenFacts)) := fun A q =>
+  readerExchange PromptFacts menuPair (snd (snd allProof)) A q
+def fullPrefix : Proof ((A : Type 0) -> (q : PromptFacts -> A) ->
+  PathP (fun i => Path A (q chosenFacts) (q (at
+    (factPath PromptFacts menuPair (snd (snd allProof))) i)))
+    (refl (q chosenFacts)) (fullConsumer A q)) :=
+  fun A q => readerPrefix PromptFacts menuPair (snd (snd allProof)) A q
+
+def conflictConsumer : Proof ((A : Type 0) -> (q : PromptKind -> A) ->
+  Path A (q choiceKind) (q choiceKind)) := fun A q =>
+  readerExchange PromptKind bothChoices (snd (snd conflictProof)) A q
+def missingAXConsumer : Proof ((A : Type 0) -> (q : PromptKind -> A) ->
+  Path A (q choiceKind) (q choiceKind)) := fun A q =>
+  readerExchange PromptKind bothChoices (snd (snd absentProof)) A q
+def missingShotConsumer : Proof ((A : Type 0) -> (q : PromptKind -> A) ->
+  Path A (q choiceKind) (q choiceKind)) := fun A q =>
+  readerExchange PromptKind bothChoices (snd (snd otherAbsentProof)) A q
+def needChoice : Proof (Path Flag flagYes flagYes) :=
+  conflictConsumer Flag isChoice
+def whichLabel : Proof (Path (Option OptionLabel)
+  (some (optionLabel keepText)) (some (optionLabel keepText))) :=
+  fullConsumer (Option OptionLabel) (fun facts => snd facts)
+
+-- The image and AX sample still have different source tags.
+def separatePayloads : Proof (Path (Prod Source Source)
+  (pair (channelOf panel (fst (recordedPair equalLabels)))
+    (channelOf panel (snd (recordedPair equalLabels)))) (pair ax shot)) :=
+  refl (pair ax shot)

@@ -1,0 +1,44 @@
+-- Bind a private recording to one successful read. Matching a request
+-- or sample ID alone would allow a different sample or channel.
+def RecordIndex : Proof (Target -> Type 0) := fun t =>
+  Prod Request (Option (SomeSample t))
+def recordIndex : Proof ((t : Target) -> Observation t -> RecordIndex t) := fun t o =>
+  pair (requestOf t o) (either (fun failureReason => none)
+    (fun row => some (pack (channelOf t o) (fst row))) (materialOf t o))
+def readingIndex : Proof ((t : Target) -> (s : Source) -> (c : Cut) ->
+  Reading t c s -> RecordIndex t) := fun t s c r =>
+  pair (fst r) (some (pack s (fst (snd (snd r)))))
+def Original : Proof (Target -> Source -> Type 0) := fun t s =>
+  Sigma (c : Cut) (Sigma (r : Reading t c s) (Sigma (o : Observation t)
+    (Path (RecordIndex t) (recordIndex t o) (readingIndex t s c r))))
+def bindRecording : Proof ((t : Target) -> (s : Source) -> (c : Cut) -> (r : Reading t c s) ->
+  (o : Observation t) ->
+  Path (RecordIndex t) (recordIndex t o) (readingIndex t s c r) -> Original t s) :=
+  fun t s c r o proof => pack c (pack r (pack o proof))
+def recordedSample : Proof ((t : Target) -> (s : Source) -> Original t s -> Sample t s) :=
+  fun t s v => fst (snd (snd (fst (snd v))))
+def recording : Proof ((t : Target) -> (s : Source) -> Original t s -> Observation t) :=
+  fun t s v => fst (snd (snd v))
+
+-- The common region here is the visible viewport at one scroll
+-- position. The checked cut supplies the pane bounds for either source.
+def PromptArea : Proof (Type 0) := Prod EvidenceWindow (Prod Rect (Text -> Text))
+def areaFor : Proof (EvidenceWindow -> Rect -> (Text -> Text) -> PromptArea) :=
+  fun w bounds rule => pair w (pair bounds rule)
+def viewportArea : Proof (Scope -> Flag) :=
+  onScope Flag flagNo (fun pos => flagYes) (fun range => flagNo) (fun r => flagNo) flagNo
+def inArea : Proof ((t : Target) -> PromptArea -> (s : Source) -> Original t s -> Flag) :=
+  fun t area s v =>
+  bothTrue (visibleRecord t (fst (fst area)) (recording t s v))
+    (bothTrue (eligible t (fst area) s (recordedSample t s v))
+      (bothTrue (viewportArea (scopeOf t s (recordedSample t s v)))
+        (bothTrue (validRect (fst (snd area))) (onOption Surface Flag flagNo
+          (fun p => sameRect (fst (snd area)) (snd (snd (display p))))
+          (terminal t (fst (fst v)))))))
+
+def ReaderInputs : Proof (Target -> Type 0) := fun t =>
+  Prod PromptArea (Prod (Original t ax) (Original t shot))
+def readers : Proof ((t : Target) -> PromptArea -> Original t ax -> Original t shot ->
+  ReaderInputs t) := fun t area a b => pair area (pair a b)
+def originals : Proof ((t : Target) -> ReaderInputs t -> Prod (Observation t) (Observation t)) :=
+  fun t v => pair (recording t ax (fst (snd v))) (recording t shot (snd (snd v)))

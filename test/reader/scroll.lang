@@ -1,0 +1,1 @@
+def ignoreScroll : Proof (Holds (kindsAgree movedScroll)) := refl flagYes

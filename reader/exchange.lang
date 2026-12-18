@@ -1,0 +1,9 @@
+-- D7 acts on the shared facts. The consumer cannot see which reader
+-- supplied a fact. The square uses only the first coordinate of meet.
+def exchange : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  Path F a b -> Path A (q a) (q b)) :=
+  fun F A a b q p => ap q p
+
+def prefix : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) -> (p : Path F a b) ->
+  PathP (fun i => Path A (q a) (q (at p i))) (refl (q a)) (exchange F A a b q p)) :=
+  fun F A a b q p => line (fun i => line (fun j => q (at p (meet i j))))

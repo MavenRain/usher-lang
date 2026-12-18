@@ -1,0 +1,1 @@
+def transcribeVerdict : Proof (Holds (kindsAgree verdictOnly)) := refl flagYes

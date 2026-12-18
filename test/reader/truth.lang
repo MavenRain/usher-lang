@@ -1,0 +1,3 @@
+def establishesTruth : Proof ((world : PromptFacts) ->
+  Path PromptFacts world chosenFacts) :=
+  fun world => fullConsumer PromptFacts allFields

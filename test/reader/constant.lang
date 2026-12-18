@@ -1,0 +1,2 @@
+def repairByConstant : Proof (Holds
+  (canExchange panel neitherRead Unit (fun facts => unit) unitDecision)) := refl flagYes

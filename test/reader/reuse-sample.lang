@@ -1,0 +1,1 @@
+def collapseSamples : Proof (Holds (kindsAgree reusedSample)) := refl flagYes

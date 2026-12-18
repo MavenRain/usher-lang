@@ -1,0 +1,32 @@
+def readerAction : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  (p : Path F a b) -> (i j : Dim) ->
+  Path (Prod (Path A (q a) (q b)) (Prod A A))
+    (pair (exchange F A a b q p)
+      (pair (at (exchange F A a b q p) i)
+        (at (at (prefix F A a b q p) i) j)))
+    (pair (ap q p) (pair (q (at p i)) (q (at p (meet i j)))))) :=
+  fun F A a b q p i j =>
+    refl (pair (ap q p) (pair (q (at p i)) (q (at p (meet i j)))))
+
+def readerEdges : Proof ((A : Type 0) -> A -> A -> Type 0) :=
+  fun A x y => Prod (Path A x x) (Path A x y)
+def squareEdges : Proof ((A : Type 0) -> (x y : A) -> (u : Path A x y) ->
+  PathP (fun i => Path A x (at u i)) (refl x) u ->
+  Prod (readerEdges A x y) (readerEdges A x y)) :=
+  fun A x y u s => pair (pair (at s zero) (at s one))
+    (pair (line (fun i => at (at s i) zero))
+      (line (fun i => at (at s i) one)))
+def readerFaces : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  (p : Path F a b) ->
+  Path (Prod (readerEdges A (q a) (q b)) (readerEdges A (q a) (q b)))
+    (squareEdges A (q a) (q b) (ap q p) (prefix F A a b q p))
+    (pair (pair (refl (q a)) (exchange F A a b q p))
+      (pair (refl (q a)) (ap q p)))) :=
+  fun F A a b q p => refl
+    (pair (pair (refl (q a)) (ap q p)) (pair (refl (q a)) (ap q p)))
+
+def readerSubstitution : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  (p : Path F a b) -> (i j : Dim) ->
+  Path A (at (at (prefix F A a b q p) (swap (swap i))) j)
+    (q (at p (meet i j)))) :=
+  fun F A a b q p i j => refl (q (at p (meet i j)))

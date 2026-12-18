@@ -1,0 +1,1 @@
+def changeRecipient : Proof (Holds (kindsAgree deniedView)) := refl flagYes

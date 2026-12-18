@@ -1,0 +1,2 @@
+def strengthenKind : Proof (Holds (fieldsAgree otherLabel)) :=
+  matchAccepted panel otherLabel PromptFacts allFields promptDecision conflictProof

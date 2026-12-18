@@ -1,0 +1,2 @@
+def conflictHasAll : Proof (Matched panel otherLabel PromptFacts allFields) :=
+  matching panel otherLabel PromptFacts allFields promptDecision (refl flagYes)

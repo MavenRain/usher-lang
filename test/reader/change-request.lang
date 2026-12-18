@@ -1,0 +1,5 @@
+def substituteRequest : Proof (Original panel shot) :=
+  bindRecording panel shot promptCut pictureRead
+    (observed panel shot (requestId 32) previous privatePolicy shotSample none)
+    (refl (recordIndex panel
+      (observed panel shot (requestId 32) previous privatePolicy shotSample none)))

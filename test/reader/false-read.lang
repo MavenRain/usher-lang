@@ -1,0 +1,3 @@
+def inventReading : Proof (Reading panel promptCut shot) :=
+  pack now (pack (failure (Reply shot) timeout) (pack shotSample
+    (refl (success (Sample panel shot) shotSample))))

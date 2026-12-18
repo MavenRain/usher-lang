@@ -1,0 +1,1 @@
+def collapseRequests : Proof (Holds (kindsAgree reusedId)) := refl flagYes

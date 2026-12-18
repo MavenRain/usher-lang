@@ -1,0 +1,1 @@
+def reuseAnswer : Proof (Matched panel noShotLabel PromptKind kindOf) := conflictProof

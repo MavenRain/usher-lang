@@ -1,0 +1,2 @@
+def swapHighlights : Proof (Success PromptFacts (pair (menuOf mark) (menuOf mark))) :=
+  snd (snd allProof)

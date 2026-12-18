@@ -1,0 +1,2 @@
+def inventHighlight : Proof (Path (Option OptionLabel) none (some (optionLabel keepText))) :=
+  missingAXConsumer (Option OptionLabel) (fun k => none)

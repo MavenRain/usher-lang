@@ -1,0 +1,3 @@
+def ignoreReader : Proof ((F A : Type 0) -> (a b : F) -> (q : F -> A) ->
+  Path F a b -> Path A (q a) (q b)) :=
+  fun F A a b q p => line (fun i => q a)
