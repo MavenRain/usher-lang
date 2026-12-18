@@ -1,0 +1,2 @@
+def wrongCut : Proof (GateVisit panel h1) :=
+  pack h1 (pair (idleCut h1) (some promptReused))

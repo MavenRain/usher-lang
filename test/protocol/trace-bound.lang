@@ -1,0 +1,2 @@
+def binaryTrace : Proof (Path Nat (cellBound requestCells) 2) :=
+  refl 2

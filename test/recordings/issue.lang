@@ -1,0 +1,2 @@
+def viewIssues : Proof (Unit -> Issuer) :=
+  fun x => entryValue BookView (fst recordedBook)

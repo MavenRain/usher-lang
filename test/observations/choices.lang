@@ -1,0 +1,27 @@
+def questionRecord : Proof (Observation panel) := pictureObservation keepBytes
+def bothQuestions : Proof (VectorOf 2 (QuestionRead panel)) := fun i =>
+  fold (fun j => QuestionRead panel)
+    (pack equalLabels (pack questionRecord (refl (recordIndex panel questionRecord))))
+    (pack sameEditor (pack questionRecord (refl (recordIndex panel questionRecord)))) i
+def decisionSamples : Proof (Path (Prod NextStep (Prod NextStep NextStep))
+  (pair (readStep panel 2 bothQuestions keepText (fin 2 0))
+    (pair (readStep panel 2 bothQuestions keepText (fin 2 1))
+      (readStep panel 2 bothQuestions mark (fin 2 1))))
+  (pair (selectManually (optionLabel keepText)) (pair prepareDraft reviewAgain))) :=
+  refl (pair (selectManually (optionLabel keepText)) (pair prepareDraft reviewAgain))
+
+-- Keep the actual call end. Both lost answers name the same request.
+def draftText : Proof Literal := literal keepText (refl flagYes)
+def draftScene : Proof SceneId := sceneId 17
+def draftLog : Proof (List Event) := cons (notice (inl draftScene)) front
+def draftEnd : Proof Hist := record draftLog (recordAt recipient 1) (refl (replay draftLog))
+def draftSpan : Proof DeliverySpan :=
+  passage h1 h1 draftEnd draftScene (nil Ambient) (nil Ambient) (refl front) (refl draftLog)
+def atDraft : Proof (Primitive -> CallView) := readCall panel draftText h1 draftSpan (idleCut h1) none
+def initialRequest : Proof DeliveryId := deliveryId (nil Unit)
+def missedReply : Proof CallView := inr (inr (inr initialRequest))
+def queuedReply : Proof CallView := inr (inl initialRequest)
+def lostEitherWay : Proof (Path (Prod CallView (Prod CallView CallView))
+  (pair (atDraft acknowledged) (pair (atDraft lostBefore) (atDraft lostAfter)))
+  (pair queuedReply (pair missedReply missedReply))) :=
+  refl (pair queuedReply (pair missedReply missedReply))

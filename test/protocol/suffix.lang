@@ -1,0 +1,4 @@
+def forgetRight : Proof (Path (WatchCode 2)
+  (watchUpdate panel 2 twoVisits (pair noChecks oneSpend) (watchCode panel 2 twoVisits noChecks))
+  (watchCode panel 2 twoVisits noChecks)) :=
+  refl (watchCode panel 2 twoVisits noChecks)

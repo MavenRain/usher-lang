@@ -1,0 +1,2 @@
+def countOnce : Proof (Path AuditCode (demoAudit doubled) auditSingle) :=
+  refl auditSingle

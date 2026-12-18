@@ -1,0 +1,6 @@
+-- A stopped call and a dispatched call have different end cuts.
+def thereProbe : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  (e : Extends h (callStart p)) -> (r : There t x p) ->
+  OneRun (Outcome t) (thereAct t x h p e r) h (thereOutcome t x p r) (thereEnd t x p r)) :=
+  fun t x h p e r => listedActual (Outcome t) h (thereEnd t x p r)
+    (thereExtension t x h p e r) (thereOutcome t x p r)

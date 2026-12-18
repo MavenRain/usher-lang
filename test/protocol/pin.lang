@@ -1,0 +1,3 @@
+def forgetPrompt : Proof (Path (WatchCode 2) (watchCode panel 2 twoVisits onePin)
+  (watchCode panel 2 twoVisits noChecks)) :=
+  refl (watchCode panel 2 twoVisits onePin)

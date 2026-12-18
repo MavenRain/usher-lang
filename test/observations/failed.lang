@@ -1,0 +1,4 @@
+def missingIsFailed : Proof (Path (Projections PromptFacts)
+  (fromPanel PromptFacts allFields promptDecision (pairReadings neitherRead noHighlights) (fin 2 1))
+  (pair none none)) :=
+  refl failedPair

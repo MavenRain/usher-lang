@@ -1,0 +1,2 @@
+def draftIntoMenu : Proof (Path NextStep (readStep panel 2 bothQuestions keepText (fin 2 0)) prepareDraft) :=
+  refl prepareDraft

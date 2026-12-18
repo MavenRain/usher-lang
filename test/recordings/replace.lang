@@ -1,0 +1,3 @@
+def replaceTape : Proof (Path (DeliveryReport panel)
+  (readLoss (fin 2 0) (pair front back) front) (fst noAckFull)) :=
+  refl (fst noAckFull)

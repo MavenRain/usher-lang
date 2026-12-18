@@ -1,0 +1,28 @@
+def menuOf : Proof (Text -> Option PromptFacts) :=
+  fun name => found PromptFacts (pair choiceKind (found OptionLabel (optionLabel name)))
+def namedKeep : Proof (Option PromptFacts) := menuOf keepText
+def choiceOnly : Proof (Option PromptFacts) := found PromptFacts (pair choiceKind none)
+def menuPair : Proof (Projections PromptFacts) := readerViews panel equalLabels
+
+-- A conflict about the label can disappear in the selected pair.
+-- The record itself is retained even when both projections fail.
+def pairReadings : Proof (ReaderInputs panel -> ReaderInputs panel ->
+  VectorOf 2 (ReaderInputs panel)) := fun a b i => fold (fun j => ReaderInputs panel) a b i
+def disagreeing : Proof (VectorOf 2 (ReaderInputs panel)) := pairReadings equalLabels otherLabel
+def fromPanel : Proof ((F : Type 0) -> (PromptFacts -> F) -> DecisionOn F ->
+  VectorOf 2 (ReaderInputs panel) -> Fin 2 -> Projections F) :=
+  fun F select dec records => readSelection panel 2 records F select dec
+def twoKinds : Proof (Projections PromptKind) := pair (some choiceKind) (some choiceKind)
+def changedSelection : Proof (Path (Prod (Projections PromptKind) (Projections PromptFacts))
+  (pair (fromPanel PromptKind kindOf kindDecision disagreeing (fin 2 1))
+        (fromPanel PromptFacts allFields promptDecision disagreeing (fin 2 1)))
+  (pair twoKinds (pair namedKeep (menuOf mark)))) :=
+  refl (pair twoKinds (pair namedKeep (menuOf mark)))
+def failedPair : Proof (Projections PromptFacts) := pair none none
+def labelBoundary : Proof (Path (Prod (Projections PromptFacts) (Projections PromptFacts))
+  (pair (fromPanel PromptFacts allFields promptDecision
+    (pairReadings emptyLabel noHighlights) (fin 2 0))
+    (fromPanel PromptFacts allFields promptDecision
+      (pairReadings noHighlights neitherRead) (fin 2 1)))
+  (pair (pair (menuOf blank) choiceOnly) (pair none none))) :=
+  refl (pair (pair (menuOf blank) choiceOnly) failedPair)

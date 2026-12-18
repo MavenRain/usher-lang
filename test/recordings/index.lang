@@ -1,0 +1,2 @@
+def changedPane : Proof (RecordForm (Receipt peer)) :=
+  receiptRecords panel

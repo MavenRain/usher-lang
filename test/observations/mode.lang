@@ -1,0 +1,3 @@
+def inventCaller : Proof (Selection 2 Primitive CallView
+  (fun m => queuedReply)) :=
+  attemptsHere

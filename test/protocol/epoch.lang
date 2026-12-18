@@ -1,0 +1,2 @@
+def restoreFocus : Proof (Path (Prod Flag Flag) (answerPair noChecks) (pair flagYes flagYes)) :=
+  refl (pair flagYes flagYes)

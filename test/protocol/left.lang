@@ -1,0 +1,3 @@
+def forgetPrefix : Proof (Path AuditCode (advanceCell requestCells
+  (pair wholeAttempt emptyAttempt) (byRequest wholeAttempt)) auditSingle) :=
+  refl auditSingle

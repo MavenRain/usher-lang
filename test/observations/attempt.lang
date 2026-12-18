@@ -1,0 +1,2 @@
+def loseAttempt : Proof (Path CallView (atDraft lostBefore) (inl (inl changed))) :=
+  refl (atDraft lostBefore)

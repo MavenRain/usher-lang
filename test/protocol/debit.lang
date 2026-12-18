@@ -1,0 +1,3 @@
+def unchargedBack : Proof (Path (Prod Flag BookView) (chargeHere h3 none)
+  (pair flagNo (pair secondUse (nil UseId)))) :=
+  refl (pair flagNo (pair secondUse (nil UseId)))

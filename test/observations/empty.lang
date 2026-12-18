@@ -1,0 +1,4 @@
+def emptyIsMissing : Proof (Path (Projections PromptFacts)
+  (fromPanel PromptFacts allFields promptDecision (pairReadings emptyLabel noHighlights) (fin 2 0))
+  (pair choiceOnly choiceOnly)) :=
+  refl (pair choiceOnly choiceOnly)

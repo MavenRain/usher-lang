@@ -1,0 +1,4 @@
+def labelsChangeKind : Proof (Path (Projections PromptKind)
+  (fromPanel PromptKind kindOf kindDecision disagreeing (fin 2 1))
+  (pair (some choiceKind) (some editorKind))) :=
+  refl (fromPanel PromptKind kindOf kindDecision disagreeing (fin 2 1))

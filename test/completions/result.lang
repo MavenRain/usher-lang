@@ -1,0 +1,4 @@
+def receiptFromLoss : Proof (OneRun (Outcome panel)
+  (typeThere panel endsInput h1 shortCall (idleCut h1) none lostAfter)
+  h1 (queued panel sentReceipt) loggedCut) :=
+  completedThere

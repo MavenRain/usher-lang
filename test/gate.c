@@ -493,7 +493,7 @@ static void delivery(void) {
                 "build/check/delivery-use.lang", 76);
 }
 
-static void reader(void) {
+static int reader_sources(void) {
   /* Use the checked Reading and its prerequisites. */
   const char *library[] = {
     "build/check/search-lib.lang", "search/extensions.lang",
@@ -510,10 +510,126 @@ static void reader(void) {
     "test/reader/inputs.lang", "test/reader/contexts.lang", "test/reader/projections.lang",
     "test/reader/limits.lang", "test/reader/consumers.lang", "test/reader/consequences.lang", NULL
   };
-  if (search_sources() && assemble("build/check/reader-lib.lang", library) &&
-      assemble("build/check/reader-use.lang", client))
+  return search_sources() && assemble("build/check/reader-lib.lang", library) &&
+         assemble("build/check/reader-use.lang", client);
+}
+
+static void reader(void) {
+  if (reader_sources())
     proof_suite("reader", "reader", "build/check/reader-lib.lang",
                 "build/check/reader-use.lang", 59);
+}
+
+/* Each client starts from the checked simulator. Keep the large
+   record and completion proofs out of the worked example. */
+int protocol_sources(void) {
+  const char *base[] = {
+    "build/check/search-lib.lang", "search/extensions.lang",
+    "authority/ticket.lang", "authority/guard.lang", "authority/gate.lang",
+    "authority/literal.lang", "delivery/motion.lang", "delivery/issue.lang",
+    "delivery/trace.lang", "delivery/passage.lang", "delivery/post.lang",
+    "delivery/inspection.lang", "delivery/account.lang", NULL
+  };
+  const char *protocol[] = {
+    "build/check/protocol-base.lang", "delivery/decision.lang", "delivery/attempt.lang",
+    "build/check/vector-base.lang", "search/profiles.lang", "search/closure.lang",
+    "search/range.lang", "search/truth.lang",
+    "protocol/range.lang", "protocol/checks.lang", "protocol/verdict.lang",
+    "protocol/windows.lang", "protocol/issued.lang", "protocol/counts.lang",
+    "protocol/traces.lang", "protocol/audit.lang", "protocol/meaning.lang",
+    "protocol/links.lang", NULL
+  };
+  const char *checks[] = {
+    "build/check/authority-use.lang", "test/delivery/passages.lang",
+    "test/delivery/outcomes.lang", "test/finite/listed.lang",
+    "test/protocol/window.lang", "test/protocol/gates.lang", "test/protocol/actual.lang",
+    "test/protocol/audit.lang", "test/protocol/streams.lang", "test/protocol/meaning.lang",
+    "test/protocol/live.lang", NULL
+  };
+  const char *observations[] = {
+    "build/check/reader-lib.lang", "delivery/account.lang", "delivery/decision.lang",
+    "delivery/attempt.lang", "worked/inspect.lang", "worked/current.lang", "worked/there.lang",
+    "build/check/vector-base.lang", "search/profiles.lang", "search/closure.lang",
+    "search/range.lang", "observations/selection.lang", "observations/readers.lang",
+    "observations/steps.lang", NULL
+  };
+  const char *views[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
+    "test/terminal/pixels.lang", "test/terminal/samples.lang", "test/terminal/budget.lang",
+    "test/reader/records.lang", "test/reader/inputs.lang", "test/finite/listed.lang",
+    "test/observations/read.lang", "test/observations/facts.lang",
+    "test/observations/choices.lang", "test/observations/panels.lang",
+    "test/observations/slots.lang", NULL
+  };
+  const char *recordings[] = {
+    "build/check/reader-lib.lang", "delivery/account.lang", "delivery/completed.lang",
+    "delivery/decision.lang", "delivery/attempt.lang", "delivery/caller.lang",
+    "worked/inspect.lang", "worked/current.lang", "worked/there.lang",
+    "recordings/file.lang", "recordings/records.lang", "recordings/questions.lang",
+    "recordings/consume.lang", "recordings/evidence.lang", "recordings/schedule.lang", NULL
+  };
+  const char *sessions[] = {
+    "build/check/authority-use.lang", "test/delivery/passages.lang",
+    "test/delivery/outcomes.lang", "test/recordings/losses.lang",
+    "test/recordings/session.lang", "test/recordings/resumption.lang",
+    "test/recordings/gaps.lang", "test/terminal/prefix.lang",
+    "test/recordings/trip.lang", "test/recordings/notices-at-cut.lang", NULL
+  };
+  const char *runs[] = {
+    "build/check/vector-base.lang", "search/truth.lang", "search/probes.lang",
+    "recordings/runs.lang", NULL
+  };
+  const char *passages[] = {
+    "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
+    "test/authority/names.lang", "test/authority/ticket.lang", "test/authority/literal.lang",
+    "test/delivery/passages.lang", NULL
+  };
+  const char *completions[] = {
+    "build/check/protocol-base.lang", "delivery/decision.lang", "delivery/attempt.lang",
+    "worked/current.lang", "worked/there.lang", "build/check/runs-base.lang",
+    "recordings/here.lang", NULL
+  };
+  const char *choices[] = {
+    "build/check/run-cuts.lang", "test/finite/listed.lang", "test/completions/completed.lang",
+    "test/completions/probes.lang", "test/completions/profiles.lang", NULL
+  };
+  const char *providers[] = {
+    "build/check/protocol-base.lang", "delivery/completed.lang", "delivery/decision.lang",
+    "delivery/attempt.lang", "delivery/caller.lang", "build/check/runs-base.lang",
+    "recordings/providers.lang", NULL
+  };
+  const char *answers[] = {
+    "build/check/run-cuts.lang", "test/providers/sides.lang", "test/providers/views.lang",
+    "test/providers/reveal.lang", NULL
+  };
+  return reader_sources() && authority_client() &&
+    assemble("build/check/protocol-base.lang", base) &&
+    assemble("build/check/protocol-lib.lang", protocol) &&
+    assemble("build/check/protocol-use.lang", checks) &&
+    assemble("build/check/observations-lib.lang", observations) &&
+    assemble("build/check/observations-use.lang", views) &&
+    assemble("build/check/recordings-lib.lang", recordings) &&
+    assemble("build/check/recordings-use.lang", sessions) &&
+    assemble("build/check/runs-base.lang", runs) &&
+    assemble("build/check/run-cuts.lang", passages) &&
+    assemble("build/check/completions-lib.lang", completions) &&
+    assemble("build/check/completions-use.lang", choices) &&
+    assemble("build/check/providers-lib.lang", providers) &&
+    assemble("build/check/providers-use.lang", answers);
+}
+
+static void protocol(void) {
+  if (!protocol_sources()) return;
+  proof_suite("protocol", "protocol", "build/check/protocol-lib.lang",
+              "build/check/protocol-use.lang", 24);
+  proof_suite("observations", "observations", "build/check/observations-lib.lang",
+              "build/check/observations-use.lang", 14);
+  proof_suite("recordings", "recordings", "build/check/recordings-lib.lang",
+              "build/check/recordings-use.lang", 18);
+  proof_suite("completions", "completions", "build/check/completions-lib.lang",
+              "build/check/completions-use.lang", 4);
+  proof_suite("providers", "providers", "build/check/providers-lib.lang",
+              "build/check/providers-use.lang", 3);
 }
 
 /* Check one client from survey through readback. Use only the
@@ -977,8 +1093,9 @@ int main(int argc, char **argv) {
   int delivery_only = argc >= 2 && !strcmp(argv[1], "--delivery");
   int reader_only = argc >= 2 && !strcmp(argv[1], "--reader");
   int worked_only = argc >= 2 && !strcmp(argv[1], "--worked");
+  int protocol_only = argc >= 2 && !strcmp(argv[1], "--protocol");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                delivery_only || reader_only || worked_only ||
+                delivery_only || reader_only || worked_only || protocol_only ||
                 (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
@@ -990,6 +1107,7 @@ int main(int argc, char **argv) {
                 delivery_only ? "build/check/delivery.txt" :
                 reader_only ? "build/check/reader.txt" :
                 worked_only ? "build/check/worked.txt" :
+                protocol_only ? "build/check/protocol.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -1001,6 +1119,7 @@ int main(int argc, char **argv) {
     else if (delivery_only) delivery();
     else if (reader_only) reader();
     else if (worked_only) worked();
+    else if (protocol_only) protocol();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -1032,6 +1151,7 @@ int main(int argc, char **argv) {
   delivery();
   reader();
   worked();
+  protocol();
   store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");

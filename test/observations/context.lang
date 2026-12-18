@@ -1,0 +1,4 @@
+def chooseOpposite : Proof (Path NextStep
+  (readStep panel 2 (rearrange 2 (QuestionRead panel) onlyLater bothQuestions) keepText (fin 2 0))
+  (selectManually (optionLabel keepText))) :=
+  refl (selectManually (optionLabel keepText))

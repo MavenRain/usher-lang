@@ -1,0 +1,33 @@
+-- A chart names exactly n immutable records, one per slot. An
+-- arbitrary value of the same type still needs its own Fits witness.
+def fileValue : Proof ((X : Type 0) -> (n : Nat) -> Chart X n -> Fin n ->
+  Tw (List Event) -> List Event -> X) := fun X n c i p log =>
+  fst (cellReadout (records X n c)) unit
+    (advanceCell (records X n c) p (classifyCell (records X n c) (pair log i)))
+def RecordedAt : Proof ((X : Type 0) -> (n : Nat) -> Chart X n -> X -> Type 0) :=
+  fun X n c x => Sigma (i : Fin n)
+    (Prod (Path (Fin n) i (fst (snd c) x))
+      ((p : Tw (List Event)) -> (log : List Event) -> Path X (fileValue X n c i p log) x))
+def readRecord : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) -> (x : X) ->
+  RecordedAt X n c x -> Tw (List Event) -> List Event -> X) :=
+  fun X n c x a => fileValue X n c (fst a)
+def RecordForm : Proof (Type 0 -> Type 1) := fun X =>
+  (n : Nat) -> (c : Chart X n) ->
+    Prod (CellImage (List Event) (Fin n) Unit X (nil Event) (cat Event) (seeRecord X n c))
+      ((x : X) -> Fits X n c x -> RecordedAt X n c x)
+def recordForm : Proof ((X : Type 0) -> RecordForm X) := fun X n c =>
+  pair (snd (snd (snd (snd (snd (records X n c))))))
+    (fun x fits => pack (fst (snd c) x)
+      (pair (refl (fst (snd c) x)) (fun p log => original X n c x fits log)))
+
+-- Dependent observers follow this exact value, including its indices
+-- and witnesses. Annotation never performs a new acquisition.
+def dependentRead : Proof ((X : Type 0) -> (n : Nat) -> (c : Chart X n) -> (x : X) ->
+  (a : RecordedAt X n c x) -> (P : X -> Type 0) -> (see : (y : X) -> P y) ->
+  (p : Tw (List Event)) -> (log : List Event) ->
+  PathP (fun j => P (at (snd (snd a) p log) j))
+    (see (readRecord X n c x a p log)) (see x)) :=
+  fun X n c x a P see p log => line (fun j => see (at (snd (snd a) p log) j))
+def onItsOwn : Proof ((X : Type 0) -> RecordForm X -> (x : X) ->
+  RecordedAt X 1 (singleton X x) x) :=
+  fun X form x => snd (form 1 (singleton X x)) x (refl x)

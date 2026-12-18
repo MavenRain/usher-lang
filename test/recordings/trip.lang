@@ -1,0 +1,40 @@
+-- Even identical prompt checks before and after the trip cannot
+-- restore the issuing epoch. Use the actual spent list and guards.
+def tripBasis : Proof (BasisAt panel) := ticketSession (BasisAt panel)
+  (fun s => split (panelGrant s) (fun b w => basisOf panel (pair b (pinnedBoth w))))
+def promptBack : Proof (PromptAt panel h3) :=
+  promptWitness panel h3 (runId 5) (refl (found RunId (runId 5))) (promptId 12)
+-- The run and prompt ID agree at both cuts. The records name
+-- different histories.
+def rawAgreement : Proof (Path (PromptAt panel h3) promptHere promptBack) := refl promptBack
+def frontPrompt : Proof (PromptIdOf panel) := pack h1 promptHere
+def backPrompt : Proof (PromptIdOf panel) := pack h3 promptBack
+def tripChecks : Proof (StepInputs panel trip) := pair (some (pack frontPrompt (refl h1)))
+  (pair (pair (nil UseId) none) (pair (nil UseId) (some (pack backPrompt (refl h3)))))
+def tripCertificate : Proof (GateSchedule panel trip tripBasis tripChecks) :=
+  onSchedule panel trip tripBasis tripChecks (refl (pair front (fst (snd h1))))
+def tripImage : Proof CellPackage := scheduledCells panel trip tripBasis tripChecks tripCertificate
+def tripRead : Proof (Steps -> StepAnswer panel) := fun xs =>
+  fst (cellReadout tripImage) unit (classifyCell tripImage (word xs))
+def visitStart : Proof (StepAnswer panel) :=
+  pair startStage (some (pair (point panel h1 (nil UseId) (some promptHere)) flagYes))
+def visitEnd : Proof (StepAnswer panel) :=
+  pair finalStage (some (pair (point panel h3 (nil UseId) (some promptBack)) flagNo))
+def noGatePoint : Proof (StepAnswer panel) := pair refusedStage none
+def allStages : Proof (Path (Prod (StepAnswer panel) (Prod (StepAnswer panel) (StepAnswer panel)))
+  (pair (tripRead (nil Flag)) (pair (tripRead depart) (tripRead joined)))
+  (pair visitStart (pair (pair middleStage (some (pair (point panel h2 (nil UseId) none) flagNo)))
+    visitEnd))) :=
+  refl (pair visitStart (pair (tripRead depart) visitEnd))
+
+-- The second label on its own can be repaired. A repeated first
+-- label can never name a legal segment of this schedule.
+def afterDeparture : Proof (Steps -> StepAnswer panel) := fun xs =>
+  fst (cellReadout tripImage) unit
+    (advanceCell tripImage (pair (nil Flag) depart) (classifyCell tripImage (word xs)))
+def repaired : Proof (Path (Prod (Prod (StepAnswer panel) (StepAnswer panel))
+  (Prod (StepAnswer panel) (StepAnswer panel)))
+  (pair (pair (tripRead returnOnly) (tripRead twice))
+    (pair (afterDeparture returnOnly) (afterDeparture twice)))
+  (pair (pair noGatePoint noGatePoint) (pair visitEnd noGatePoint))) :=
+  refl (pair (pair noGatePoint noGatePoint) (pair visitEnd noGatePoint))

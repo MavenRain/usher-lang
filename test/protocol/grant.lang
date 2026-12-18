@@ -1,0 +1,2 @@
+def copyAfterView : Proof (Grant panel -> Prod (BasisAt panel) (Grant panel)) :=
+  fun g => pair (basisOf panel g) g

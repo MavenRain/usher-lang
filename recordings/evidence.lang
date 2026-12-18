@@ -1,0 +1,21 @@
+-- Some conditions contain more than a truth value. Keep the gap,
+-- reading, decision or successful endpoints in its original family.
+def guardRecords : Proof ((t : Target) -> RecordForm (Guard t)) := fun t => recordForm (Guard t)
+def gapRecords : Proof ((xs ys : List Event) -> RecordForm (SinceRead xs ys)) :=
+  fun xs ys => recordForm (SinceRead xs ys)
+def reviewRecords : Proof ((t : Target) -> (p : DeliverySpan) -> (cut : IssueCut) ->
+  RecordForm (Reviewed t p cut)) := fun t p cut => recordForm (Reviewed t p cut)
+def approvalRecords : Proof ((t : Target) -> (p : DeliverySpan) -> (cut : IssueCut) ->
+  (x : Input) -> RecordForm (Approval t p cut x)) :=
+  fun t p cut x => recordForm (Approval t p cut x)
+def resumeRecords : Proof ((t : Target) -> (k : Hist) -> (o : Outcome t) ->
+  RecordForm (Resume t k o)) := fun t k o => recordForm (Resume t k o)
+def readyRecords : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) ->
+  RecordForm (ReadyToSend t p q b)) := fun t p q b => recordForm (ReadyToSend t p q b)
+def postRecords : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (r : DeliveryReport t) -> RecordForm (Post t p q b x r)) :=
+  fun t p q b x r => recordForm (Post t p q b x r)
+def successRecords : Proof ((F : Type 0) -> (v : Projections F) -> RecordForm (Success F v)) :=
+  fun F v => recordForm (Success F v)

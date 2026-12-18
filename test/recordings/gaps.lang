@@ -1,0 +1,28 @@
+-- Store the entire claim, including the intervening events. The
+-- empty gap and a user notice are both legal examples.
+def userGap : Proof (SinceRead front keysLog) := pack
+  (cons (notice (inr (pair panel userSample))) (nil Event))
+  (pair (refl keysLog) (refl flagNo))
+def heldGap : Proof (RecordedAt (SinceRead front keysLog) 1
+  (singleton (SinceRead front keysLog) userGap) userGap) :=
+  onItsOwn (SinceRead front keysLog) (gapRecords front keysLog) userGap
+def heldPin : Proof (RecordedAt (Guard panel) 1 (singleton (Guard panel) pinnedRun) pinnedRun) :=
+  onItsOwn (Guard panel) (guardRecords panel) pinnedRun
+def stillPinned : Proof ((p : Tw (List Event)) -> (log : List Event) ->
+  Path (Prod (SinceRead front keysLog) (Guard panel))
+    (pair (readRecord (SinceRead front keysLog) 1 (singleton (SinceRead front keysLog) userGap)
+      userGap heldGap p log)
+      (readRecord (Guard panel) 1 (singleton (Guard panel) pinnedRun) pinnedRun heldPin p log))
+    (pair userGap pinnedRun)) :=
+  fun p log => line (fun i => pair (at (snd (snd heldGap) p log) i)
+    (at (snd (snd heldPin) p log) i))
+
+-- The reinspection is preserved with its actual sample. Changing
+-- the annotations alone cannot approve another attempt.
+def preserveRead : Proof ((t : Target) -> (k : Hist) -> (n : DeliveryId) ->
+  (a : Reinspection t k) -> (p : Tw (List Event)) -> (es : List Event) ->
+  Path (Reinspection t k)
+    (readRecord (Resume t k (uncertain t n)) 1 (singleton (Reinspection t k) a) a
+      (onItsOwn (Resume t k (uncertain t n)) (resumeRecords t k (uncertain t n)) a) p es) a) :=
+  fun t k n a p es => snd (snd
+    (onItsOwn (Resume t k (uncertain t n)) (resumeRecords t k (uncertain t n)) a)) p es

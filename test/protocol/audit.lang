@@ -1,0 +1,13 @@
+-- Caller equality on loss leaves the two provider observations apart.
+def demoAudit : Proof (List TraceItem -> AuditCode) := traceCode firstNumber demoWrite
+def lostCounts : Proof (Path (Prod (Outcome panel) (Prod AuditCode AuditCode))
+  (pair (fst (fst noAckEmpty))
+    (pair (demoAudit (snd (fst noAckEmpty))) (demoAudit (snd (fst noAckFull)))))
+  (pair (fst (fst noAckFull)) (pair auditEmpty auditSingle))) :=
+  refl (pair (uncertain panel firstNumber) (pair auditEmpty auditSingle))
+def doubled : Proof (List TraceItem) := cat TraceItem wholeAttempt wholeAttempt
+def auditContexts : Proof (Path (Prod AuditCode (Prod AuditCode (Prod AuditCode AuditCode)))
+  (pair (demoAudit mixedTape) (pair (traceCode secondNumber demoWrite mixedTape)
+    (pair (demoAudit doubled) (traceCode firstNumber (pair panel enter) wholeAttempt))))
+  (pair auditSingle (pair auditEmpty (pair auditOther auditOther)))) :=
+  refl (pair auditSingle (pair auditEmpty (pair auditOther auditOther)))

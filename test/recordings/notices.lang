@@ -1,0 +1,3 @@
+def clearUse : Proof (Path (StepAnswer panel) (noticeAnswer (snd firstDebit))
+  (bookAtEnd (snd firstDebit) flagYes)) :=
+  refl (bookAtEnd (snd firstDebit) flagYes)

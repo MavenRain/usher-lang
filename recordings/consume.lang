@@ -1,0 +1,33 @@
+-- These eliminations file data. A chart never contains live
+-- authority. There is no inverse from the data to the source.
+def closeIssuer : Proof (Issuer -> Archive BookView) := fun s =>
+  archiveOne BookView (pair (nextUse? s) (spentUses? s))
+def closeTicket : Proof ((t : Target) -> Ticket t -> Archive (TicketView t)) :=
+  fun t w => archiveOne (TicketView t) (describeTicket t w)
+def closeCurrent : Proof (CurrentTicket -> Archive CurrentView) := fun c =>
+  split c (fun t w => archiveOne CurrentView (pack t (describeTicket t w)))
+def closeGrant : Proof ((t : Target) -> Grant t -> Archive (BasisAt t)) :=
+  fun t g => archiveOne (BasisAt t) (basisOf t g)
+def closeHeld : Proof ((v : BookView) -> HeldBook v ->
+  Sigma (a : Archive BookView) (Path BookView (entryValue BookView (fst a)) v)) :=
+  fun v h => split h (fun s e => pack (closeIssuer s) e)
+def closePending : Proof ((t : Target) -> (k : Hist) -> (o : Outcome t) ->
+  Pending t k o -> Archive BookView) := fun t k o p => archiveOne BookView (fst p)
+def closeDelivery : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Delivery t p q b x -> Archive (Prod (Certified t p q b x) BookView)) :=
+  fun t p q b x d => split d (fun result pending =>
+    archiveOne (Prod (Certified t p q b x) BookView) (pair result (fst pending)))
+def closeAttempt : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Settled t p q b x -> Archive (Prod (DeliveryReport t) BookView)) :=
+  fun t p q b x d => split (fst d) (fun result pending =>
+    archiveOne (Prod (DeliveryReport t) BookView) (pair (fst result) (fst pending)))
+
+-- The second field is still affine. Its domain is indexed by the
+-- outcome read back from the file. Dropping it ends the session.
+def logCaller : Proof ((t : Target) -> (k : Hist) -> DeliveryCall t k ->
+  Sigma (a : Archive (Outcome t)) (Once (Resume t k (entryValue (Outcome t) (fst a))) Issuer)) :=
+  fun t k c => split c (fun o resume => pack (archiveOne (Outcome t) o) resume)
+def closeCaller : Proof ((t : Target) -> (k : Hist) -> DeliveryCall t k -> Archive (Outcome t)) :=
+  fun t k c => fst (logCaller t k c)

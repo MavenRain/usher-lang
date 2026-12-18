@@ -1,0 +1,85 @@
+-- Attach the checked quotient to an ordinary view. Even matching
+-- answers do not permit substitution of a different issue or use.
+def basisChecks : Proof ((t : Target) -> BasisAt t -> Checks) :=
+  fun t b => pair (snd b) (viewPins t (fst b))
+def basisAnswer : Proof ((t : Target) -> BasisAt t -> (h : Hist) -> GateVisit t h -> Flag) :=
+  fun t b h v => gateFlag t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b))
+    (point t (fst v) (snd b) (snd (snd v)))
+def SameIssue : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> BasisAt t -> Type 0) :=
+  fun t d w b => Prod (Path UseId (fst (fst b)) (windowUse t d w))
+    (Path IssueCut (ticketCut t (fst b)) (originCut (fst w)))
+def ReadsBasis : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> BasisAt t -> Type 0) :=
+  fun t d w b => (i : Fin d) ->
+    Path Flag (basisAnswer t b (fst w) (visitAt t d w i))
+      (watchAt t d w (watchCode t d w (basisChecks t b)) i)
+def IssuedImage : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> BasisAt t -> Type 1) :=
+  fun t d w b => Prod (GateImage t d w) (Prod (SameIssue t d w b) (ReadsBasis t d w b))
+def issuedImage : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) -> (b : BasisAt t) ->
+  GateImage t d w -> SameIssue t d w b -> IssuedImage t d w b) :=
+  fun t d w b image p => pair image (pair p (fun i => line (fun j =>
+    gateFlag t (at (fst p) j) (at (snd p) j) (viewPins t (fst b))
+      (point t (fst (visitAt t d w i)) (snd b) (snd (snd (visitAt t d w i)))))))
+def issuedRead : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) -> (b : BasisAt t) ->
+  IssuedImage t d w b -> ReadsBasis t d w b) := fun t d w b image => snd (snd image)
+
+-- Match the actual issue, requirement, transport and debit. The book
+-- projections are erased observations. No line closes over a live use.
+def freshWindow : Proof ((t : Target) -> (h : Hist) -> Eligible t h ->
+  UseId -> (d : Nat) -> VectorOf d (GateVisit t h) -> GateWindow t d) :=
+  fun t h ok u d visits => pack h (pair ok (pair u visits))
+def atIssue : Proof ((t : Target) -> (h : Hist) -> (ok : Eligible t h) ->
+  (d : Nat) -> (visits : VectorOf d (GateVisit t h)) -> (s : Issuer) ->
+  SameIssue t d (freshWindow t h ok (nextUse? s) d visits)
+    (basisOf t (issue t h (fst ok) (snd ok) s))) :=
+  fun t h ok d visits s => pair (refl (nextUse? s)) (refl (originCut h))
+def issueImage : Proof ((t : Target) -> (h : Hist) -> (ok : Eligible t h) ->
+  (d : Nat) -> (visits : VectorOf d (GateVisit t h)) -> Alphabet (Fin d) -> (s : Issuer) ->
+  IssuedImage t d (freshWindow t h ok (nextUse? s) d visits)
+    (basisOf t (issue t h (fst ok) (snd ok) s))) :=
+  fun t h ok d visits slots s =>
+    issuedImage t d (freshWindow t h ok (nextUse? s) d visits)
+      (basis t (nextUse? s) (originCut h) (fst ok) (nil Pin) (spentUses? s))
+      (gateImage t d (freshWindow t h ok (nextUse? s) d visits) slots)
+      (atIssue t h ok d visits s)
+def debitCheck : Proof (UseId -> Checks) := fun n => pair (cons n (nil UseId)) (nil Pin)
+def guardCheck : Proof ((t : Target) -> Guard t -> Checks) :=
+  fun t g => pair (nil UseId) (cons (pinOf? g) (nil Pin))
+def guardProfile : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (s : Issuer) -> (ticket : Ticket t) -> (g : Guard t) ->
+  Path (Prod (BasisAt t) (WatchCode d))
+    (pair (basisOf t (pair s (require g ticket)))
+      (watchCode t d w (basisChecks t (basisOf t (pair s (require g ticket))))))
+    (pair (basis t (useId ticket) (issueCut? ticket) (issuedAt? ticket)
+      (cons (pinOf? g) (ticketPins? ticket)) (spentUses? s))
+      (meetTests d (watchCode t d w (guardCheck t g))
+        (watchCode t d w (basisChecks t (basisOf t (pair s ticket))))))) :=
+  fun t d w s ticket g => line (fun i => pair
+    (basis t (useId ticket) (issueCut? ticket) (issuedAt? ticket)
+      (cons (pinOf? g) (ticketPins? ticket)) (spentUses? s))
+    (at (watchJoin t d w (guardCheck t g) (pair (spentUses? s) (ticketPins? ticket))) i))
+def debitProfile : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (u : Target) -> (pins : List Pin) -> (s : Issuer) -> (ticket : Ticket u) ->
+  Path (Prod BookView (WatchCode d))
+    (pair (pair (nextUse? (spendTicket? s ticket)) (spentUses? (spendTicket? s ticket)))
+      (watchCode t d w (pair (spentUses? (spendTicket? s ticket)) pins)))
+    (pair (pair (nextUse? s) (cons (useId ticket) (spentUses? s)))
+      (meetTests d (watchCode t d w (debitCheck (useId ticket)))
+        (watchCode t d w (pair (spentUses? s) pins))))) :=
+  fun t d w u pins s ticket => line (fun i => pair
+    (pair (nextUse? s) (cons (useId ticket) (spentUses? s)))
+    (at (watchJoin t d w (debitCheck (useId ticket)) (pair (spentUses? s) pins)) i))
+def moveProfile : Proof ((u t : Target) -> (p : Path Target u t) -> (ticket : Ticket u) ->
+  (s : Issuer) -> (d : Nat) -> (w : GateWindow t d) ->
+  Path (Prod (BasisAt t) (WatchCode d))
+    (pair (basisOf t (pair s (transport (fun i => Ticket (at p i)) ticket)))
+      (watchCode t d w (basisChecks t
+        (basisOf t (pair s (transport (fun i => Ticket (at p i)) ticket))))))
+    (pair (basis t (useId ticket) (issueCut? ticket)
+      (transport (fun i => IssuedRoute (at p i) (issueCut? ticket)) (issuedAt? ticket))
+      (ticketPins? ticket) (spentUses? s))
+      (watchCode t d w (basisChecks u (basisOf u (pair s ticket)))))) :=
+  fun u t p ticket s d w => line (fun j => pair
+    (basis t (useId ticket) (issueCut? ticket)
+      (transport (fun i => IssuedRoute (at p i) (issueCut? ticket)) (issuedAt? ticket))
+      (ticketPins? ticket) (spentUses? s))
+    (watchCode t d w (pair (spentUses? s) (ticketPins? ticket))))

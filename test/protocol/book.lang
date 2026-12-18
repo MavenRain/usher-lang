@@ -1,0 +1,2 @@
+def issueFromChecks : Proof (Checks -> Issuer) :=
+  fun c => c

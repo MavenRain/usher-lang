@@ -1,0 +1,18 @@
+def requestCells : Proof CellPackage := auditCells firstNumber demoWrite firstUse sentScene
+def byRequest : Proof (List TraceItem -> AuditCode) :=
+  fun log => classifyCell requestCells (pair log unit)
+def repeatInContext : Proof (Path (Prod Nat (Prod AuditCode (Prod AuditCode AuditCode)))
+  (pair (cellBound requestCells)
+    (pair (advanceCell requestCells (pair wholeAttempt emptyAttempt) (byRequest emptyAttempt))
+      (pair (advanceCell requestCells (pair emptyAttempt wholeAttempt) (byRequest wholeAttempt))
+        (fst (cellReadout requestCells) unit (byRequest mixedTape)))))
+  (pair 3 (pair auditSingle (pair auditOther auditSingle)))) :=
+  refl (pair 3 (pair auditSingle (pair auditOther auditSingle)))
+def allTraceContexts : Proof ((p : Tw (List TraceItem)) -> (xs : List TraceItem) ->
+  Path AuditCode (byRequest (sandwich (List TraceItem) (cat TraceItem) p xs))
+    (advanceCell requestCells p (byRequest xs))) :=
+  fun p xs => advanceLaw requestCells p (pair xs unit)
+def anyRequestedWrite : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (n : DeliveryId) -> (es : List TraceItem) -> SentAtRequest t p q b x n es ->
+  Path AuditCode (traceCode n (pair t x) es) auditSingle) := sentCode

@@ -1,0 +1,2 @@
+def pressEnter : Proof (Path AuditCode (traceCode firstNumber (pair panel enter) wholeAttempt) auditSingle) :=
+  refl auditSingle

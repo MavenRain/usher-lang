@@ -1,0 +1,7 @@
+-- A completed operation can return a failure. The end of a
+-- declined reveal is the supplied cut, with no visibility claim.
+def declined : Proof (Motion h1 h1 (selectTab panel)) :=
+  stayed h1 h1 (selectTab panel) denied (idleCut h1)
+def noReveal : Proof (Interaction (Result Unit)) := revealAct h1 h1 panel declined
+def sawDenial : Proof (Completed (Result Unit) noReveal h1 (failure Unit denied) h1) :=
+  snd (revealProbe h1 h1 panel declined)

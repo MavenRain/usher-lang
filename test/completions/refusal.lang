@@ -1,0 +1,2 @@
+def assumeRefusal : Proof (fst (probeLoss (fin 2 1))) :=
+  actualLoss

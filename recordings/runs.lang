@@ -1,0 +1,35 @@
+-- Use the S6 truth dual on a chosen chart of legal triples. The
+-- second field ties this exact call to its vector in both directions.
+def RunImage : Proof ((d : Nat) -> (A : Type 0) -> Chart (RunPoint A) d ->
+  Interaction A -> Type 1) := fun d A c call =>
+  Prod (ListedTruth d (Interaction A) (asksRun d A c))
+    (Sigma (v : VectorOf d Flag) (Says d (Interaction A) (asksRun d A c) call v))
+def runImage : Proof ((d : Nat) -> (A : Type 0) -> (c : Chart (RunPoint A) d) ->
+  LegalProbes d A c -> Alphabet (Fin d) -> Fin d -> (call : Interaction A) ->
+  ((i : Fin d) -> Choice (fst (asksRun d A c call i))) -> RunImage d A c call) :=
+  fun d A c legal slots start call answers =>
+  pair (listTruth d (Interaction A) (asksRun d A c) slots (runTruth d A c legal start))
+    (snd (testByDecision d (Interaction A) (asksRun d A c) call answers))
+
+-- A checked completion supplies a decision at its own triple.
+-- The one-slot image still includes the false class for other calls.
+def onlySlot : Proof (Alphabet (Fin 1)) :=
+  pack (cons (fin 1 0) (nil (Fin 1)))
+    (fun i => fold (fun j => Occurs (Fin 1) j (cons (fin 1 0) (nil (Fin 1))))
+      (atHead (Fin 1) (fin 1 0) (nil (Fin 1))) i)
+def onePoint : Proof ((A : Type 0) -> Hist -> A -> Hist -> Chart (RunPoint A) 1) :=
+  fun A h x k => singleton (RunPoint A) (pair h (pair x k))
+def OneRun : Proof ((A : Type 0) -> Interaction A -> Hist -> A -> Hist -> Type 1) :=
+  fun A call h x k => Sigma (test : RunImage 1 A (onePoint A h x k) call)
+    (Holds (fst (snd test) (fin 1 0)))
+def recordCompletion : Proof ((A : Type 0) -> (call : Interaction A) -> (h : Hist) ->
+  (x : A) -> (k : Hist) -> Completed A call h x k -> OneRun A call h x k) :=
+  fun A call h x k done =>
+  pack (runImage 1 A (onePoint A h x k) (fun i => snd call h x k done)
+    onlySlot (fin 1 0) call (fun i => inl done)) (refl flagYes)
+def checkedCompletion : Proof ((A : Type 0) -> (call : Interaction A) -> (h : Hist) ->
+  (x : A) -> (k : Hist) -> OneRun A call h x k -> Completed A call h x k) :=
+  fun A call h x k test => fst (snd (snd (fst test)) (fin 1 0)) (snd test)
+def listedActual : Proof ((A : Type 0) -> (h k : Hist) -> (e : Extends h k) ->
+  (x : A) -> OneRun A (actual A h k e x) h x k) :=
+  fun A h k e x => recordCompletion A (actual A h k e x) h x k (actualHere A h k e x)

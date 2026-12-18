@@ -1,0 +1,74 @@
+-- A unary cell contributes two ordinary lists. Concatenation keeps
+-- their orders separately. Only the book and ticket can authorize
+-- a real update. These words describe the tests made at a cut.
+def Checks : Proof (Type 0) := Prod (List UseId) (List Pin)
+def noChecks : Proof Checks := pair (nil UseId) (nil Pin)
+def joinChecks : Proof (ProductOn Checks) := fun a b =>
+  pair (cat UseId (fst a) (fst b)) (cat Pin (snd a) (snd b))
+def checksMonoid : Proof (Monoid Checks noChecks joinChecks) :=
+  pair (fun x => line (fun i =>
+    pair (pair (fst (at (fst (catMonoid UseId) (fst x)) i))
+               (fst (at (fst (catMonoid Pin) (snd x)) i)))
+         (pair (snd (at (fst (catMonoid UseId) (fst x)) i))
+               (snd (at (fst (catMonoid Pin) (snd x)) i)))))
+    (fun x y z => line (fun i => pair
+      (at (snd (catMonoid UseId) (fst x) (fst y) (fst z)) i)
+      (at (snd (catMonoid Pin) (snd x) (snd y) (snd z)) i)))
+def CheckWord : Proof (Type 0) := Writer Checks Unit
+def surroundChecks : Proof (Tw Checks -> CheckWord -> CheckWord) :=
+  surrounding Checks Unit joinChecks
+
+-- Both lists impose conjunctive conditions. The spend test is the
+-- complement of occurrence. The guard test is universal.
+def andAssoc : Proof ((a b c : Flag) ->
+  Path Flag (bothTrue (bothTrue a b) c) (bothTrue a (bothTrue b c))) :=
+  fun a b c => flagIf a (fun x => Path Flag (bothTrue (bothTrue x b) c)
+    (bothTrue x (bothTrue b c))) (refl (bothTrue b c)) (refl flagNo)
+def unusedJoin : Proof ((n : UseId) -> (xs ys : List UseId) ->
+  Path Flag (unused (cat UseId xs ys) n) (bothTrue (unused xs n) (unused ys n))) :=
+  fun n xs ys => fold (fun us => Path Flag (unused (cat UseId us ys) n)
+    (bothTrue (unused us n) (unused ys n))) (refl (unused ys n))
+    (fun u us ih => flagIf (sameUse n u) (fun b =>
+      Path Flag (invert (oneTrue b (existsIn UseId (sameUse n) (cat UseId us ys))))
+        (bothTrue (invert (oneTrue b (existsIn UseId (sameUse n) us))) (unused ys n)))
+      (refl flagNo) ih) xs
+def pinsJoin : Proof ((test : Pin -> Flag) -> (xs ys : List Pin) ->
+  Path Flag (every Pin test (cat Pin xs ys)) (bothTrue (every Pin test xs) (every Pin test ys))) :=
+  fun test xs ys => fold (fun ps => Path Flag (every Pin test (cat Pin ps ys))
+    (bothTrue (every Pin test ps) (every Pin test ys))) (refl (every Pin test ys))
+    (fun p ps ih => follow Flag
+      (bothTrue (test p) (every Pin test (cat Pin ps ys)))
+      (bothTrue (test p) (bothTrue (every Pin test ps) (every Pin test ys)))
+      (bothTrue (bothTrue (test p) (every Pin test ps)) (every Pin test ys))
+      (ap (bothTrue (test p)) ih)
+      (goBack Flag (bothTrue (bothTrue (test p) (every Pin test ps)) (every Pin test ys))
+        (bothTrue (test p) (bothTrue (every Pin test ps) (every Pin test ys)))
+        (andAssoc (test p) (every Pin test ps) (every Pin test ys)))) xs
+
+-- Each index fixes a legal extension of the exact issuing history.
+-- The prompt report must have the same target and decision cut.
+def GateVisit : Proof (Target -> Hist -> Type 0) := fun t h =>
+  Sigma (k : Hist) (Prod (Extends h k) (Option (PromptAt t k)))
+def GateWindow : Proof (Target -> Nat -> Type 0) := fun t d =>
+  Sigma (h : Hist) (Prod (Eligible t h) (Prod UseId (VectorOf d (GateVisit t h))))
+def visitAt : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  Fin d -> GateVisit t (fst w)) := fun t d w => snd (snd (snd w))
+def originCut : Proof (Hist -> IssueCut) := fun h => pair (fst h) (fst (snd h))
+def windowUse : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> UseId) :=
+  fun t d w => fst (snd (snd w))
+def pinTest : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Fin d -> Pin -> Flag) :=
+  fun t d w i => pinHolds t (fst (visitAt t d w i)) (snd (snd (visitAt t d w i)))
+def WatchCode : Proof (Nat -> Type 0) := fun d => Prod Flag (VectorOf d Flag)
+def watchCode : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Checks -> WatchCode d) :=
+  fun t d w x => pair (unused (fst x) (windowUse t d w))
+    (fun i => every Pin (pinTest t d w i) (snd x))
+def meetSlots : Proof ((d : Nat) -> ProductOn (VectorOf d Flag)) :=
+  fun d a b i => bothTrue (a i) (b i)
+def meetTests : Proof ((d : Nat) -> ProductOn (WatchCode d)) :=
+  fun d a b => pair (bothTrue (fst a) (fst b)) (meetSlots d (snd a) (snd b))
+def watchJoin : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (x y : Checks) -> Path (WatchCode d) (watchCode t d w (joinChecks x y))
+    (meetTests d (watchCode t d w x) (watchCode t d w y))) :=
+  fun t d w x y => line (fun j => pair
+    (at (unusedJoin (windowUse t d w) (fst x) (fst y)) j)
+    (fun i => at (pinsJoin (pinTest t d w i) (snd x) (snd y)) j))

@@ -1,0 +1,2 @@
+def singleDespiteTwo : Proof (Path (List Write) (writes firstNumber doubled) (cons demoWrite (nil Write))) :=
+  snd (requestedShapes doubled) (refl auditSingle)

@@ -1,0 +1,2 @@
+def resetCut : Proof (GateVisit panel h3) :=
+  frontVisit

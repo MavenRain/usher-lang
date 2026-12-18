@@ -1,0 +1,22 @@
+def choicePanel : Proof (Fin 2 -> Projections PromptKind) :=
+  fun i => fold (fun j => Projections PromptKind)
+    (selectedViews panel equalLabels PromptKind kindOf)
+    (selectedViews panel otherLabel PromptKind kindOf) i
+def labelPanel : Proof (Fin 2 -> Projections PromptFacts) :=
+  fun i => fold (fun j => Projections PromptFacts)
+    (selectedViews panel equalLabels PromptFacts allFields)
+    (selectedViews panel otherLabel PromptFacts allFields) i
+def exchangedKinds : Proof (ReaderImage 2 2 PromptKind choicePanel kindDecision) :=
+  readerImage 2 2 PromptKind choicePanel kindDecision pairSlots pairSlots (fin 2 1)
+def exchangedFields : Proof (ReaderImage 2 2 PromptFacts labelPanel promptDecision) :=
+  readerImage 2 2 PromptFacts labelPanel promptDecision pairSlots pairSlots (fin 2 0)
+def oneDisagreement : Proof (Path (Prod Flag (Prod Flag Flag))
+  (pair (readExchange panel 2 disagreeing PromptKind kindOf kindDecision (fin 2 1))
+    (pair (readExchange panel 2 disagreeing PromptFacts allFields promptDecision (fin 2 1))
+      (readExchange panel 2 disagreeing PromptFacts allFields promptDecision (fin 2 0))))
+  (pair flagYes (pair flagNo flagYes))) := refl (pair flagYes (pair flagNo flagYes))
+def matchingFromLetter : Proof (Matched panel otherLabel PromptKind kindOf) :=
+  selectedMatch panel 2 disagreeing PromptKind kindOf kindDecision (fin 2 1) (refl flagYes)
+def renamedMenu : Proof ((X : Type 0) -> (use : PromptKind -> X) ->
+  Path X (use choiceKind) (use choiceKind)) :=
+  readerExchange PromptKind twoKinds (snd (snd matchingFromLetter))

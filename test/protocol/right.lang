@@ -1,0 +1,3 @@
+def forgetSuffix : Proof (Path AuditCode (advanceCell requestCells
+  (pair emptyAttempt wholeAttempt) (byRequest emptyAttempt)) auditEmpty) :=
+  refl auditEmpty

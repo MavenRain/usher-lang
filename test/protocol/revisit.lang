@@ -1,0 +1,2 @@
+def backToLive : Proof (GateFact panel 2 twoVisits sampleBasis (fin 2 1)) :=
+  allowAtIssue

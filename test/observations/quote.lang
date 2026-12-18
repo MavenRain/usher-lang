@@ -1,0 +1,2 @@
+def ignoreQuestion : Proof (Path NextStep (readStep panel 2 bothQuestions mark (fin 2 1)) prepareDraft) :=
+  refl prepareDraft

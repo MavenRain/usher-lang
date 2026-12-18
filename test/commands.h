@@ -16,6 +16,7 @@ void store_tests(void);
 int terminal_sources(void);
 int search_sources(void);
 int embedding_sources(void);
+int protocol_sources(void);
 int store_refusal(const char *path, const char *code);
 int store_program(const char *path, int kernel);
 int store_eval(const char **args, const char *want);

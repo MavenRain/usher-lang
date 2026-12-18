@@ -1,0 +1,54 @@
+-- Count only the writes attributed to one request. The two tests
+-- are emptiness and exact agreement with a specified singleton.
+def writeDecision : Proof (DecisionOn Write) :=
+  productDecision Target Input targetDecision
+    (sumDecision Literal Unit
+      (subsetDecision Text textDecision PrintableSingleLine
+        (fun text => setFromDecision Flag flagDecision (printableText text) flagYes))
+      unitDecision)
+def AuditCode : Proof (Type 0) := Fin 3
+def auditEmpty : Proof AuditCode := fin 3 0
+def auditSingle : Proof AuditCode := fin 3 1
+def auditOther : Proof AuditCode := fin 3 2
+def moreThanOne : Proof (AuditCode -> AuditCode) :=
+  fun q => fold (fun i => AuditCode) auditSingle auditOther auditOther q
+def addAudit : Proof (ProductOn AuditCode) :=
+  fun a b => fold (fun i => AuditCode) b (moreThanOne b) auditOther a
+def overflowAudit : Proof ((c : AuditCode) ->
+  Path AuditCode auditOther (moreThanOne (moreThanOne c))) :=
+  fun c => fold (fun j => Path AuditCode auditOther (moreThanOne (moreThanOne j)))
+    (refl auditOther) (refl auditOther) (refl auditOther) c
+def auditMonoid : Proof (Monoid AuditCode auditEmpty addAudit) :=
+  pair (fun a => fold (fun x => Path (Prod AuditCode AuditCode)
+    (pair (addAudit auditEmpty x) (addAudit x auditEmpty)) (pair x x))
+    (refl (pair auditEmpty auditEmpty)) (refl (pair auditSingle auditSingle))
+    (refl (pair auditOther auditOther)) a)
+    (fun a b c => fold (fun x => Path AuditCode (addAudit (addAudit x b) c)
+      (addAudit x (addAudit b c))) (refl (addAudit b c))
+      (fold (fun y => Path AuditCode (addAudit (moreThanOne y) c) (moreThanOne (addAudit y c)))
+        (refl (moreThanOne c)) (overflowAudit c) (refl auditOther) b)
+      (refl auditOther) a)
+def auditCoding : Proof (Coding AuditCode (Fin 3)) :=
+  pack (fun a => a) (pack (fun a => a) (pair (fun a => refl a) (fun a => refl a)))
+def writeMark : Proof (Write -> Write -> AuditCode) := fun w v =>
+  flagIf (answerOf (Path Write w v) (writeDecision w v)) auditSingle auditOther
+def exactMark : Proof ((w : Write) -> Path AuditCode (writeMark w w) auditSingle) :=
+  fun w => line (fun i => flagIf
+    (at (presentAnswer (Path Write w w) (refl w) (writeDecision w w)) i) auditSingle auditOther)
+def countWrites : Proof (Write -> List Write -> AuditCode) := fun w xs =>
+  fold (fun l => AuditCode) auditEmpty (fun v vs q => addAudit (writeMark w v) q) xs
+def traceCode : Proof (DeliveryId -> Write -> List TraceItem -> AuditCode) :=
+  fun n w es => countWrites w (writes n es)
+def countAppend : Proof ((w : Write) -> (xs ys : List Write) ->
+  Path AuditCode (countWrites w (cat Write xs ys))
+    (addAudit (countWrites w xs) (countWrites w ys))) :=
+  fun w xs ys => fold (fun l => Path AuditCode (countWrites w (cat Write l ys))
+    (addAudit (countWrites w l) (countWrites w ys)))
+    (refl (countWrites w ys))
+    (fun v vs ih => follow AuditCode (countWrites w (cat Write (cons v vs) ys))
+      (addAudit (writeMark w v) (addAudit (countWrites w vs) (countWrites w ys)))
+      (addAudit (countWrites w (cons v vs)) (countWrites w ys))
+      (ap (addAudit (writeMark w v)) ih)
+      (goBack AuditCode (addAudit (countWrites w (cons v vs)) (countWrites w ys))
+        (addAudit (writeMark w v) (addAudit (countWrites w vs) (countWrites w ys)))
+        (snd auditMonoid (writeMark w v) (countWrites w vs) (countWrites w ys)))) xs

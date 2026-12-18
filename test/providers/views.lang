@@ -1,0 +1,21 @@
+-- The real operations supply each slot. Observing an issue drops
+-- the affine result. No probe returns an executable grant.
+def viewedFocus : Proof ((h k : Hist) -> (t : Target) -> (m : Motion h k (routing (single t))) ->
+  (s : Issuer) -> Completed (Result (TicketView t)) (focusAct h k t m s)
+    h (focusView t (focus h k t m s)) k) := fun h k t m s =>
+    snd (focusProbe h k t m s)
+def viewedCurrent : Proof ((h k : Hist) -> (e : Extends h k) -> (s : Issuer) ->
+  Completed (Result CurrentView) (currentAct h k e s) h (currentView (current h k e s)) k) :=
+  fun h k e s => snd (currentProbe h k e s)
+-- Reading any such package yields a completion at exactly its
+-- declared triple. This also covers the approved description.
+def sameCompletion : Proof ((A : Type 0) -> (call : Interaction A) -> (h : Hist) ->
+  (x : A) -> (k : Hist) -> (v : RunWithProof A call h x k) ->
+  (p : Completed A call h x k) -> Path (Completed A call h x k) (snd v) p) :=
+  fun A call h x k v p => snd (fst call h x k) (snd v) p
+def viewedExecution : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (m : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  RunWithProof (Outcome t) (executeAct t p q m x g e) (callStart p)
+    (fst (send t p q m x g e)) (callEnd p)) :=
+  executionProbe

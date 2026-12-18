@@ -1,0 +1,14 @@
+-- Decode the two positive shapes. Recovering a shape alone says
+-- nothing about the decision cut or the presence of a receipt.
+def shapeLaws : Proof (TraceAnalysis firstNumber demoWrite firstUse sentScene) :=
+  traceAnalysis firstNumber demoWrite firstUse sentScene
+def requestedShapes : Proof ((log : List TraceItem) ->
+  Prod (Path AuditCode (byRequest log) auditEmpty -> Path (List Write) (writes firstNumber log) (nil Write))
+    (Path AuditCode (byRequest log) auditSingle ->
+      Path (List Write) (writes firstNumber log) (cons demoWrite (nil Write)))) :=
+  shapes firstNumber demoWrite firstUse sentScene shapeLaws
+def singleDespiteOthers : Proof (Path (List Write)
+  (writes firstNumber mixedTape) (cons demoWrite (nil Write))) :=
+  snd (requestedShapes mixedTape) (refl auditSingle)
+def noneDespiteSpend : Proof (Path (List Write) (writes firstNumber emptyAttempt) (nil Write)) :=
+  fst (requestedShapes emptyAttempt) (refl auditEmpty)

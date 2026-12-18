@@ -1,0 +1,2 @@
+def restoreLabels : Proof (Matched panel otherLabel PromptFacts allFields) :=
+  selectedMatch panel 2 disagreeing PromptFacts allFields promptDecision (fin 2 1) (refl flagYes)

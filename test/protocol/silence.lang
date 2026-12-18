@@ -1,0 +1,2 @@
+def emptyDespiteOne : Proof (Path (List Write) (writes firstNumber mixedTape) (nil Write)) :=
+  fst (requestedShapes mixedTape) (refl auditEmpty)

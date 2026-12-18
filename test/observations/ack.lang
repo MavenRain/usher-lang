@@ -1,0 +1,2 @@
+def recoverAck : Proof (Path CallView (atDraft lostAfter) queuedReply) :=
+  refl queuedReply

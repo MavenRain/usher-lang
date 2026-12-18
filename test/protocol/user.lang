@@ -1,0 +1,3 @@
+def countUser : Proof (Path AuditCode (demoAudit (cons (ambientItem priorKeys) (nil TraceItem)))
+  auditSingle) :=
+  refl auditSingle

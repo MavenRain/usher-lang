@@ -1,0 +1,2 @@
+def grantByView : Proof (Unit -> Grant panel) :=
+  fun x => sampleBasis

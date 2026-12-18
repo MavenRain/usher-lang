@@ -1,0 +1,25 @@
+-- Same cuts. At one slot the outcome is loss, at the other it is
+-- refusal. The call supplies its own answers, including the no.
+def panelLoss : Proof (Interaction (Outcome panel)) :=
+  typeThere panel endsInput h1 shortCall (idleCut h1) none lostAfter
+def isStop : Proof (RunPoint (Outcome panel) -> Flag) := fun cur =>
+  either (fun r => flagNo) (fun rest => either (fun reason => flagYes)
+    (fun number => flagNo) rest) (fst (snd cur))
+def sameCuts : Proof (Chart (RunPoint (Outcome panel)) 2) :=
+  chooseTwo (RunPoint (Outcome panel)) isStop
+    (pair h1 (pair (uncertain panel firstNumber) loggedCut))
+    (pair h1 (pair (refused panel changed) loggedCut))
+    (refl flagNo) (refl flagYes)
+def probeLoss : Proof (Fin 2 -> hProp) := asksRun 2 (Outcome panel) sameCuts panelLoss
+def actualLoss : Proof (fst (probeLoss (fin 2 0))) :=
+  actualHere (Outcome panel) h1 loggedCut (passageExtends shortCall)
+    (uncertain panel firstNumber)
+def notARefusal : Proof (fst (probeLoss (fin 2 1)) -> Fin 0) := fun h =>
+  recTrunc (Fin 0) (fun a b => absurd (Path (Fin 0) a b) a)
+    (fun eq => bitDisjoint (line (fun i => isStop (pair h1 (at (snd eq) i))))) h
+def atBothCuts : Proof (LegalProbes 2 (Outcome panel) sameCuts) :=
+  fun i => fold (fun j => Extends (fst (fst sameCuts j)) (snd (snd (fst sameCuts j))))
+    (passageExtends shortCall) (passageExtends shortCall) i
+def eitherResult : Proof ((i : Fin 2) -> Choice (fst (probeLoss i))) :=
+  fun i => fold (fun j => Choice (fst (probeLoss j)))
+    (inl actualLoss) (inr notARefusal) i

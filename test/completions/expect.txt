@@ -1,0 +1,4 @@
+result.lang CUBE_TYPE receiptFromLoss
+cut.lang CUBE_TYPE inventExtension
+refusal.lang CUBE_TYPE assumeRefusal
+swap.lang CUBE_TYPE noChange

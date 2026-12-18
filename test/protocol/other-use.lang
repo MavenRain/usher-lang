@@ -1,0 +1,2 @@
+def chargeOther : Proof (Path (Prod Flag Flag) (answerPair laterSpend) closedTwice) :=
+  refl closedTwice

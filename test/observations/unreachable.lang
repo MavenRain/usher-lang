@@ -1,0 +1,2 @@
+def missingCode : Proof (Output (Fin 2) (Projections PromptKind) choicePanel) :=
+  pack (pair none none) (inc (pack (fin 2 0) (refl (choicePanel (fin 2 0)))))

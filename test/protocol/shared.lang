@@ -1,0 +1,2 @@
+def forgetSpend : Proof (Path (Prod Flag Flag) (answerPair oneSpend) admittedThenClosed) :=
+  refl admittedThenClosed

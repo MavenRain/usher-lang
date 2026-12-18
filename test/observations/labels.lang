@@ -1,0 +1,3 @@
+def inventNames : Proof (Path (Projections PromptFacts)
+  (fromPanel PromptFacts allFields promptDecision disagreeing (fin 2 1)) menuPair) :=
+  refl menuPair

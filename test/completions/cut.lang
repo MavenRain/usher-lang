@@ -1,0 +1,4 @@
+def inventExtension : Proof (OneRun (Outcome peer)
+  (typeThere peer endsInput h1 shortCall (idleCut h1) none acknowledged)
+  h1 (refused peer changed) loggedCut) :=
+  stoppedHere

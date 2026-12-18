@@ -1,0 +1,2 @@
+def firstCannotHelp : Proof (Path (StepAnswer panel) (afterDeparture returnOnly) noGatePoint) :=
+  refl noGatePoint

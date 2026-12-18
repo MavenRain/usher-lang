@@ -1,0 +1,20 @@
+-- A true completion at exactly this result and end. Other triples
+-- need their own truth certificates.
+def doneThere : Proof (There panel endsInput shortCall) :=
+  thereSession panel endsInput h1 shortCall (idleCut h1) none lostAfter
+def completedThere : Proof (OneRun (Outcome panel)
+    (typeThere panel endsInput h1 shortCall (idleCut h1) none lostAfter)
+    h1 (uncertain panel firstNumber) loggedCut) :=
+  thereProbe panel endsInput h1 shortCall (idleCut h1) doneThere
+def ranAtLoss : Proof (Completed (Outcome panel)
+  (typeThere panel endsInput h1 shortCall (idleCut h1) none lostAfter)
+  h1 (uncertain panel firstNumber) loggedCut) :=
+  checkedCompletion (Outcome panel)
+    (typeThere panel endsInput h1 shortCall (idleCut h1) none lostAfter)
+    h1 (uncertain panel firstNumber) loggedCut completedThere
+def peerStop : Proof (There peer endsInput shortCall) :=
+  thereSession peer endsInput h1 shortCall (idleCut h1) none acknowledged
+def stoppedHere : Proof (OneRun (Outcome peer)
+    (typeThere peer endsInput h1 shortCall (idleCut h1) none acknowledged)
+    h1 (refused peer changed) h1) :=
+  thereProbe peer endsInput h1 shortCall (idleCut h1) peerStop

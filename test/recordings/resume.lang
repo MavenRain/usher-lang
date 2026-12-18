@@ -1,0 +1,3 @@
+def omitRead : Proof (Once (Resume panel loggedCut
+  (entryValue (Outcome panel) (fst recordedCaller))) Issuer -> Issuer) :=
+  fun resume => resume unit

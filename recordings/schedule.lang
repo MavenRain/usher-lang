@@ -1,0 +1,57 @@
+-- Fix two legal events from the ticket's issuing cut. Each step
+-- adds spent uses in front of the old list. A prompt reading must
+-- refer to the actual target and the history at that step.
+def RecordedPrompt : Proof (Target -> Hist -> Type 0) := fun t h =>
+  Sigma (v : PromptIdOf t) (Path Hist (fst v) h)
+def promptAtStep : Proof ((t : Target) -> (h : Hist) -> Option (RecordedPrompt t h) ->
+  Option (PromptAt t h)) := fun t h =>
+  onOption (RecordedPrompt t h) (Option (PromptAt t h)) none
+    (fun q => some (transport (fun i => PromptAt t (at (snd q) i)) (snd (fst q))))
+def StepInputs : Proof (Target -> Schedule -> Type 0) := fun t p =>
+  Prod (Option (RecordedPrompt t (fst p)))
+    (Prod (Prod (List UseId) (Option (RecordedPrompt t (fst (snd (snd p))))))
+      (Prod (List UseId) (Option (RecordedPrompt t (fst (snd (snd (snd (snd p)))))))))
+def StepAnswer : Proof (Target -> Type 0) := fun t =>
+  Prod Stage (Option (Prod (GatePoint t) Flag))
+def atStep : Proof ((t : Target) -> BasisAt t -> GatePoint t -> Option (Prod (GatePoint t) Flag)) :=
+  fun t b q => some (pair q
+    (gateFlag t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b)) q))
+def spentAtMiddle : Proof ((t : Target) -> (p : Schedule) -> BasisAt t -> StepInputs t p ->
+  List UseId) := fun t p b a => cat UseId (fst (fst (snd a))) (snd b)
+def stepAnswer : Proof ((t : Target) -> (p : Schedule) -> BasisAt t -> StepInputs t p ->
+  Stage -> StepAnswer t) := fun t p b a s => pair s
+  (fold (fun j => Option (Prod (GatePoint t) Flag))
+    (atStep t b (point t (fst p) (snd b) (promptAtStep t (fst p) (fst a))))
+    (atStep t b (point t (fst (snd (snd p))) (spentAtMiddle t p b a)
+      (promptAtStep t (fst (snd (snd p))) (snd (fst (snd a))))))
+    (atStep t b (point t (fst (snd (snd (snd (snd p)))))
+      (cat UseId (fst (snd (snd a))) (spentAtMiddle t p b a))
+      (promptAtStep t (fst (snd (snd (snd (snd p))))) (snd (snd (snd a))))))
+    none s)
+def seeStep : Proof ((t : Target) -> (p : Schedule) -> BasisAt t -> StepInputs t p ->
+  Unit -> Attempt -> StepAnswer t) := fun t p b a u w => stepAnswer t p b a (runSteps (fst w))
+
+-- The observable stage still separates the five reachable classes
+-- in two-sided contexts. This image reads the gate point at any cut;
+-- GateSchedule below adds the legal-cut proof (CellPackage drops it).
+def stepImageAt : Proof ((t : Target) -> (p : Schedule) -> (b : BasisAt t) -> (a : StepInputs t p) ->
+  CellImage Steps Unit Unit (StepAnswer t) (nil Flag) (cat Flag) (seeStep t p b a)) :=
+  fun t p b a => pair (catMonoid Flag) (pair (cellLaws Steps (nil Flag) (cat Flag) (catMonoid Flag))
+    (certify Attempt (Tw Steps) Unit (StepAnswer t) Segment 5 stepContext
+      (seeStep t p b a) classifySteps (slotCodes 5) reachSteps stepUpdates
+      (pack (fun u q => stepAnswer t p b a (showStage q))
+        (fun u w => ap (stepAnswer t p b a) (stageLaw (fst w))))
+      (fun x y eq => stepSeparation p x y (fun u c => line (fun i =>
+        pair (fst (at (eq u c) i)) (historyAt p (fst (at (eq u c) i))))))))
+
+-- Retain the equality of the issuing cut with the starting cut.
+def GateSchedule : Proof ((t : Target) -> (p : Schedule) -> BasisAt t -> StepInputs t p -> Type 1) :=
+  fun t p b a => Prod (Path IssueCut (ticketCut t (fst b)) (pair (fst (fst p)) (fst (snd (fst p)))))
+    (CellImage Steps Unit Unit (StepAnswer t) (nil Flag) (cat Flag) (seeStep t p b a))
+def onSchedule : Proof ((t : Target) -> (p : Schedule) -> (b : BasisAt t) -> (a : StepInputs t p) ->
+  Path IssueCut (ticketCut t (fst b)) (pair (fst (fst p)) (fst (snd (fst p)))) ->
+  GateSchedule t p b a) := fun t p b a cut => pair cut (stepImageAt t p b a)
+def scheduledCells : Proof ((t : Target) -> (p : Schedule) -> (b : BasisAt t) -> (a : StepInputs t p) ->
+  GateSchedule t p b a -> CellPackage) :=
+  fun t p b a h => pack (pack Steps (pair (nil Flag) (cat Flag)))
+    (pack Unit (pack Unit (pack (StepAnswer t) (pack (seeStep t p b a) (snd h)))))

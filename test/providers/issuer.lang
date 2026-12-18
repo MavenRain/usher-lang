@@ -1,0 +1,4 @@
+def twiceCurrent : Proof ((h k : Hist) -> (e : Extends h k) -> (s : Issuer) ->
+  Prod (Completed (Result CurrentView) (currentAct h k e s)
+    h (currentView (current h k e s)) k) Issuer) :=
+  fun h k e s => pair (viewedCurrent h k e s) s

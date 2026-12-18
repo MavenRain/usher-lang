@@ -8,8 +8,8 @@ in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
 S7 adds [embeddings and choice](EMBEDDING.md).
 S8 checks [tickets and literal input](AUTHORITY.md),
-[simulated delivery](DELIVERY.md), [reader exchange](READER.md)
-and the [worked request](WORKED.md).
+[simulated delivery](DELIVERY.md), [reader exchange](READER.md),
+the [worked request](WORKED.md) and [finite observations](OBSERVATIONS.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -77,6 +77,13 @@ and an unresolved read. The client checks a menu and then a composer
 at B. It simulates a draft, reads B again and leaves the text for
 review. It checks all five intervening events in D8.
 
+The S8 clients pass finite images with their laws. They compare
+gates at listed cuts, count writes to one request and distinguish
+the caller's reply from the provider's tape. Reader choices and
+completed calls use selected slots. A full record needs a chart
+and proof that the value fits. Reopening a stored proof never
+recreates an issuer, ticket or continuation.
+
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
@@ -108,8 +115,9 @@ Some open compositions remain as typed terms until a face or family
 computes. See [the kernel limits](KERNEL.md#limits). The checker
 does not supply a general canonicity theorem. The finite proofs cover
 the [S4 presentations](CELLS.md), [S5 observers](TERMINAL.md#finite-observations),
-[S6 charts and call programs](SEARCH.md#finite-observations)
-and [S7 score observations](EMBEDDING.md#finite-observations).
+[S6 charts and call programs](SEARCH.md#finite-observations),
+[S7 score observations](EMBEDDING.md#finite-observations)
+and [S8 delivery and reader observations](OBSERVATIONS.md).
 Richer observations need new proofs. No finite bound on arbitrary
 histories, queries or completed relations follows. The relation
 accepts ordinary result types. The affine checker keeps its own
@@ -122,9 +130,7 @@ Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
 open. The completed relation records ordinary views and outcomes.
 Only the affine operations can pass on a ticket or the book.
-The simulated decision gives no host guarantee. The remaining S8
-work includes the required first-class R3 derivations and storage
-checks.
+The simulated decision gives no host guarantee.
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

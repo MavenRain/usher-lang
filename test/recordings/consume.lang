@@ -1,0 +1,3 @@
+def resumeArchive : Proof (DeliveryCall panel loggedCut ->
+  Prod (Archive (Outcome panel)) (DeliveryCall panel loggedCut)) :=
+  fun call => pair (closeCaller panel loggedCut call) call

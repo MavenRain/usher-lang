@@ -1,0 +1,3 @@
+def earlierPrompt : Proof (StepInputs panel trip) :=
+  pair (some (pack frontPrompt (refl h1)))
+    (pair (pair (nil UseId) none) (pair (nil UseId) (some (pack frontPrompt (refl h1)))))

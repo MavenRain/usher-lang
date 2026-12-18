@@ -1,0 +1,38 @@
+-- Read an admission bit from a reachable class. For a matching
+-- issue this gives both directions of the actual gate predicate.
+def gateBit : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> BasisAt t -> Fin d -> Flag) :=
+  fun t d w b => fst (gateClass t d w (pair (basisChecks t b) unit))
+def checkPoint : Proof ((t : Target) -> (d : Nat) -> GateWindow t d ->
+  BasisAt t -> Fin d -> GatePoint t) := fun t d w b i =>
+  point t (fst (visitAt t d w i)) (snd b) (snd (snd (visitAt t d w i)))
+def GateFact : Proof ((t : Target) -> (d : Nat) -> GateWindow t d ->
+  BasisAt t -> Fin d -> Type 0) := fun t d w b i =>
+  GateAt t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b)) (checkPoint t d w b i)
+def Explains : Proof (Type 0 -> Flag -> Type 0) :=
+  fun A z => Prod (Holds z -> A) (A -> Holds z)
+def explainChoice : Proof ((A : Type 0) -> (c : Choice A) -> (z : Flag) ->
+  Path Flag (answerOf A c) z -> Explains A z) := fun A c z e =>
+    pair (fun p => fromAnswer A c (coe (fun j => Holds (at e j)) one zero p))
+      (fun a => transport (fun j => Holds (at e j)) (presentAnswer A a c))
+def GateExplanation : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> BasisAt t -> Type 1) :=
+  fun t d w b => Prod (IssuedImage t d w b)
+    ((i : Fin d) -> Explains (GateFact t d w b i) (gateBit t d w b i))
+def explainGate : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) -> (b : BasisAt t) ->
+  ReadsBasis t d w b -> (i : Fin d) -> Explains (GateFact t d w b i) (gateBit t d w b i)) :=
+  fun t d w b reads i => explainChoice (GateFact t d w b i)
+    (gateDecision t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b)) (checkPoint t d w b i))
+    (gateBit t d w b i) (reads i)
+
+-- The same check consumes this use even on a refusal. No live
+-- ticket or book appears in the result.
+def chargeView : Proof (Prod Flag Issuer -> Prod Flag BookView) :=
+  fun result => split result (fun decision s => pair decision (pair (nextUse? s) (spentUses? s)))
+def checkedSpend : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (s : Issuer) -> (ticket : Ticket t) -> IssuedImage t d w (basisOf t (pair s ticket)) ->
+  (i : Fin d) -> Path (Prod Flag BookView)
+    (chargeView (checkAndSpend t (fst (visitAt t d w i)) (snd (snd (visitAt t d w i))) s ticket))
+    (pair (gateBit t d w (basisOf t (pair s ticket)) i)
+      (pair (nextUse? s) (cons (useId ticket) (spentUses? s))))) :=
+  fun t d w s ticket image i => line (fun j => pair
+    (at (snd (snd image) i) j)
+    (pair (nextUse? s) (cons (useId ticket) (spentUses? s))))

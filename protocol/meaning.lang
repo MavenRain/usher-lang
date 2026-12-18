@@ -1,0 +1,60 @@
+-- A nonempty list cannot have the empty code. For a singleton
+-- code the head must match and the tail must have the empty code.
+def wasEmpty : Proof (AuditCode -> Flag) :=
+  fun q => fold (fun i => Flag) flagYes flagNo flagNo q
+def wasSingle : Proof (AuditCode -> Flag) :=
+  fun q => fold (fun i => Flag) flagNo flagYes flagNo q
+def countAfterHead : Proof (Flag -> AuditCode -> AuditCode) :=
+  fun b q => addAudit (flagIf b auditSingle auditOther) q
+def nonemptyCode : Proof ((b : Flag) -> (q : AuditCode) ->
+  Path AuditCode (countAfterHead b q) auditEmpty -> Fin 0) :=
+  fun b q => flagIf b (fun x => Path AuditCode (countAfterHead x q) auditEmpty -> Fin 0)
+    (fold (fun i => Path AuditCode (moreThanOne i) auditEmpty -> Fin 0)
+      (fun e => bitDisjoint (ap wasEmpty e)) (fun e => bitDisjoint (ap wasEmpty e))
+      (fun e => bitDisjoint (ap wasEmpty e)) q)
+    (fun e => bitDisjoint (ap wasEmpty e))
+def onlyHead : Proof ((b : Flag) -> (q : AuditCode) ->
+  Path AuditCode (countAfterHead b q) auditSingle -> Prod (Holds b) (Path AuditCode q auditEmpty)) :=
+  fun b q => flagIf b (fun x => Path AuditCode (countAfterHead x q) auditSingle ->
+    Prod (Holds x) (Path AuditCode q auditEmpty))
+    (fold (fun i => Path AuditCode (moreThanOne i) auditSingle ->
+      Prod (Holds flagYes) (Path AuditCode i auditEmpty))
+      (fun p => pair (refl flagYes) (refl auditEmpty))
+      (fun p => absurd (Prod (Holds flagYes) (Path AuditCode auditSingle auditEmpty))
+        (bitDisjoint (ap wasSingle p)))
+      (fun p => absurd (Prod (Holds flagYes) (Path AuditCode auditOther auditEmpty))
+        (bitDisjoint (ap wasSingle p))) q)
+    (fun e => absurd (Prod (Holds flagNo) (Path AuditCode q auditEmpty))
+      (bitDisjoint (ap wasSingle e)))
+def Shapes : Proof (Write -> List Write -> Type 0) := fun w xs =>
+  Prod (Path AuditCode (countWrites w xs) auditEmpty -> Path (List Write) xs (nil Write))
+    (Path AuditCode (countWrites w xs) auditSingle ->
+      Path (List Write) xs (cons w (nil Write)))
+def writeShapes : Proof ((w : Write) -> (xs : List Write) -> Shapes w xs) :=
+  fun w xs => fold (Shapes w)
+    (pair (fun p => refl (nil Write))
+      (fun p => absurd (Path (List Write) (nil Write) (cons w (nil Write)))
+        (bitDisjoint (ap wasSingle p))))
+    (fun v vs ih => pair
+      (fun p => absurd (Path (List Write) (cons v vs) (nil Write))
+        (nonemptyCode (answerOf (Path Write w v) (writeDecision w v)) (countWrites w vs) p))
+      (fun p => split (onlyHead (answerOf (Path Write w v) (writeDecision w v))
+        (countWrites w vs) p) (fun hit emptyTail => line (fun i =>
+          cons (at (goBack Write w v (fromAnswer (Path Write w v) (writeDecision w v) hit)) i)
+            (at (fst ih emptyTail) i))))) xs
+
+-- Carry the finite twisted monoid and the readback of both shapes
+-- with the writer quotient for the same request and write.
+def TraceAnalysis : Proof (DeliveryId -> Write -> UseId -> SceneId -> Type 1) :=
+  fun n w u s => Prod (Twisted AuditCode 3 auditEmpty addAudit)
+    (Prod (CellImage (List TraceItem) Unit Unit AuditCode
+      (nil TraceItem) (cat TraceItem) (auditRead n w))
+    (Prod ((i : AuditCode) -> Path AuditCode (auditClass n w (auditRepresentative n w u s i)) i)
+      ((es : List TraceItem) -> Shapes w (writes n es))))
+def traceAnalysis : Proof ((n : DeliveryId) -> (w : Write) -> (u : UseId) -> (s : SceneId) ->
+  TraceAnalysis n w u s) :=
+  fun n w u s => pair auditTwist (pair (auditImage n w u s)
+    (pair (snd (auditReach n w u s)) (fun es => writeShapes w (writes n es))))
+def shapes : Proof ((n : DeliveryId) -> (w : Write) -> (u : UseId) -> (s : SceneId) ->
+  TraceAnalysis n w u s -> (es : List TraceItem) -> Shapes w (writes n es)) :=
+  fun n w u s a => snd (snd (snd a))

@@ -26,6 +26,11 @@ inputs and expected answers beside that file.
 | Simulated delivery library and client | Both check, no exports, 76 refusals |
 | Reader exchange library and client | Both check, no exports, 59 refusals |
 | Worked request library and client | Both check, no exports, 41 refusals |
+| Gate and trace observations | Library and client check, no exports, 24 refusals |
+| Reader and control selections | Library and client check, no exports, 14 refusals |
+| Indexed records, scheduled checks and session views | Library and client check, no exports, 18 refusals |
+| Completion probes | Library and client check, no exports, 4 refusals |
+| Provider observations | Library and client check, no exports, 3 refusals |
 | Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
@@ -179,6 +184,22 @@ actual outcome through readback. Each [control](../test/worked/expect.txt)
 adds one declaration to that client. The file and SQLite checks
 require the same error and declaration. The ABI and IR are empty.
 
+## Finite observations of delivery
+
+Run `make check-protocol` for the [S8 images and laws](OBSERVATIONS.md).
+The log is `build/check/protocol.txt`. The gate builds each client
+from its dependencies and checks every control through a file
+and a fresh store. It requires the named error and declaration.
+Neither the ABI nor the IR contains the proofs.
+
+| Client and controls | Proof erasures with dependencies |
+|---|---|
+| [Gate decisions and attributable writes](../test/protocol/expect.txt) | 1555 |
+| [Selected projections, steps and replies](../test/observations/expect.txt) | 1539 |
+| [Full records, scheduled checks and one-use inputs](../test/recordings/expect.txt) | 1515 |
+| [Outcomes at legal cuts](../test/completions/expect.txt) | 1347 |
+| [Approved descriptions and provider results](../test/providers/expect.txt) | 1343 |
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -189,17 +210,24 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 71 files, including 43 kernel files and twelve combined programs |
-| Stored refusal controls | 736 matching error codes and empty definition graphs |
+| Accepted through SQLite | 76 files, including 43 kernel files and seventeen combined programs |
+| Stored refusal controls | 799 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 15821 proof erasure checks |
-| Focused checks | 469 passed |
+| Stored evaluation | 88 results and 23120 proof erasure checks |
+| Focused checks | 563 passed |
 
 The ticket and literal program adds 836 proof erasure checks.
 The delivery program adds 1455, including its dependencies.
 The reader program adds 1403, including its dependencies.
 The worked request adds 1749, including its dependencies.
-The focused transaction cases still cover S3 through S7.
+The five observation clients add 7299. Each combined program counts
+its own dependencies. The 94 new transaction checks add the libraries
+and clients separately. They try changing the audit count, the caller
+reply, the saved report, the schedule update, a slot change and
+the provider tape. Each edit violates a named dependent proof.
+The tests check rollback, look up the diagnostic, follow references,
+rename an observer and use new proofs after export and reopen.
+All 469 earlier checks remain.
 
 S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new
 focused checks add the libraries and clients separately. They

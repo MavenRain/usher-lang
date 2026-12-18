@@ -1,0 +1,78 @@
+-- Reuse the actual gate decision. The route, epoch and liveness
+-- tests still run at the selected cut.
+def Facts : Proof (Target -> Hist -> Epoch -> Flag -> Flag -> Type 0) :=
+  fun t h e a b => Prod (At t h) (Prod (Path Epoch (epochOf (end h)) e)
+    (Prod (Live h t) (Prod (Holds a) (Holds b))))
+def admitFacts : Proof (Target -> Hist -> Epoch -> Flag -> Flag -> Flag) :=
+  fun t h e a b => answerOf (Facts t h e a b) (checkFacts t h e a b)
+def watchAt : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> WatchCode d -> Fin d -> Flag) :=
+  fun t d w z i => admitFacts t (fst (visitAt t d w i))
+    (issueEpoch (originCut (fst w))) (fst z) (snd z i)
+def gateRead : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Fin d -> CheckWord -> Flag) :=
+  fun t d w i x => gateFlag t (windowUse t d w) (originCut (fst w)) (snd (fst x))
+    (point t (fst (visitAt t d w i)) (fst (fst x)) (snd (snd (visitAt t d w i))))
+def gateFactors : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (x : CheckWord) -> Path (VectorOf d Flag)
+    (fun i => gateRead t d w i x) (watchAt t d w (watchCode t d w (fst x)))) :=
+  fun t d w x => refl (watchAt t d w (watchCode t d w (fst x)))
+
+-- Conjunction also works for the smaller observer that sees only
+-- admission. The fixed facts occur twice on the right.
+def fromAnswer : Proof ((A : Type 0) -> (c : Choice A) -> Holds (answerOf A c) -> A) :=
+  fun A c => fold (fun d => Holds (answerOf A d) -> A)
+    (fun a p => a) (fun no p => absurd A (bitDisjoint p)) c
+def proveBoth : Proof ((a b : Flag) -> Holds a -> Holds b -> Holds (bothTrue a b)) :=
+  fun a b p q => line (fun j => bothTrue (at p j) (at q j))
+def splitBoth : Proof ((a b : Flag) -> Holds (bothTrue a b) -> Prod (Holds a) (Holds b)) :=
+  fun a b => flagIf a (fun x => Holds (bothTrue x b) -> Prod (Holds x) (Holds b))
+    (fun q => pair (refl flagYes) q)
+    (fun p => absurd (Prod (Holds flagNo) (Holds b)) (bitDisjoint p))
+def takeFacts : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) -> (a b c d : Flag) ->
+  Facts t h e (bothTrue a c) (bothTrue b d) ->
+  Prod (Facts t h e a b) (Facts t h e c d)) := fun t h e a b c d p =>
+  pair (pair (fst p) (pair (fst (snd p)) (pair (fst (snd (snd p)))
+    (pair (fst (splitBoth a c (fst (snd (snd (snd p))))))
+          (fst (splitBoth b d (snd (snd (snd (snd p))))))))))
+    (pair (fst p) (pair (fst (snd p)) (pair (fst (snd (snd p)))
+      (pair (snd (splitBoth a c (fst (snd (snd (snd p))))))
+            (snd (splitBoth b d (snd (snd (snd (snd p))))))))))
+def giveFacts : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) -> (a b c d : Flag) ->
+  Facts t h e a b -> Facts t h e c d -> Facts t h e (bothTrue a c) (bothTrue b d)) :=
+  fun t h e a b c d p q =>
+    pair (fst p) (pair (fst (snd p)) (pair (fst (snd (snd p)))
+      (pair (proveBoth a c (fst (snd (snd (snd p)))) (fst (snd (snd (snd q)))))
+            (proveBoth b d (snd (snd (snd (snd p)))) (snd (snd (snd (snd q))))))))
+def factsYes : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) -> (a b : Flag) ->
+  Facts t h e a b -> Holds (admitFacts t h e a b)) :=
+  fun t h e a b p => presentAnswer (Facts t h e a b) p (checkFacts t h e a b)
+def yesFacts : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) -> (a b : Flag) ->
+  Holds (admitFacts t h e a b) -> Facts t h e a b) :=
+  fun t h e a b => fromAnswer (Facts t h e a b) (checkFacts t h e a b)
+def admitJoin : Proof ((t : Target) -> (h : Hist) -> (e : Epoch) -> (a b c d : Flag) ->
+  Path Flag (admitFacts t h e (bothTrue a c) (bothTrue b d))
+    (bothTrue (admitFacts t h e a b) (admitFacts t h e c d))) := fun t h e a b c d =>
+  reflectTruth (admitFacts t h e (bothTrue a c) (bothTrue b d))
+    (bothTrue (admitFacts t h e a b) (admitFacts t h e c d))
+    (fun p => split (takeFacts t h e a b c d
+      (yesFacts t h e (bothTrue a c) (bothTrue b d) p)) (fun x y =>
+        proveBoth (admitFacts t h e a b) (admitFacts t h e c d)
+          (factsYes t h e a b x) (factsYes t h e c d y)))
+    (fun q => split (splitBoth (admitFacts t h e a b) (admitFacts t h e c d) q)
+      (fun x y => factsYes t h e (bothTrue a c) (bothTrue b d)
+        (giveFacts t h e a b c d (yesFacts t h e a b x) (yesFacts t h e c d y))))
+def decisions : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Checks -> VectorOf d Flag) :=
+  fun t d w x => watchAt t d w (watchCode t d w x)
+def checkMeet : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (u v : WatchCode d) -> Path (VectorOf d Flag) (watchAt t d w (meetTests d u v))
+    (meetSlots d (watchAt t d w u) (watchAt t d w v))) :=
+  fun t d w u v => line (fun j => fun i =>
+    at (admitJoin t (fst (visitAt t d w i)) (issueEpoch (originCut (fst w)))
+      (fst u) (snd u i) (fst v) (snd v i)) j)
+def decisionJoin : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) -> (x y : Checks) ->
+  Path (VectorOf d Flag) (decisions t d w (joinChecks x y))
+    (meetSlots d (decisions t d w x) (decisions t d w y))) :=
+  fun t d w x y => follow (VectorOf d Flag) (decisions t d w (joinChecks x y))
+    (watchAt t d w (meetTests d (watchCode t d w x) (watchCode t d w y)))
+    (meetSlots d (decisions t d w x) (decisions t d w y))
+    (ap (watchAt t d w) (watchJoin t d w x y))
+    (checkMeet t d w (watchCode t d w x) (watchCode t d w y))

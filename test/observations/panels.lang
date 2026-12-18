@@ -1,0 +1,28 @@
+-- The complete alphabet comes from the original panel. It may
+-- have fewer distinct letters than there are supplied records.
+def bothIndices : Proof (VectorOf 2 (Fin 2)) := stay 2
+def onlyLater : Proof (VectorOf 2 (Fin 2)) := fun i => fin 2 1
+def bothReadings : Proof (Selection 2 (Fin 2) (Projections PromptKind) choicePanel) :=
+  selectionImage 2 2 PromptKind choicePanel kindDecision exchangedKinds
+def kindClass : Proof (VectorOf 2 (Fin 2) ->
+  VectorOf 2 (Output (Fin 2) (Projections PromptKind) choicePanel)) :=
+  selectClass 2 (Fin 2) (Projections PromptKind) choicePanel
+def kindContexts : Proof (InContexts (VectorOf 2 (Fin 2)) (Reindex 2) (Fin 2)
+  (Projections PromptKind) (rearrange 2 (Fin 2))
+  (selectedAt 2 (Fin 2) (Projections PromptKind) choicePanel) bothIndices onlyLater) :=
+  fst (selectionExact 2 (Fin 2) (Projections PromptKind) choicePanel bothReadings)
+    bothIndices onlyLater
+    (line (fun j => fun i => at (outputPath (Fin 2) (Projections PromptKind) choicePanel
+      (kindClass bothIndices i) (kindClass onlyLater i)
+      (fold (fun k => Path (Projections PromptKind) (choicePanel k) (choicePanel (fin 2 1)))
+        (refl twoKinds) (refl twoKinds) i)) j))
+def menuAndComposer : Proof (Fin 2 -> NextStep) :=
+  fun i => fold (fun j => NextStep)
+    (nextStep panel keepText (bothQuestions (fin 2 0)))
+    (nextStep panel keepText (bothQuestions (fin 2 1))) i
+def controls : Proof (Selection 2 (Fin 2) NextStep menuAndComposer) :=
+  stepImage 2 2 menuAndComposer pairSlots pairSlots (fin 2 0)
+def checkedDraft : Proof (Path (Primitive -> CallView) (byMode CallView atDraft) atDraft) :=
+  everyMode CallView atDraft
+def attemptsHere : Proof (Selection 2 Primitive CallView (byMode CallView atDraft)) :=
+  attemptImage (byMode CallView atDraft) 2 pairSlots (fin 2 1)

@@ -1,0 +1,23 @@
+-- A notice leaves the recipient and epoch alone. A shared debit
+-- still prevents a later attempt, even after unrelated user activity.
+def withKeys : Proof (List Event) := cons (notice (inr (pair panel userSample))) queuedLog
+def afterKeys : Proof Hist := record withKeys (recordAt recipient 1) (refl (replay withKeys))
+def twoNotices : Proof Schedule := pack h1 (pack sentNotice (pack loggedCut
+  (pack (notice (inr (pair panel userSample))) (pack afterKeys (refl (pair queuedLog withKeys))))))
+def fromGrant : Proof (BasisAt panel) := entryValue (BasisAt panel) (fst recordedGrant)
+def noticeCells : Proof (List UseId -> CellPackage) := fun spent =>
+  scheduledCells panel twoNotices fromGrant
+    (pair none (pair (pair spent none) (pair (nil UseId) none)))
+    (onSchedule panel twoNotices fromGrant
+      (pair none (pair (pair spent none) (pair (nil UseId) none)))
+      (refl (pair front (fst (snd h1)))))
+def noticeAnswer : Proof (List UseId -> StepAnswer panel) := fun spent =>
+  fst (cellReadout (noticeCells spent)) unit (classifyCell (noticeCells spent) (word joined))
+def bookAtEnd : Proof (List UseId -> Flag -> StepAnswer panel) :=
+  fun spent bit => pair finalStage (some (pair (point panel afterKeys spent none) bit))
+def sharedLedger : Proof (Path (Prod (StepAnswer panel) (StepAnswer panel))
+  (pair (noticeAnswer (snd firstDebit)) (noticeAnswer (cons secondUse (nil UseId))))
+  (pair (bookAtEnd (snd firstDebit) flagNo)
+    (bookAtEnd (cons secondUse (nil UseId)) flagYes))) :=
+  refl (pair (bookAtEnd (snd firstDebit) flagNo)
+    (bookAtEnd (cons secondUse (nil UseId)) flagYes))

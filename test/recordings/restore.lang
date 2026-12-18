@@ -1,0 +1,2 @@
+def grantRestored : Proof (Unit -> Grant panel) :=
+  fun x => entryValue (BasisAt panel) (fst recordedGrant)

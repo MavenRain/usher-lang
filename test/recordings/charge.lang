@@ -1,0 +1,2 @@
+def forgetDebit : Proof (Path (List UseId) (snd (entryValue BookView (fst recordedBook))) (nil UseId)) :=
+  refl (nil UseId)

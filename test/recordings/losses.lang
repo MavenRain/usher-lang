@@ -1,0 +1,34 @@
+-- The caller sees one request. The chart of full reports has two
+-- distinct slots, with the original audit tape in each.
+def missedLetter : Proof (Fin 2 -> DeliveryReport panel) := fun i =>
+  fold (fun j => DeliveryReport panel) (fst noAckEmpty) (fst noAckFull) i
+def lossKey : Proof (DeliveryReport panel -> Fin 2) := fun r =>
+  flagIndex (nonempty Write (writes firstNumber (snd r)))
+def losses : Proof (Chart (DeliveryReport panel) 2) :=
+  pack missedLetter (pack lossKey (fun i =>
+    fold (fun j => Path (Fin 2) (lossKey (missedLetter j)) j)
+      (refl (fin 2 0)) (refl (fin 2 1)) i))
+def lossRecords : Proof (RecordForm (DeliveryReport panel)) := reportRecords panel
+def atLoss : Proof ((i : Fin 2) -> RecordedAt (DeliveryReport panel) 2 losses (missedLetter i)) :=
+  fun i => snd (lossRecords 2 losses) (missedLetter i)
+    (ap missedLetter (snd (snd losses) i))
+def readLoss : Proof (Fin 2 -> Tw (List Event) -> List Event -> DeliveryReport panel) :=
+  fun i => readRecord (DeliveryReport panel) 2 losses (missedLetter i) (atLoss i)
+def eachLoss : Proof ((p : Tw (List Event)) -> (es : List Event) ->
+  Path (Prod (DeliveryReport panel) (DeliveryReport panel))
+    (pair (readLoss (fin 2 0) p es) (readLoss (fin 2 1) p es))
+    (pair (fst noAckEmpty) (fst noAckFull))) :=
+  fun p es => line (fun j => pair
+    (at (snd (snd (atLoss (fin 2 0))) p es) j)
+    (at (snd (snd (atLoss (fin 2 1))) p es) j))
+def stableUnderUser : Proof (List Ambient -> DeliveryReport panel -> Type 0) :=
+  fun extra r => Path (List Write) (writes firstNumber (surround extra (snd r)))
+    (writes firstNumber (snd r))
+def stableWitness : Proof ((extra : List Ambient) -> (r : DeliveryReport panel) ->
+  stableUnderUser extra r) := fun extra r => ignoreAmbient firstNumber extra (snd r)
+def witnessAtLoss : Proof ((extra : List Ambient) -> (i : Fin 2) -> (p : Tw (List Event)) ->
+  (es : List Event) ->
+  PathP (fun j => stableUnderUser extra (at (snd (snd (atLoss i)) p es) j))
+    (stableWitness extra (readLoss i p es)) (stableWitness extra (missedLetter i))) :=
+  fun extra i => dependentRead (DeliveryReport panel) 2 losses (missedLetter i) (atLoss i)
+    (stableUnderUser extra) (stableWitness extra)

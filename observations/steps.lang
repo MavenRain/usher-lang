@@ -1,0 +1,83 @@
+-- A decision observes the question and the whole control. A label is
+-- retained on the menu branch. It does not become an input literal.
+def stepDecision : Proof (DecisionOn NextStep) :=
+  sumDecision Unit (Sum OptionLabel Unit) unitDecision
+    (sumDecision OptionLabel Unit labelDecision unitDecision)
+def readStep : Proof ((t : Target) -> (n : Nat) -> VectorOf n (QuestionRead t) ->
+  Text -> Fin n -> NextStep) := fun t n rs text i => nextStep t text (rs i)
+def stepImage : Proof ((n d : Nat) -> (a : VectorOf n NextStep) -> Alphabet (Fin n) ->
+  Alphabet (Fin d) -> Fin d -> Selection d (Fin n) NextStep a) :=
+  fun n d a inputs => selection d (Fin n) NextStep a inputs stepDecision
+
+-- Enumerate the actual four modes. The two lost replies belong to
+-- distinct inputs even when they have the same visible outcome.
+def oneUnit : Proof (Alphabet Unit) :=
+  pack (cons unit (nil Unit)) (fun u => atHead Unit unit (nil Unit))
+def sumLetters : Proof ((A B : Type 0) -> Alphabet A -> Alphabet B -> Alphabet (Sum A B)) :=
+  fun A B xs ys => pack
+    (cat (Sum A B) (images A (Sum A B) (fun a => inl a) (fst xs))
+      (images B (Sum A B) (fun b => inr b) (fst ys)))
+    (fun z => fold (fun y => Occurs (Sum A B) y
+      (cat (Sum A B) (images A (Sum A B) (fun a => inl a) (fst xs))
+        (images B (Sum A B) (fun b => inr b) (fst ys))))
+      (fun a => atLeft (Sum A B) (inl a)
+        (images A (Sum A B) (fun x => inl x) (fst xs))
+        (images B (Sum A B) (fun b => inr b) (fst ys))
+        (imageBound A (Sum A B) (fun x => inl x) xs a))
+      (fun b => atRight (Sum A B) (inr b)
+        (images A (Sum A B) (fun a => inl a) (fst xs))
+        (images B (Sum A B) (fun x => inr x) (fst ys))
+        (imageBound B (Sum A B) (fun x => inr x) ys b)) z)
+def modeLetters : Proof (Alphabet Primitive) :=
+  sumLetters Unit (Sum Unit Flag) oneUnit (sumLetters Unit Flag oneUnit bitAlphabet)
+
+-- Use exactly the seven failure arms. Retain the nominal type.
+def reasonIndex : Proof (Failure -> Fin 7) :=
+  onFailure (Fin 7) (fin 7 0) (fin 7 1) (fin 7 2) (fin 7 3) (fin 7 4) (fin 7 5) (fin 7 6)
+def indexedReason : Proof (Fin 7 -> Failure) :=
+  fun i => fold (fun j => Failure) gone denied unsupported hidden unbound changed timeout i
+def sameReason : Proof ((f : Failure) -> Path Failure (indexedReason (reasonIndex f)) f) :=
+  fun f => fold (fun x => Path Failure (indexedReason (reasonIndex x)) x)
+    (refl gone) (refl denied) (refl unsupported) (refl hidden)
+    (refl unbound) (refl changed) (refl timeout) f
+def reasonDecision : Proof (DecisionOn Failure) := fun a b =>
+  liftChoice (Path (Fin 7) (reasonIndex a) (reasonIndex b)) (Path Failure a b)
+    (codeDecision 7 (reasonIndex a) (reasonIndex b))
+    (fun eq => transport (fun i => Path Failure (at (sameReason a) i) (at (sameReason b) i))
+      (ap indexedReason eq)) (fun p => ap reasonIndex p)
+def requestDecision : Proof (DecisionOn DeliveryId) :=
+  productDecision (Fin 24 -> Unit) (List Unit)
+    (propDecision (Fin 24 -> Unit) (fun a b => refl a)) (listDecision Unit unitDecision)
+def NoticeOfAttempt : Proof (Type 0) := Sum DeliveryId (Sum Failure DeliveryId)
+def visibleAttempt : Proof ((t : Target) -> Outcome t -> NoticeOfAttempt) :=
+  fun t o => either (fun r => inl (fst (fst r))) (fun rest => inr rest) o
+def CallView : Proof (Type 0) := Sum (Sum Failure Target) NoticeOfAttempt
+def callViewDecision : Proof (DecisionOn CallView) :=
+  sumDecision (Sum Failure Target) NoticeOfAttempt
+    (sumDecision Failure Target reasonDecision targetDecision)
+    (sumDecision DeliveryId (Sum Failure DeliveryId) requestDecision
+      (sumDecision Failure DeliveryId reasonDecision requestDecision))
+def callView : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  There t x p -> CallView) := fun t x p r =>
+  either (fun stop => inl (either (fun f => inl f) (fun u => inr (fst u)) stop))
+    (fun sent => inr (visibleAttempt t (fst (fst (fst (snd sent)))))) r
+def readCall : Proof ((t : Target) -> (x : Literal) -> (h : Hist) -> (p : DeliverySpan) ->
+  Extends h (callStart p) -> Option (RunIdOf t) -> Primitive -> CallView) :=
+  fun t x h p e guard m => callView t x p (thereSession t x h p e guard m)
+def attemptImage : Proof ((a : Primitive -> CallView) -> (d : Nat) ->
+  Alphabet (Fin d) -> Fin d -> Selection d Primitive CallView a) :=
+  fun a d => selection d Primitive CallView a modeLetters callViewDecision
+
+-- Tabulate each branch before selecting. This pointwise proof checks
+-- that the table is the same function on all four modes.
+def byMode : Proof ((A : Type 0) -> (Primitive -> A) -> Primitive -> A) :=
+  fun A f m => either (fun u => f nonAtomic) (fun reply =>
+    either (fun u => f acknowledged) (fun b => flagIf b (f lostAfter) (f lostBefore)) reply) m
+def everyMode : Proof ((A : Type 0) -> (f : Primitive -> A) ->
+  Path (Primitive -> A) (byMode A f) f) :=
+  fun A f => line (fun j => fun m => at
+    (fold (fun x => Path A (byMode A f x) (f x)) (fun u => refl (f nonAtomic))
+      (fun reply => fold (fun y => Path A (byMode A f (inr y)) (f (inr y)))
+        (fun u => refl (f acknowledged))
+        (fun b => flagIf b (fun q => Path A (byMode A f (inr (inr q))) (f (inr (inr q))))
+          (refl (f lostAfter)) (refl (f lostBefore))) reply) m) j)

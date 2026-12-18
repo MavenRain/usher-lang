@@ -1,0 +1,68 @@
+-- Only codes with a witness count. A finite list of possible codes
+-- bounds the image. No algorithm needs to choose a source word.
+def Hits : Proof ((X Q : Type 0) -> (X -> Q) -> Type 0) :=
+  fun X Q q => (z : Q) -> Trunc (Preimage X Q q z)
+def hitsOutput : Proof ((X K : Type 0) -> (f : X -> K) ->
+  Hits X (Output X K f) (outputOf X K f)) :=
+  fun X K f z => recTrunc
+    (Trunc (Preimage X (Output X K f) (outputOf X K f) z))
+    (truncProp (Preimage X (Output X K f) (outputOf X K f) z))
+    (fun x => inc (pack (fst x)
+      (outputPath X K f (outputOf X K f (fst x)) z (snd x)))) (snd z)
+def moveOutput : Proof ((X C K : Type 0) -> (act : C -> X -> X) -> (f : X -> K) ->
+  Updates X C K act f -> C -> Output X K f -> Output X K f) :=
+  fun X C K act f u c z => pack (fst u c (fst z))
+    (recTrunc (Trunc (Preimage X K f (fst u c (fst z))))
+      (truncProp (Preimage X K f (fst u c (fst z))))
+      (fun x => inc (pack (act c (fst x))
+        (follow K (f (act c (fst x))) (fst u c (f (fst x))) (fst u c (fst z))
+          (snd u c (fst x)) (ap (fst u c) (snd x))))) (snd z))
+def outputUpdates : Proof ((X C K : Type 0) -> (act : C -> X -> X) -> (f : X -> K) ->
+  Updates X C K act f -> Updates X C (Output X K f) act (outputOf X K f)) :=
+  fun X C K act f u => pack (moveOutput X C K act f u)
+    (fun c x => outputPath X K f (outputOf X K f (act c x))
+      (moveOutput X C K act f u c (outputOf X K f x)) (snd u c x))
+def outputReads : Proof ((X I O K : Type 0) -> (see : I -> X -> O) -> (f : X -> K) ->
+  Readout X I O K see f -> Readout X I O (Output X K f) see (outputOf X K f)) :=
+  fun X I O K see f r => pack (fun i z => fst r i (fst z)) (snd r)
+
+def ImageLaws : Proof ((X C I O K : Type 0) -> (C -> X -> X) ->
+  (I -> X -> O) -> (X -> K) -> Type 0) := fun X C I O K act see f =>
+  Prod (Alphabet K)
+  (Prod ((x y : Output X K f) -> Path K (fst x) (fst y) -> Path (Output X K f) x y)
+  (Prod (Hits X (Output X K f) (outputOf X K f))
+  (Prod (Updates X C (Output X K f) act (outputOf X K f))
+  (Prod (Readout X I O (Output X K f) see (outputOf X K f))
+  (Prod (Preserves X C (Output X K f) act (outputOf X K f))
+    (Exact X C I O (Output X K f) act see (outputOf X K f)))))))
+def imageLaws : Proof ((X C I O K : Type 0) -> (act : C -> X -> X) ->
+  (see : I -> X -> O) -> (f : X -> K) -> Alphabet K -> Updates X C K act f ->
+  Readout X I O K see f -> Separates X C I O K act see f ->
+  ImageLaws X C I O K act see f) :=
+  fun X C I O K act see f codes u r separate =>
+  pair codes (pair (outputPath X K f) (pair (hitsOutput X K f)
+    (pair (outputUpdates X C K act f u) (pair (outputReads X I O K see f r)
+      (pair (preserveClasses X C (Output X K f) act (outputOf X K f)
+        (outputUpdates X C K act f u))
+        (exactClasses X C I O (Output X K f) act see (outputOf X K f)
+          (preserveClasses X C (Output X K f) act (outputOf X K f)
+            (outputUpdates X C K act f u))
+          (outputReads X I O K see f r)
+          (fun x y agree => outputPath X K f (outputOf X K f x) (outputOf X K f y)
+            (separate x y agree))))))))
+def imageExact : Proof ((X C I O K : Type 0) -> (act : C -> X -> X) ->
+  (see : I -> X -> O) -> (f : X -> K) -> ImageLaws X C I O K act see f ->
+  Exact X C I O (Output X K f) act see (outputOf X K f)) :=
+  fun X C I O K act see f h => snd (snd (snd (snd (snd (snd h)))))
+
+-- An observer that takes multiplication to a binary combination can
+-- fold the left context first and the right one last.
+def combineSides : Proof ((M K : Type 0) -> (M -> K) -> ProductOn K -> Tw M -> K -> K) :=
+  fun M K f op p z => op (op (f (fst p)) z) (f (snd p))
+def bothSides : Proof ((M K : Type 0) -> (mul : ProductOn M) -> (f : M -> K) ->
+  (op : ProductOn K) -> ((x y : M) -> Path K (f (mul x y)) (op (f x) (f y))) ->
+  (p : Tw M) -> (x : M) -> Path K (f (sandwich M mul p x)) (combineSides M K f op p (f x))) :=
+  fun M K mul f op distributes p x => follow K (f (sandwich M mul p x))
+    (op (f (mul (fst p) x)) (f (snd p))) (combineSides M K f op p (f x))
+    (distributes (mul (fst p) x) (snd p))
+    (line (fun i => op (at (distributes (fst p) x) i) (f (snd p))))

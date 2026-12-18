@@ -1,0 +1,48 @@
+-- Each specialization accepts a chart of the stated type. Keep the
+-- indices outside the chart, or include them in a dependent record.
+def issueCutRecords : Proof (RecordForm IssueCut) := recordForm IssueCut
+def issueRecords : Proof ((t : Target) -> RecordForm (IssueRecord t)) :=
+  fun t => recordForm (IssueRecord t)
+def runRecords : Proof ((t : Target) -> RecordForm (RunIdOf t)) :=
+  fun t => recordForm (RunIdOf t)
+def promptAtRecords : Proof ((t : Target) -> (h : Hist) -> RecordForm (PromptAt t h)) :=
+  fun t h => recordForm (PromptAt t h)
+def promptIdRecords : Proof ((t : Target) -> RecordForm (PromptIdOf t)) :=
+  fun t => recordForm (PromptIdOf t)
+def pinRecords : Proof (RecordForm Pin) := recordForm Pin
+def gatePointRecords : Proof ((t : Target) -> RecordForm (GatePoint t)) :=
+  fun t => recordForm (GatePoint t)
+def literalRecords : Proof (RecordForm Literal) := recordForm Literal
+def motionRecords : Proof ((h k : Hist) -> (e : Event) -> RecordForm (Motion h k e)) :=
+  fun h k e => recordForm (Motion h k e)
+def eligibleRecords : Proof ((t : Target) -> (h : Hist) -> RecordForm (Eligible t h)) :=
+  fun t h => recordForm (Eligible t h)
+def recipientRecords : Proof ((h : Hist) -> RecordForm (Recipient h)) :=
+  fun h => recordForm (Recipient h)
+def ticketRecords : Proof ((t : Target) -> RecordForm (TicketView t)) :=
+  fun t => recordForm (TicketView t)
+def currentRecords : Proof (RecordForm CurrentView) := recordForm CurrentView
+def bookRecords : Proof (RecordForm BookView) := recordForm BookView
+def basisRecords : Proof ((t : Target) -> RecordForm (BasisAt t)) := fun t => recordForm (BasisAt t)
+def cutsRecords : Proof (RecordForm CallCuts) := recordForm CallCuts
+def sidesRecords : Proof (RecordForm Sides) := recordForm Sides
+def passageRecords : Proof (RecordForm DeliverySpan) := recordForm DeliverySpan
+def inputRecords : Proof (RecordForm Input) := recordForm Input
+def writeRecords : Proof (RecordForm Write) := recordForm Write
+def requestRecords : Proof (RecordForm DeliveryId) := recordForm DeliveryId
+def ambientRecords : Proof (RecordForm Ambient) := recordForm Ambient
+def dispatchRecords : Proof (RecordForm Dispatch) := recordForm Dispatch
+def itemRecords : Proof (RecordForm TraceItem) := recordForm TraceItem
+def tapeRecords : Proof (RecordForm (List TraceItem)) := recordForm (List TraceItem)
+def receiptRecords : Proof ((t : Target) -> RecordForm (Receipt t)) := fun t => recordForm (Receipt t)
+def outcomeRecords : Proof ((t : Target) -> RecordForm (Outcome t)) := fun t => recordForm (Outcome t)
+def reportRecords : Proof ((t : Target) -> RecordForm (DeliveryReport t)) :=
+  fun t => recordForm (DeliveryReport t)
+def certifiedRecords : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  RecordForm (Certified t p q b x)) := fun t p q b x => recordForm (Certified t p q b x)
+def primitiveRecords : Proof (RecordForm Primitive) := recordForm Primitive
+def readingRecords : Proof ((t : Target) -> (c : Cut) -> (s : Source) ->
+  RecordForm (Reading t c s)) := fun t c s => recordForm (Reading t c s)
+def reinspectionRecords : Proof ((t : Target) -> (h : Hist) -> RecordForm (Reinspection t h)) :=
+  fun t h => recordForm (Reinspection t h)

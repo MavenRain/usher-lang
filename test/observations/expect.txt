@@ -1,0 +1,14 @@
+labels.lang CUBE_TYPE inventNames
+empty.lang CUBE_TYPE emptyIsMissing
+failed.lang CUBE_TYPE missingIsFailed
+kind.lang CUBE_TYPE labelsChangeKind
+quote.lang CUBE_TYPE ignoreQuestion
+menu.lang CUBE_TYPE draftIntoMenu
+ack.lang CUBE_TYPE recoverAck
+attempt.lang CUBE_TYPE loseAttempt
+wrong-image.lang CUBE_TYPE claimAllFacts
+context.lang CUBE_TYPE chooseOpposite
+unreachable.lang CUBE_TYPE missingCode
+mode.lang CUBE_TYPE inventCaller
+letter.lang CUBE_TYPE wordGivesTicket
+recover-label.lang CUBE_TYPE restoreLabels

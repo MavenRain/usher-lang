@@ -1,0 +1,20 @@
+-- Reuse the actual issuance, the same target after a return and the
+-- prompt at the first cut. Neither the epoch nor a pin can be cached.
+def frontVisit : Proof (GateVisit panel h1) := pack h1 (pair (idleCut h1) (some promptHere))
+def backVisit : Proof (GateVisit panel h1) := pack h3 (pair (inc plainEntry) none)
+def twoVisits : Proof (GateWindow panel 2) := pack h1 (pair (pair singleAtIssue (refl flagYes))
+  (pair firstUse (fun i => fold (fun j => GateVisit panel h1) frontVisit backVisit i)))
+def onePin : Proof Checks := pair (nil UseId) (cons (pinOf? pinnedPrompt) (nil Pin))
+def oneSpend : Proof Checks := pair (cons firstUse (nil UseId)) (nil Pin)
+def laterSpend : Proof Checks := pair (cons secondUse (nil UseId)) (nil Pin)
+def answerPair : Proof (Checks -> Prod Flag Flag) := fun x =>
+  pair (watchAt panel 2 twoVisits (watchCode panel 2 twoVisits x) (fin 2 0))
+       (watchAt panel 2 twoVisits (watchCode panel 2 twoVisits x) (fin 2 1))
+def admittedThenClosed : Proof (Prod Flag Flag) := pair flagYes flagNo
+def closedTwice : Proof (Prod Flag Flag) := pair flagNo flagNo
+def windowAnswers : Proof (Path (Prod (Prod Flag Flag)
+  (Prod (Prod Flag Flag) (Prod (Prod Flag Flag) (Prod Flag Flag))))
+  (pair (answerPair noChecks) (pair (answerPair onePin)
+    (pair (answerPair oneSpend) (answerPair laterSpend))))
+  (pair admittedThenClosed (pair admittedThenClosed (pair closedTwice admittedThenClosed)))) :=
+  refl (pair admittedThenClosed (pair admittedThenClosed (pair closedTwice admittedThenClosed)))

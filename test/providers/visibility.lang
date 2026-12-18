@@ -1,0 +1,2 @@
+def inventVisibility : Proof (Completed (Result Unit) noReveal h1 (success Unit unit) h1) :=
+  sawDenial

@@ -1,0 +1,21 @@
+-- Check every table entry against the indexed source, including the
+-- comparison bit that a caller can use without inspecting the pair.
+def ObservedFields : Proof (Type 0) :=
+  Prod (Prod (Projections PromptKind) Flag) (Prod (Projections PromptFacts) Flag)
+def tableAnswers : Proof (Fin 2 -> ObservedFields) := fun i =>
+  pair (testProjection PromptKind kindDecision (choicePanel i))
+       (testProjection PromptFacts promptDecision (labelPanel i))
+def sourceAnswers : Proof (Fin 2 -> ObservedFields) := fun i =>
+  pair (pair (selectedViews panel (disagreeing i) PromptKind kindOf)
+             (canExchange panel (disagreeing i) PromptKind kindOf kindDecision))
+       (pair (selectedViews panel (disagreeing i) PromptFacts allFields)
+             (canExchange panel (disagreeing i) PromptFacts allFields promptDecision))
+def allReaderSlots : Proof (Path (Fin 2 -> ObservedFields) tableAnswers sourceAnswers) :=
+  line (fun j => fun i => at
+    (fold (fun k => Path ObservedFields (tableAnswers k) (sourceAnswers k))
+      (refl (tableAnswers (fin 2 0))) (refl (tableAnswers (fin 2 1))) i) j)
+def bothControlSlots : Proof (Path (Fin 2 -> NextStep) menuAndComposer
+  (readStep panel 2 bothQuestions keepText)) :=
+  line (fun j => fun i => at
+    (fold (fun k => Path NextStep (menuAndComposer k) (readStep panel 2 bothQuestions keepText k))
+      (refl (menuAndComposer (fin 2 0))) (refl (menuAndComposer (fin 2 1))) i) j)

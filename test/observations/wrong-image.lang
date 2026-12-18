@@ -1,0 +1,3 @@
+def claimAllFacts : Proof (Selection 2 (Fin 2) (Projections PromptFacts)
+  (fun i => selectedViews panel (disagreeing i) PromptFacts allFields)) :=
+  bothReadings

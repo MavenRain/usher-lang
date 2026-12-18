@@ -1,0 +1,21 @@
+-- Keep the reply and continue with the original resumption. In
+-- particular, a lost reply still needs a successful reinspection.
+def atReply : Proof (Primitive -> Issuer -> DeliveryCall panel loggedCut) :=
+  fun mode s => send panel shortCall none mode demoInput (panelGrant s) unit
+def keptReply : Proof (Primitive -> Reinspection panel loggedCut ->
+  Prod (Archive (Outcome panel)) (Archive BookView)) :=
+  fun mode a => ticketSession (Prod (Archive (Outcome panel)) (Archive BookView))
+    (fun s => split (logCaller panel loggedCut (atReply mode s)) (fun reply resume =>
+      pair reply (closeIssuer (resume (afterRead panel loggedCut a
+        (entryValue (Outcome panel) (fst reply)))))))
+def afterReply : Proof (Primitive -> Reinspection panel loggedCut ->
+  Prod (Outcome panel) BookView) := fun mode a =>
+  split (keptReply mode a) (fun reply book =>
+    pair (entryValue (Outcome panel) (fst reply)) (entryValue BookView (fst book)))
+def oneResumption : Proof ((a : Reinspection panel loggedCut) ->
+  Path (Prod (Prod (Outcome panel) BookView) (Prod (Outcome panel) BookView))
+    (pair (afterReply acknowledged a) (afterReply lostAfter a))
+    (pair (pair (queued panel sentReceipt) firstDebit)
+      (pair (uncertain panel firstNumber) firstDebit))) :=
+  fun a => refl (pair (pair (queued panel sentReceipt) firstDebit)
+    (pair (uncertain panel firstNumber) firstDebit))

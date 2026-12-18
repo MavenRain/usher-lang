@@ -1,0 +1,23 @@
+-- One delivery with two observations. The first records the exact
+-- tape, the second records the caller's outcome at the same cuts.
+def firstBasis : Proof (BasisAt panel) :=
+  basis panel firstUse (pair front (fst (snd h1))) (refl recipient) (nil Pin) (nil UseId)
+def lossCertificate : Proof (Certified panel shortCall none firstBasis demoInput) :=
+  description panel shortCall none lostAfter demoInput firstBasis unit
+def completeTape : Proof (DeliveryReport panel) :=
+  pair (uncertain panel firstNumber) (cons (attemptItem queuedEvent) (nil TraceItem))
+def auditRun : Proof (Interaction (DeliveryReport panel)) :=
+  deliveryAct panel shortCall none firstBasis demoInput lossCertificate
+def replyRun : Proof (Interaction (Outcome panel)) :=
+  outcomeAct panel shortCall none firstBasis demoInput lossCertificate
+def bothObservations : Proof (Prod (OneRun (DeliveryReport panel)
+  auditRun h1 completeTape loggedCut)
+  (OneRun (Outcome panel) replyRun h1 (uncertain panel firstNumber) loggedCut)) :=
+  deliveryProbes panel shortCall none firstBasis demoInput lossCertificate
+def exactTape : Proof (Completed (DeliveryReport panel) auditRun h1 completeTape loggedCut) :=
+  checkedCompletion (DeliveryReport panel) auditRun h1 completeTape loggedCut
+    (fst bothObservations)
+def lostOutcome : Proof (Completed (Outcome panel) replyRun h1
+  (uncertain panel firstNumber) loggedCut) :=
+  checkedCompletion (Outcome panel) replyRun h1 (uncertain panel firstNumber) loggedCut
+    (snd bothObservations)

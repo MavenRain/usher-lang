@@ -671,6 +671,154 @@ static int embedding_packages(void) {
   return 1;
 }
 
+/* Load each library before its client. Replace a definition with
+   another of the same type. Check the dependent proof and rollback. */
+static int protocol_packages(void) {
+  char package[65], audit[65], law[65], book[65], detail[65], exported[192];
+  select_db("protocol.db");
+  REQUIRE(OK(DB, "add", "build/check/protocol-lib.lang"));
+  REQUIRE(hash_of("gateImage", package) && hash_of("basisOf", book));
+  REQUIRE(OK(DB, "add", "build/check/protocol-use.lang"));
+  REQUIRE(hash_of("demoAudit", audit) && hash_of("lostCounts", law));
+  REQUIRE(OK(DB, "query", "refs", "panelObserver") && contains(out, "gateImage transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", audit) && contains(out, "traceCode transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "demoAudit transparent\n") &&
+          contains(out, "noAckFull transparent\n"));
+  REQUIRE(refused_add("def demoAudit : Proof (List TraceItem -> AuditCode) :=\n"
+                      "  fun log => auditEmpty\n", "CUBE_TYPE", ": lostCounts:", detail));
+  REQUIRE(same("demoAudit", audit) && same("lostCounts", law) && same("gateImage", package));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "lostCounts"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "demoAudit transparent\n"));
+  REQUIRE(OK(DB, "rename", "demoAudit", "savedAudit") && same("savedAudit", audit));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "savedAudit transparent\n"));
+  snprintf(exported, sizeof exported, "%s/protocol-copy.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("protocol-copy.db");
+  REQUIRE(same("savedAudit", audit) && same("gateImage", package) && same("lostCounts", law));
+  REQUIRE(put("def reopenedAudit : Proof (Path AuditCode (savedAudit doubled) auditOther) :=\n"
+              "  refl auditOther\n"));
+  REQUIRE(put("def reopenedWindow : Proof (GateImage panel 2 twoVisits) := panelObserver\n"));
+  REQUIRE(refused_add("def copiedGrant : Proof (Grant panel -> Prod (BasisAt panel) (Grant panel)) :=\n"
+                      "  fun g => pair (basisOf panel g) g\n", "CUBE_AFFINE", ": copiedGrant:", NULL));
+  REQUIRE(refused_add("def runWindow : Nat := reopenedWindow\n",
+                      "REFUSE_ERASURE", ": runWindow:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", package));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedAudit"));
+
+  select_db("observations.db");
+  REQUIRE(OK(DB, "add", "build/check/observations-lib.lang"));
+  REQUIRE(same("basisOf", book) && hash_of("selectionImage", package));
+  REQUIRE(OK(DB, "add", "build/check/observations-use.lang"));
+  REQUIRE(hash_of("atDraft", audit) && hash_of("lostEitherWay", law));
+  REQUIRE(OK(DB, "query", "refs", "bothReadings") && contains(out, "selectionImage transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", audit) && contains(out, "readCall transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "atDraft transparent\n"));
+  REQUIRE(refused_add("def atDraft : Proof (Primitive -> CallView) := fun m => queuedReply\n",
+                      "CUBE_TYPE", ": lostEitherWay:", detail));
+  REQUIRE(same("atDraft", audit) && same("lostEitherWay", law) && same("selectionImage", package));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "lostEitherWay"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "atDraft transparent\n"));
+  snprintf(exported, sizeof exported, "%s/observations-copy.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("observations-copy.db");
+  REQUIRE(same("atDraft", audit) && same("lostEitherWay", law) && same("selectionImage", package));
+  REQUIRE(put("def reopenedCall : Proof (Path CallView (atDraft lostAfter) missedReply) :=\n"
+              "  refl missedReply\n"));
+  REQUIRE(refused_add("def inventedAck : Proof (Path CallView (atDraft lostAfter) queuedReply) :=\n"
+                      "  refl queuedReply\n", "CUBE_TYPE", ": inventedAck:", NULL));
+  REQUIRE(refused_add("def runReader : Nat := bothReadings\n",
+                      "REFUSE_ERASURE", ": runReader:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", package));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedCall"));
+  return 1;
+}
+
+/* Send changes through the ordinary dependency checks. After a
+   refusal the original values must still work in an exported copy. */
+static int recording_packages(void) {
+  char image[65], result[65], law[65], detail[65], runs[65], exported[192];
+  select_db("recordings.db");
+  REQUIRE(OK(DB, "add", "build/check/recordings-lib.lang"));
+  REQUIRE(hash_of("reportRecords", image));
+  REQUIRE(OK(DB, "add", "build/check/recordings-use.lang"));
+  REQUIRE(hash_of("savedSettlement", result) && hash_of("fullRecord", law));
+  REQUIRE(OK(DB, "query", "refs", "lossRecords") && contains(out, "reportRecords transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "recordedCaller") && contains(out, "closeCaller transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "savedSettlement transparent\n"));
+  REQUIRE(refused_add("def savedSettlement : Proof (Archive Audit) := archiveOne Audit noAckEmpty\n",
+                      "CUBE_TYPE", ": fullRecord:", detail));
+  REQUIRE(same("savedSettlement", result) && same("fullRecord", law));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "fullRecord"));
+  REQUIRE(OK(DB, "query", "refs", "tripCertificate") && contains(out, "onSchedule transparent\n"));
+  REQUIRE(refused_add("def afterDeparture : Proof (Steps -> StepAnswer panel) := tripRead\n",
+                      "CUBE_TYPE", ": repaired:", detail));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "repaired"));
+  snprintf(exported, sizeof exported, "%s/recordings-copy.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("recordings-copy.db");
+  REQUIRE(same("reportRecords", image) && same("savedSettlement", result) && same("fullRecord", law));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "savedSettlement transparent\n"));
+  REQUIRE(put("def reopenedReport : Proof (Path Audit (entryValue Audit (fst savedSettlement))\n"
+              "  noAckFull) := fullRecord\n"));
+  REQUIRE(put("def reopenedTrip : Proof (Path (StepAnswer panel)\n"
+              "  (afterDeparture returnOnly) visitEnd) := refl visitEnd\n"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedTrip"));
+  REQUIRE(put("def reopenedBasis : Proof (Unit -> BasisAt panel) :=\n"
+              "  fun u => entryValue (BasisAt panel) (fst recordedGrant)\n"));
+  REQUIRE(refused_add("def recovered : Proof (Unit -> Grant panel) :=\n"
+                      "  fun u => entryValue (BasisAt panel) (fst recordedGrant)\n",
+                      "CUBE_TYPE", ": recovered:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedReport"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", image));
+
+  select_db("completions.db");
+  REQUIRE(OK(DB, "add", "build/check/completions-lib.lang"));
+  REQUIRE(hash_of("runImage", runs) && hash_of("thereProbe", image));
+  REQUIRE(OK(DB, "add", "build/check/completions-use.lang"));
+  REQUIRE(hash_of("exchangeSlots", result) && hash_of("sameCutChoices", law));
+  REQUIRE(OK(DB, "query", "refs", "completedThere") && contains(out, "thereProbe transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", "ranAtLoss") && contains(out, "checkedCompletion transparent\n"));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "swappedBits transparent\n"));
+  REQUIRE(refused_add("def exchangeSlots : Proof (Reindex 2) := stay 2\n",
+                      "CUBE_TYPE", ": sameCutChoices:", detail));
+  REQUIRE(same("exchangeSlots", result) && same("sameCutChoices", law));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "sameCutChoices"));
+  snprintf(exported, sizeof exported, "%s/completions-copy.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("completions-copy.db");
+  REQUIRE(same("thereProbe", image) && same("exchangeSlots", result) && same("sameCutChoices", law));
+  REQUIRE(OK(DB, "query", "refs", "swappedBits") && contains(out, "exchangeSlots transparent\n"));
+  REQUIRE(put("def reopenedSlot : Proof (Path Flag (swappedBits (fin 2 0)) flagNo) := refl flagNo\n"));
+  REQUIRE(refused_add("def runProbe : Nat := testedLoss\n", "REFUSE_ERASURE", ": runProbe:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedSlot"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", image));
+
+  select_db("providers.db");
+  REQUIRE(OK(DB, "add", "build/check/providers-lib.lang"));
+  REQUIRE(same("runImage", runs) && hash_of("deliveryProbes", image));
+  REQUIRE(OK(DB, "add", "build/check/providers-use.lang"));
+  REQUIRE(hash_of("completeTape", result) && hash_of("bothObservations", law));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "deliveryProbes transparent\n") &&
+          contains(out, "completeTape transparent\n"));
+  REQUIRE(refused_add("def completeTape : Proof (DeliveryReport panel) :=\n"
+                      "  pair (uncertain panel firstNumber) (nil TraceItem)\n",
+                      "CUBE_TYPE", ": bothObservations:", detail));
+  REQUIRE(same("completeTape", result) && same("bothObservations", law));
+  REQUIRE(OK(DB, "query", "detail", detail) && contains(out, "bothObservations"));
+  snprintf(exported, sizeof exported, "%s/providers-copy.db", dir);
+  REQUIRE(OK(DB, "export", exported));
+  select_db("providers-copy.db");
+  REQUIRE(same("deliveryProbes", image) && same("completeTape", result) && same("bothObservations", law));
+  REQUIRE(OK(DB, "query", "refs", law) && contains(out, "completeTape transparent\n"));
+  REQUIRE(put("def reopenedLoss : Proof (Completed (Outcome panel) replyRun h1\n"
+              "  (uncertain panel firstNumber) loggedCut) := lostOutcome\n"));
+  REQUIRE(refused_add("def runAttempt : Nat := executionProbe\n",
+                      "REFUSE_ERASURE", ": runAttempt:", NULL));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", "reopenedLoss"));
+  REQUIRE(CALL(1, "REFUSE_ERASURE", DB, "eval", image));
+  return 1;
+}
+
 static int sql(sqlite3 *s, const char *command) {
   fprintf(trace, "sql %s\n", command);
   return sqlite3_exec(s, command, NULL, NULL, NULL) == SQLITE_OK ||
@@ -1215,6 +1363,10 @@ void store_tests(void) {
   opaque_tests();
   restored_core();
   regressions();
+  if (protocol_sources()) {
+    protocol_packages();
+    recording_packages();
+  }
   if (programs || replayed || erased || refusals) {
     if (programs < 50 || replayed < 88 || erased < 34 || refusals < 146 || reloaded < 121)
       fail("incomplete stored corpus");

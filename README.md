@@ -10,7 +10,7 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
-**S8 in progress.** [Check a simulated ticket](docs/AUTHORITY.md)
+**S8 delivery.** [Check a simulated ticket](docs/AUTHORITY.md)
 and [trace one delivery](docs/DELIVERY.md). Move focus away and back.
 The same pane has a new epoch, so delivery fails. Lose the reply to
 a valid request and see why the caller must inspect the pane again.
@@ -19,6 +19,8 @@ but disagree about the selected option.
 [Follow the worked request](docs/WORKED.md) from a frozen search to
 a draft left for review. The best topic score belongs to the pane
 that is still building. Only the other visible pane has a question.
+[Check what each observer can tell](docs/OBSERVATIONS.md). The same
+lost reply can hide two different audit tapes.
 
 **S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
 with a fixed query. Keep every tied source. See how a model revision
@@ -68,6 +70,7 @@ without lattice assumptions.
 | Check a simulated delivery | `make check-delivery` | [Inspect the pane again before a separate submit](test/delivery/inspection.lang). |
 | Compare a tree and a screenshot | `make check-reader` | [Ask about prompt kind alone](test/reader/consumers.lang). |
 | Follow one request through readback | `make check-worked` | [Check the five intervening events](docs/WORKED.md#five-intervening-events). |
+| Compare what a caller and an auditor can see | `make check-protocol` | [Inspect the finite proofs](docs/OBSERVATIONS.md). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

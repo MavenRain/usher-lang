@@ -1,0 +1,3 @@
+def inferTape : Proof (Path AuditCode (demoAudit (snd (fst noAckFull)))
+  (demoAudit (snd (fst noAckEmpty)))) :=
+  refl (demoAudit (snd (fst noAckFull)))

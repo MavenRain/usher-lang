@@ -1,0 +1,26 @@
+-- A view of a real issued grant, with two live checks on the same
+-- book. This session returns only ordinary observations.
+def sampleBasis : Proof (BasisAt panel) := ticketSession (BasisAt panel)
+  (fun s => split (panelGrant s) (fun book w => basisOf panel (pair book (pinnedBoth w))))
+def observedPins : Proof (List Pin) :=
+  cons (pinOf? pinnedPrompt) (cons (pinOf? pinnedRun) (nil Pin))
+def observesGrant : Proof (Path (Prod (BasisAt panel) (Prod Checks (Prod Flag Flag)))
+  (pair sampleBasis (pair (basisChecks panel sampleBasis) (answerPair (basisChecks panel sampleBasis))))
+  (pair (basis panel firstUse (originCut h1) singleAtIssue observedPins (nil UseId))
+    (pair (pair (nil UseId) observedPins) admittedThenClosed))) :=
+  refl (pair sampleBasis (pair (pair (nil UseId) observedPins) admittedThenClosed))
+def realWindow : Proof (IssuedImage panel 2 twoVisits sampleBasis) :=
+  issuedImage panel 2 twoVisits sampleBasis panelObserver
+    (pair (refl firstUse) (refl (originCut h1)))
+def sampleGate : Proof ((i : Fin 2) ->
+  Path Flag (basisAnswer panel sampleBasis h1 (visitAt panel 2 twoVisits i))
+    (watchAt panel 2 twoVisits (watchCode panel 2 twoVisits (basisChecks panel sampleBasis)) i)) :=
+  issuedRead panel 2 twoVisits sampleBasis realWindow
+def debitStillVisible : Proof ((s : Issuer) -> (w : Ticket panel) ->
+  Path (Prod BookView (WatchCode 2))
+    (pair (pair (nextUse? (spendTicket? s w)) (spentUses? (spendTicket? s w)))
+      (watchCode panel 2 twoVisits (pair (spentUses? (spendTicket? s w)) (snd onePin))))
+    (pair (pair (nextUse? s) (cons (useId w) (spentUses? s)))
+      (meetTests 2 (watchCode panel 2 twoVisits (debitCheck (useId w)))
+        (watchCode panel 2 twoVisits (pair (spentUses? s) (snd onePin)))))) :=
+  debitProfile panel 2 twoVisits panel (snd onePin)

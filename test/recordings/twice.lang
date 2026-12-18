@@ -1,0 +1,5 @@
+def twiceFromLog : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  DeliveryCall t k -> Prod Issuer Issuer) :=
+  fun t k a c => split (logCaller t k c) (fun reply resume =>
+    pair (resume (afterRead t k a (entryValue (Outcome t) (fst reply))))
+      (resume (afterRead t k a (entryValue (Outcome t) (fst reply)))))

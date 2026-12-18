@@ -1,0 +1,84 @@
+-- The larger observer returns the unspent flag and all pin checks.
+-- The smaller one returns just the admission bit at a selected visit.
+-- Repeated visits may force equal coordinates in either image.
+def windowBits : Proof ((d : Nat) -> Alphabet (Fin d) -> Alphabet (VectorOf d Flag)) :=
+  fun d slots => allFunctions (Fin d) Flag slots (codeDecision d) bitAlphabet
+def watchWord : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> CheckWord -> WatchCode d) :=
+  fun t d w x => watchCode t d w (fst x)
+def watchRead : Proof ((t : Target) -> (d : Nat) -> GateWindow t d ->
+  Unit -> CheckWord -> WatchCode d) := fun t d w u => watchWord t d w
+def watchUpdate : Proof ((t : Target) -> (d : Nat) -> GateWindow t d ->
+  Tw Checks -> WatchCode d -> WatchCode d) :=
+  fun t d w => combineSides Checks (WatchCode d) (watchCode t d w) (meetTests d)
+def WatchSquare : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Type 0) :=
+  fun t d w => (p : Tw Checks) -> (x : Checks) ->
+    Path (WatchCode d) (watchCode t d w (sandwich Checks joinChecks p x))
+      (watchUpdate t d w p (watchCode t d w x))
+def WatchImage : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Type 0) :=
+  fun t d w => ImageLaws CheckWord (Tw Checks) Unit (WatchCode d) (WatchCode d)
+    surroundChecks (watchRead t d w) (watchWord t d w)
+def watchImage : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  Alphabet (Fin d) -> WatchSquare t d w -> WatchImage t d w) :=
+  fun t d w slots square =>
+  imageLaws CheckWord (Tw Checks) Unit (WatchCode d) (WatchCode d)
+    surroundChecks (watchRead t d w) (watchWord t d w)
+    (productAlphabet Flag (VectorOf d Flag) bitAlphabet (windowBits d slots))
+    (pack (watchUpdate t d w) (fun p x => square p (fst x)))
+    (pack (fun u z => z) (fun u x => refl (watchWord t d w x)))
+    (fun x y agree => cancelContext Checks noChecks joinChecks checksMonoid (WatchCode d)
+      (watchCode t d w) (fst x) (fst y) (fun a b => agree unit (pair a b)))
+
+def decisionWord : Proof ((t : Target) -> (d : Nat) -> GateWindow t d ->
+  CheckWord -> VectorOf d Flag) := fun t d w x => decisions t d w (fst x)
+def GateClass : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Type 0) :=
+  fun t d w => Output CheckWord (VectorOf d Flag) (decisionWord t d w)
+def gateClass : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  CheckWord -> GateClass t d w) :=
+  fun t d w => outputOf CheckWord (VectorOf d Flag) (decisionWord t d w)
+def gateCodePath : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  (x y : CheckWord) -> Path (VectorOf d Flag) (decisionWord t d w x) (decisionWord t d w y) ->
+  Path (GateClass t d w) (gateClass t d w x) (gateClass t d w y)) :=
+  fun t d w x y => outputPath CheckWord (VectorOf d Flag) (decisionWord t d w)
+    (gateClass t d w x) (gateClass t d w y)
+def DecisionImage : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Type 0) :=
+  fun t d w => ImageLaws CheckWord (Tw Checks) (Fin d) Flag (VectorOf d Flag)
+    surroundChecks (gateRead t d w) (decisionWord t d w)
+def decisionImage : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  Alphabet (Fin d) -> DecisionImage t d w) := fun t d w slots =>
+  imageLaws CheckWord (Tw Checks) (Fin d) Flag (VectorOf d Flag)
+    surroundChecks (gateRead t d w) (decisionWord t d w) (windowBits d slots)
+    (pack (combineSides Checks (VectorOf d Flag) (decisions t d w) (meetSlots d))
+      (fun p x => bothSides Checks (VectorOf d Flag) joinChecks (decisions t d w)
+        (meetSlots d) (decisionJoin t d w) p (fst x)))
+    (pack (fun i z => z i) (fun i x => refl (gateRead t d w i x)))
+    (fun x y agree => cancelContext Checks noChecks joinChecks checksMonoid (VectorOf d Flag)
+      (decisions t d w) (fst x) (fst y)
+      (fun a b => line (fun j => fun i => at (agree i (pair a b)) j)))
+
+def GateImage : Proof ((t : Target) -> (d : Nat) -> GateWindow t d -> Type 1) :=
+  fun t d w => Prod (Monoid Checks noChecks joinChecks)
+  (Prod (CellLaws Checks noChecks joinChecks)
+  (Prod (Action (Tw Checks) Checks (twUnit Checks noChecks) (twMul Checks joinChecks)
+    (sandwich Checks joinChecks))
+  (Prod (WatchSquare t d w)
+  (Prod (WatchImage t d w)
+  (Prod ((x : CheckWord) -> Path (VectorOf d Flag)
+    (fun i => gateRead t d w i x) (watchAt t d w (watchWord t d w x)))
+    (DecisionImage t d w))))))
+def gateImage : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  Alphabet (Fin d) -> GateImage t d w) :=
+  fun t d w slots => pair checksMonoid
+    (pair (cellLaws Checks noChecks joinChecks checksMonoid)
+    (pair (twAction Checks noChecks joinChecks checksMonoid)
+    (pair (bothSides Checks (WatchCode d) joinChecks (watchCode t d w) (meetTests d)
+      (watchJoin t d w))
+    (pair (watchImage t d w slots (bothSides Checks (WatchCode d) joinChecks
+      (watchCode t d w) (meetTests d) (watchJoin t d w)))
+    (pair (gateFactors t d w) (decisionImage t d w slots))))))
+def watchSquare : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) ->
+  GateImage t d w -> WatchSquare t d w) := fun t d w g => fst (snd (snd (snd g)))
+def gateExact : Proof ((t : Target) -> (d : Nat) -> (w : GateWindow t d) -> GateImage t d w ->
+  Exact CheckWord (Tw Checks) (Fin d) Flag (GateClass t d w)
+    surroundChecks (gateRead t d w) (gateClass t d w)) :=
+  fun t d w g => imageExact CheckWord (Tw Checks) (Fin d) Flag (VectorOf d Flag)
+    surroundChecks (gateRead t d w) (decisionWord t d w) (snd (snd (snd (snd (snd (snd g))))))

@@ -1,0 +1,2 @@
+def requestFree : Proof (SinceRead front queuedLog) :=
+  pack (cons sentNotice (nil Event)) (pair (refl queuedLog) (refl flagNo))

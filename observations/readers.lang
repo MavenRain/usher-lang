@@ -1,0 +1,47 @@
+-- The two slots of each record retain separate failures. Select
+-- facts only after checking the target, area and distinct IDs.
+def projectionDecision : Proof ((F : Type 0) -> DecisionOn F -> DecisionOn (Projections F)) :=
+  fun F dec => productDecision (Option F) (Option F) (optionalDecision F dec) (optionalDecision F dec)
+def exchangeBit : Proof ((F : Type 0) -> DecisionOn F -> Projections F -> Flag) :=
+  fun F dec v => answerOf (Agreement F v) (agree F dec v)
+def testProjection : Proof ((F : Type 0) -> DecisionOn F -> Projections F ->
+  Prod (Projections F) Flag) := fun F dec v => pair v (exchangeBit F dec v)
+def fieldsAt : Proof ((t : Target) -> (n : Nat) -> VectorOf n (ReaderInputs t) ->
+  (F : Type 0) -> (PromptFacts -> F) -> Fin n -> Projections F) :=
+  fun t n rs F select i => selectedViews t (rs i) F select
+def readSelection : Proof ((t : Target) -> (n : Nat) -> VectorOf n (ReaderInputs t) ->
+  (F : Type 0) -> (PromptFacts -> F) -> DecisionOn F -> Fin n -> Projections F) :=
+  fun t n rs F select dec i =>
+    fst (testProjection F dec (fieldsAt t n rs F select i))
+def readExchange : Proof ((t : Target) -> (n : Nat) -> VectorOf n (ReaderInputs t) ->
+  (F : Type 0) -> (PromptFacts -> F) -> DecisionOn F -> Fin n -> Flag) :=
+  fun t n rs F select dec i => snd (testProjection F dec (fieldsAt t n rs F select i))
+def selectedMatch : Proof ((t : Target) -> (n : Nat) -> (rs : VectorOf n (ReaderInputs t)) ->
+  (F : Type 0) -> (select : PromptFacts -> F) -> (dec : DecisionOn F) -> (i : Fin n) ->
+  Holds (readExchange t n rs F select dec i) -> Matched t (rs i) F select) :=
+  fun t n rs F select dec i => matching t (rs i) F select dec
+
+-- Build both images once for any table. An exchange needs two
+-- successful projections and a path, including on tables with repeats.
+def Exchanges : Proof ((F : Type 0) -> DecisionOn F -> Projections F -> Type 0) :=
+  fun F dec v => Prod (Holds (exchangeBit F dec v) -> Success F v)
+    (Success F v -> Holds (exchangeBit F dec v))
+def exchanges : Proof ((F : Type 0) -> (dec : DecisionOn F) -> (v : Projections F) ->
+  Exchanges F dec v) := fun F dec v =>
+  pair (fun yes => successOf F v (answerWitness (Agreement F v) (agree F dec v) yes))
+    (fun ok => acceptGiven (Agreement F v) (agree F dec v) (asAgreement F v ok))
+def ReaderImage : Proof ((n d : Nat) -> (F : Type 0) ->
+  (Fin n -> Projections F) -> DecisionOn F -> Type 1) := fun n d F a dec =>
+  Prod (Selection d (Fin n) (Projections F) a)
+    (Prod (Selection d (Fin n) Flag (fun i => exchangeBit F dec (a i)))
+      ((i : Fin n) -> Exchanges F dec (a i)))
+def readerImage : Proof ((n d : Nat) -> (F : Type 0) ->
+  (a : Fin n -> Projections F) -> (dec : DecisionOn F) -> Alphabet (Fin n) ->
+  Alphabet (Fin d) -> Fin d -> ReaderImage n d F a dec) :=
+  fun n d F a dec inputs slots start =>
+  pair (selection d (Fin n) (Projections F) a inputs (projectionDecision F dec) slots start)
+    (pair (selection d (Fin n) Flag (fun i => exchangeBit F dec (a i)) inputs flagDecision slots start)
+      (fun i => exchanges F dec (a i)))
+def selectionImage : Proof ((n d : Nat) -> (F : Type 0) ->
+  (a : Fin n -> Projections F) -> (dec : DecisionOn F) -> ReaderImage n d F a dec ->
+  Selection d (Fin n) (Projections F) a) := fun n d F a dec h => fst h

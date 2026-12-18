@@ -1,0 +1,29 @@
+-- Use the evidence from both quotients. A spent use may hide a
+-- difference in the pins from every future gate.
+def panelObserver : Proof (GateImage panel 2 twoVisits) :=
+  gateImage panel 2 twoVisits pairSlots
+def panelExact : Proof (Exact CheckWord (Tw Checks) (Fin 2) Flag
+  (GateClass panel 2 twoVisits) surroundChecks (gateRead panel 2 twoVisits)
+  (gateClass panel 2 twoVisits)) := gateExact panel 2 twoVisits panelObserver
+def afterEitherSide : Proof ((c : Tw Checks) -> (x : Checks) ->
+  Path (WatchCode 2)
+    (watchCode panel 2 twoVisits (sandwich Checks joinChecks c x))
+    (watchUpdate panel 2 twoVisits c (watchCode panel 2 twoVisits x))) :=
+  watchSquare panel 2 twoVisits panelObserver
+def afterDebit : Proof (Checks -> CheckWord) := fun x => pair (joinChecks oneSpend x) unit
+def noFutureGate : Proof (InContexts CheckWord (Tw Checks) (Fin 2) Flag
+  surroundChecks (gateRead panel 2 twoVisits) (afterDebit noChecks) (afterDebit onePin)) :=
+  fst panelExact (afterDebit noChecks) (afterDebit onePin)
+    (gateCodePath panel 2 twoVisits (afterDebit noChecks) (afterDebit onePin)
+      (line (fun j => fun i => at (fold (fun k => Path Flag
+        (gateRead panel 2 twoVisits k (afterDebit noChecks))
+        (gateRead panel 2 twoVisits k (afterDebit onePin))) (refl flagNo) (refl flagNo) i) j)))
+def spendOnRight : Proof (Path (WatchCode 2)
+  (watchUpdate panel 2 twoVisits (pair noChecks oneSpend) (watchCode panel 2 twoVisits onePin))
+  (watchCode panel 2 twoVisits (joinChecks onePin oneSpend))) :=
+  goBack (WatchCode 2) (watchCode panel 2 twoVisits (joinChecks onePin oneSpend))
+    (watchUpdate panel 2 twoVisits (pair noChecks oneSpend) (watchCode panel 2 twoVisits onePin))
+    (afterEitherSide (pair noChecks oneSpend) onePin)
+def olderPin : Proof (Path (Prod Flag Flag)
+  (answerPair (joinChecks (pair (nil UseId) (cons (pinOf? pinOther) (nil Pin))) onePin))
+  closedTwice) := refl closedTwice

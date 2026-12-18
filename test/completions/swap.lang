@@ -1,0 +1,2 @@
+def noChange : Proof (Path Flag (swappedBits (fin 2 0)) flagYes) :=
+  refl flagYes

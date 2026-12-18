@@ -1,0 +1,54 @@
+-- All three codes occur among words. A duplicate is a witness for
+-- the third code. Such a word need not be a certified attempt.
+def auditTwist : Proof (Twisted AuditCode 3 auditEmpty addAudit) :=
+  twist AuditCode 3 auditEmpty addAudit auditCoding auditMonoid
+def TraceWord : Proof (Type 0) := Writer (List TraceItem) Unit
+def AuditContext : Proof (Type 0) := Tw (List TraceItem)
+def surroundTrace : Proof (AuditContext -> TraceWord -> TraceWord) :=
+  surrounding (List TraceItem) Unit (cat TraceItem)
+def auditClass : Proof (DeliveryId -> Write -> TraceWord -> AuditCode) :=
+  fun n w x => traceCode n w (fst x)
+def auditRead : Proof (DeliveryId -> Write -> Unit -> TraceWord -> AuditCode) :=
+  fun n w u => auditClass n w
+def singleTrace : Proof (DeliveryId -> Write -> UseId -> SceneId -> List TraceItem) :=
+  fun n w u s => cons (attemptItem (dispatch n u s (some w))) (nil TraceItem)
+def countSingle : Proof ((n : DeliveryId) -> (w : Write) -> (u : UseId) -> (s : SceneId) ->
+  Path AuditCode (traceCode n w (singleTrace n w u s)) auditSingle) :=
+  fun n w u s => follow AuditCode (traceCode n w (singleTrace n w u s))
+    (countWrites w (cons w (nil Write))) auditSingle
+    (line (fun i => countWrites w (flagIf (at (selfRequest n) i) (cons w (nil Write)) (nil Write))))
+    (countOne w)
+def countDouble : Proof ((n : DeliveryId) -> (w : Write) -> (u : UseId) -> (s : SceneId) ->
+  Path AuditCode (traceCode n w (cat TraceItem (singleTrace n w u s) (singleTrace n w u s)))
+    auditOther) := fun n w u s => follow AuditCode
+    (traceCode n w (cat TraceItem (singleTrace n w u s) (singleTrace n w u s)))
+    (addAudit (traceCode n w (singleTrace n w u s)) (traceCode n w (singleTrace n w u s)))
+    auditOther (traceAppend n w (singleTrace n w u s) (singleTrace n w u s))
+    (line (fun i => addAudit (at (countSingle n w u s) i) (at (countSingle n w u s) i)))
+def auditRepresentative : Proof (DeliveryId -> Write -> UseId -> SceneId -> AuditCode -> TraceWord) :=
+  fun n w u s q => pair (fold (fun i => List TraceItem)
+    (nil TraceItem) (singleTrace n w u s)
+    (cat TraceItem (singleTrace n w u s) (singleTrace n w u s)) q) unit
+def auditReach : Proof ((n : DeliveryId) -> (w : Write) -> UseId -> SceneId ->
+  Reaches TraceWord AuditCode (auditClass n w)) :=
+  fun n w u s => pack (auditRepresentative n w u s) (fun q => fold (fun i =>
+    Path AuditCode (auditClass n w (auditRepresentative n w u s i)) i)
+    (refl auditEmpty) (countSingle n w u s) (countDouble n w u s) q)
+def auditUpdates : Proof ((n : DeliveryId) -> (w : Write) ->
+  Updates TraceWord AuditContext AuditCode surroundTrace (auditClass n w)) :=
+  fun n w => pack (combineSides (List TraceItem) AuditCode (traceCode n w) addAudit)
+    (fun p x => bothSides (List TraceItem) AuditCode (cat TraceItem) (traceCode n w) addAudit
+      (traceAppend n w) p (fst x))
+def auditImage : Proof ((n : DeliveryId) -> (w : Write) -> UseId -> SceneId ->
+  CellImage (List TraceItem) Unit Unit AuditCode (nil TraceItem) (cat TraceItem) (auditRead n w)) :=
+  fun n w u s => pair (catMonoid TraceItem)
+    (pair (cellLaws (List TraceItem) (nil TraceItem) (cat TraceItem) (catMonoid TraceItem))
+      (certify TraceWord AuditContext Unit AuditCode AuditCode 3 surroundTrace
+        (auditRead n w) (auditClass n w) auditCoding (auditReach n w u s) (auditUpdates n w)
+        (pack (fun i q => q) (fun i x => refl (auditClass n w x)))
+        (fun x y agree => cancelContext (List TraceItem) (nil TraceItem) (cat TraceItem)
+          (catMonoid TraceItem) AuditCode (traceCode n w) (fst x) (fst y)
+          (fun a b => agree unit (pair a b)))))
+def auditCells : Proof (DeliveryId -> Write -> UseId -> SceneId -> CellPackage) :=
+  fun n w u s => pack (pack (List TraceItem) (pair (nil TraceItem) (cat TraceItem)))
+    (pack Unit (pack Unit (pack AuditCode (pack (auditRead n w) (auditImage n w u s)))))

@@ -1,0 +1,30 @@
+-- Full D7 and D8 values, including the underlying evidence even
+-- when a smaller projection is all that a consumer sees.
+def recordIndices : Proof ((t : Target) -> RecordForm (RecordIndex t)) :=
+  fun t => recordForm (RecordIndex t)
+def originalRecords : Proof ((t : Target) -> (s : Source) -> RecordForm (Original t s)) :=
+  fun t s => recordForm (Original t s)
+def areaRecords : Proof (RecordForm PromptArea) := recordForm PromptArea
+def readerRecords : Proof ((t : Target) -> RecordForm (ReaderInputs t)) :=
+  fun t => recordForm (ReaderInputs t)
+def kindRecords : Proof (RecordForm PromptKind) := recordForm PromptKind
+def labelRecords : Proof (RecordForm OptionLabel) := recordForm OptionLabel
+def factRecords : Proof (RecordForm PromptFacts) := recordForm PromptFacts
+def projectionRecords : Proof ((F : Type 0) -> RecordForm (Projections F)) :=
+  fun F => recordForm (Projections F)
+def savedRecords : Proof ((t : Target) -> (v : ReaderInputs t) -> (A : Type 0) ->
+  RecordForm (Saved t v A)) := fun t v A => recordForm (Saved t v A)
+def matchedRecords : Proof ((t : Target) -> (v : ReaderInputs t) ->
+  (F : Type 0) -> (select : PromptFacts -> F) -> RecordForm (Matched t v F select)) :=
+  fun t v F select => recordForm (Matched t v F select)
+def questionRecords : Proof ((t : Target) -> RecordForm (QuestionRead t)) :=
+  fun t => recordForm (QuestionRead t)
+def nextRecords : Proof (RecordForm NextStep) := recordForm NextStep
+def differentRecords : Proof ((t : Target) -> RecordForm (DifferentPane t)) :=
+  fun t => recordForm (DifferentPane t)
+def stopRecords : Proof ((t : Target) -> RecordForm (StoppedHere t)) :=
+  fun t => recordForm (StoppedHere t)
+def typedRecords : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  RecordForm (TypedThere t x p)) := fun t x p => recordForm (TypedThere t x p)
+def thereRecords : Proof ((t : Target) -> (x : Literal) -> (p : DeliverySpan) ->
+  RecordForm (There t x p)) := fun t x p => recordForm (There t x p)

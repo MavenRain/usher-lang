@@ -1,0 +1,2 @@
+def unlistedAck : Proof (Fits (DeliveryReport panel) 2 losses (fst liveAudit)) :=
+  refl (fst liveAudit)

@@ -1,0 +1,2 @@
+def reuseOnPeer : Proof (GateImage peer 2 twoVisits) :=
+  panelObserver

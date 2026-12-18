@@ -1,0 +1,3 @@
+tape.lang CUBE_TYPE loseTape
+issuer.lang CUBE_AFFINE twiceCurrent
+visibility.lang CUBE_TYPE inventVisibility

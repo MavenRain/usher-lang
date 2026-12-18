@@ -1,0 +1,2 @@
+def tapeFromCaller : Proof (Archive (DeliveryReport panel)) :=
+  recordedCaller

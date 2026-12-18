@@ -1,0 +1,3 @@
+def loseTape : Proof (Completed (DeliveryReport panel) auditRun h1
+  (pair (uncertain panel firstNumber) (nil TraceItem)) loggedCut) :=
+  exactTape

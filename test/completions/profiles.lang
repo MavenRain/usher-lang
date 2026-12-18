@@ -1,0 +1,23 @@
+def testedLoss : Proof (RunImage 2 (Outcome panel) sameCuts panelLoss) :=
+  runImage 2 (Outcome panel) sameCuts atBothCuts pairSlots (fin 2 0) panelLoss eitherResult
+def exchangeSlots : Proof (Reindex 2) :=
+  fun i => fold (fun j => Fin 2) (fin 2 1) (fin 2 0) i
+def lossProfile : Proof (VectorOf 2 Flag) := fst (snd testedLoss)
+def swappedBits : Proof (VectorOf 2 Flag) :=
+  rearrange 2 Flag exchangeSlots lossProfile
+def twoVectors : Proof ((f g a b : VectorOf 2 Flag) ->
+  Path (Prod Flag Flag) (pair (f (fin 2 0)) (g (fin 2 0))) (pair (a (fin 2 0)) (b (fin 2 0))) ->
+  Path (Prod Flag Flag) (pair (f (fin 2 1)) (g (fin 2 1))) (pair (a (fin 2 1)) (b (fin 2 1))) ->
+  Path (Prod (VectorOf 2 Flag) (VectorOf 2 Flag)) (pair f g) (pair a b)) :=
+  fun f g a b atZero atOne => line (fun j => pair
+    (fun i => fst (at (fold (fun k =>
+      Path (Prod Flag Flag) (pair (f k) (g k)) (pair (a k) (b k))) atZero atOne i) j))
+    (fun i => snd (at (fold (fun k =>
+      Path (Prod Flag Flag) (pair (f k) (g k)) (pair (a k) (b k))) atZero atOne i) j)))
+def sameCutChoices : Proof (Path (Prod (VectorOf 2 Flag) (VectorOf 2 Flag))
+  (pair lossProfile swappedBits)
+  (pair (fun i => fold (fun j => Flag) flagYes flagNo i)
+    (fun i => fold (fun j => Flag) flagNo flagYes i))) :=
+  twoVectors lossProfile swappedBits (fun i => fold (fun j => Flag) flagYes flagNo i)
+    (fun i => fold (fun j => Flag) flagNo flagYes i) (refl (pair flagYes flagNo))
+    (refl (pair flagNo flagYes))

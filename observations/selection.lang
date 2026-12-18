@@ -1,0 +1,68 @@
+-- An input is a vector of choices from a listed domain X. A cell
+-- selects an index for each position. An answer is the actual value
+-- of f, with mere evidence that it occurs. Equal answers coalesce.
+def selectClass : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  VectorOf d X -> VectorOf d (Output X Y f)) :=
+  fun d X Y f xs i => outputOf X Y f (xs i)
+def selectedAt : Proof ((d : Nat) -> (X Y : Type 0) -> (X -> Y) ->
+  Fin d -> VectorOf d X -> Y) := fun d X Y f i xs => f (xs i)
+def selectionReach : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  Alphabet X -> DecisionOn Y ->
+  Reaches (VectorOf d X) (VectorOf d (Output X Y f)) (selectClass d X Y f)) :=
+  fun d X Y f xs dec => pack
+    (fun v => fun i => fst (preimageOf X Y f xs dec (v i)))
+    (fun v => line (fun j => fun i => at (outputPath X Y f
+      (outputOf X Y f (fst (preimageOf X Y f xs dec (v i)))) (v i)
+      (snd (preimageOf X Y f xs dec (v i)))) j))
+def SelectionFactors : Proof ((d : Nat) -> (X Y : Type 0) -> (X -> Y) -> Type 0) :=
+  fun d X Y f => Factors d (Output X Y f) (VectorOf d X)
+    (rearrange d X) (selectClass d X Y f)
+def selectionFactors : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  Alphabet X -> DecisionOn Y -> SelectionFactors d X Y f) :=
+  fun d X Y f xs dec => factorSlots d (Output X Y f) (VectorOf d X)
+    (rearrange d X) (selectClass d X Y f) (selectionReach d X Y f xs dec)
+    (fun g v => refl (selectClass d X Y f (rearrange d X g v)))
+
+-- State the read and exactness laws for observations in Y itself.
+-- An observer never needs the witness or the preimage chosen above.
+def selectionReadout : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  Readout (VectorOf d X) (Fin d) Y (VectorOf d (Output X Y f))
+    (selectedAt d X Y f) (selectClass d X Y f)) :=
+  fun d X Y f => pack (fun i v => fst (v i)) (fun i v => refl (f (v i)))
+def SelectionExact : Proof ((d : Nat) -> (X Y : Type 0) -> (X -> Y) -> Type 0) :=
+  fun d X Y f => Exact (VectorOf d X) (Reindex d) (Fin d) Y (VectorOf d (Output X Y f))
+    (rearrange d X) (selectedAt d X Y f) (selectClass d X Y f)
+def selectedExactly : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  SelectionFactors d X Y f -> SelectionExact d X Y f) := fun d X Y f h =>
+  exactClasses (VectorOf d X) (Reindex d) (Fin d) Y (VectorOf d (Output X Y f))
+    (rearrange d X) (selectedAt d X Y f) (selectClass d X Y f)
+    (fst (snd (snd (snd h)))) (selectionReadout d X Y f)
+    (fun x y agree => line (fun j => fun i => at (outputPath X Y f
+      (outputOf X Y f (x i)) (outputOf X Y f (y i)) (agree i (stay d))) j))
+def Selection : Proof ((d : Nat) -> (X Y : Type 0) -> (X -> Y) -> Type 1) :=
+  fun d X Y f => Prod (Alphabet X)
+    (Prod (FiniteDual d (Output X Y f))
+    (Prod (VectorBounds d (Output X Y f))
+    (Prod (SelectionFactors d X Y f)
+    (Prod (Readout (VectorOf d X) (Fin d) Y (VectorOf d (Output X Y f))
+      (selectedAt d X Y f) (selectClass d X Y f))
+      (SelectionExact d X Y f)))))
+def selection : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) -> Alphabet X ->
+  DecisionOn Y -> Alphabet (Fin d) -> Fin d -> Selection d X Y f) :=
+  fun d X Y f xs dec slots start =>
+  pair xs (pair (finiteDual d (Output X Y f) (outputAlphabet X Y f xs dec) start)
+    (pair (vectorBounds d (Output X Y f) slots
+      (finiteDual d (Output X Y f) (outputAlphabet X Y f xs dec) start))
+    (pair (selectionFactors d X Y f xs dec)
+      (pair (selectionReadout d X Y f)
+        (selectedExactly d X Y f (selectionFactors d X Y f xs dec))))))
+def selectionExact : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  Selection d X Y f -> SelectionExact d X Y f) :=
+  fun d X Y f h => snd (snd (snd (snd (snd h))))
+def consumeSelection : Proof ((d : Nat) -> (X Y : Type 0) -> (f : X -> Y) ->
+  Selection d X Y f -> (Z : Type 0) -> (use : Y -> Z) -> (x y : VectorOf d X) ->
+  Path (VectorOf d (Output X Y f)) (selectClass d X Y f x) (selectClass d X Y f y) ->
+  (g : Reindex d) -> Path (VectorOf d Z)
+    (fun i => use (f (x (g i)))) (fun i => use (f (y (g i))))) :=
+  fun d X Y f h Z use x y eq g => line (fun j => fun i =>
+    use (at (fst (selectionExact d X Y f h) x y eq i g) j))

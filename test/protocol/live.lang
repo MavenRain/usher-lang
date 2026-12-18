@@ -1,0 +1,23 @@
+-- Every slot describes what the live check sees and the actual
+-- debit, including a refusal. The finite code cannot issue a ticket.
+def twoChecks : Proof (GateExplanation panel 2 twoVisits sampleBasis) :=
+  pair realWindow (explainGate panel 2 twoVisits sampleBasis sampleGate)
+def allowAtIssue : Proof (GateFact panel 2 twoVisits sampleBasis (fin 2 0)) :=
+  fst (snd twoChecks (fin 2 0)) (refl flagYes)
+def blockAfterReturn : Proof (GateFact panel 2 twoVisits sampleBasis (fin 2 1) -> Fin 0) :=
+  fun p => bitDisjoint (snd (snd twoChecks (fin 2 1)) p)
+def asCharged : Proof ((s : Issuer) -> (ticket : Ticket panel) ->
+  IssuedImage panel 2 twoVisits (basisOf panel (pair s ticket)) -> (i : Fin 2) ->
+  Path (Prod Flag BookView)
+    (chargeView (checkAndSpend panel (fst (visitAt panel 2 twoVisits i))
+      (snd (snd (visitAt panel 2 twoVisits i))) s ticket))
+    (pair (gateBit panel 2 twoVisits (basisOf panel (pair s ticket)) i)
+      (pair (nextUse? s) (cons (useId ticket) (spentUses? s))))) :=
+  checkedSpend panel 2 twoVisits
+def chargeHere : Proof ((h : Hist) -> Option (PromptAt panel h) -> Prod Flag BookView) :=
+  fun h q => ticketSession (Prod Flag BookView) (fun s => split (panelGrant s)
+    (fun book ticket => chargeView (checkAndSpend panel h q book (pinnedBoth ticket))))
+def stillCharged : Proof (Path (Prod (Prod Flag BookView) (Prod Flag BookView))
+  (pair (chargeHere h1 (some promptHere)) (chargeHere h3 none))
+  (pair (pair flagYes firstDebit) (pair flagNo firstDebit))) :=
+  refl (pair (pair flagYes firstDebit) (pair flagNo firstDebit))

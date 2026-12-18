@@ -1,0 +1,3 @@
+def resetEpoch : Proof (Path (StepAnswer panel) (tripRead joined)
+  (pair finalStage (some (pair (point panel h3 (nil UseId) (some promptBack)) flagYes)))) :=
+  refl (tripRead joined)

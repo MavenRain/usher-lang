@@ -1,0 +1,4 @@
+def pendingTwice : Proof (Pending panel loggedCut (uncertain panel firstNumber) ->
+  Prod (Archive BookView) (Archive BookView)) :=
+  fun p => pair (closePending panel loggedCut (uncertain panel firstNumber) p)
+    (closePending panel loggedCut (uncertain panel firstNumber) p)

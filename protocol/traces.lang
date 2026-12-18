@@ -1,0 +1,52 @@
+-- Scan both halves with the same request. Matching a dispatch
+-- adds its optional payload. Every other item leaves the tail alone.
+def addThrough : Proof ((p : Option Write) -> (xs ys : List Write) ->
+  Path (List Write) (addWrite p (cat Write xs ys)) (cat Write (addWrite p xs) ys)) :=
+  fun p xs ys => fold (fun z => Path (List Write)
+    (addWrite z (cat Write xs ys)) (cat Write (addWrite z xs) ys))
+    (fun u => refl (cat Write xs ys)) (fun v => refl (cons v (cat Write xs ys))) p
+def filterThrough : Proof ((b : Flag) -> (p : Option Write) -> (xs ys : List Write) ->
+  Path (List Write)
+    (flagIf b (addWrite p (cat Write xs ys)) (cat Write xs ys))
+    (cat Write (flagIf b (addWrite p xs) xs) ys)) :=
+  fun b p xs ys => flagIf b (fun q => Path (List Write)
+    (flagIf q (addWrite p (cat Write xs ys)) (cat Write xs ys))
+    (cat Write (flagIf q (addWrite p xs) xs) ys))
+    (addThrough p xs ys) (refl (cat Write xs ys))
+def writesAppend : Proof ((n : DeliveryId) -> (xs ys : List TraceItem) ->
+  Path (List Write) (writes n (cat TraceItem xs ys)) (cat Write (writes n xs) (writes n ys))) :=
+  fun n xs ys => fold (fun l => Path (List Write) (writes n (cat TraceItem l ys))
+    (cat Write (writes n l) (writes n ys))) (refl (writes n ys))
+    (fun item es ih => fold (fun z => Path (List Write)
+      (writes n (cat TraceItem (cons z es) ys)) (cat Write (writes n (cons z es)) (writes n ys)))
+      (fun a => ih)
+      (fun d => follow (List Write)
+        (writes n (cat TraceItem (cons (attemptItem d) es) ys))
+        (flagIf (matchesRequest n (fst d))
+          (addWrite (payloadOf d) (cat Write (writes n es) (writes n ys)))
+          (cat Write (writes n es) (writes n ys)))
+        (cat Write (writes n (cons (attemptItem d) es)) (writes n ys))
+        (line (fun i => flagIf (matchesRequest n (fst d)) (addWrite (payloadOf d) (at ih i)) (at ih i)))
+        (filterThrough (matchesRequest n (fst d)) (payloadOf d) (writes n es) (writes n ys))) item) xs
+def traceAppend : Proof ((n : DeliveryId) -> (w : Write) -> (xs ys : List TraceItem) ->
+  Path AuditCode (traceCode n w (cat TraceItem xs ys))
+    (addAudit (traceCode n w xs) (traceCode n w ys))) :=
+  fun n w xs ys => follow AuditCode (traceCode n w (cat TraceItem xs ys))
+    (countWrites w (cat Write (writes n xs) (writes n ys)))
+    (addAudit (traceCode n w xs) (traceCode n w ys))
+    (ap (countWrites w) (writesAppend n xs ys)) (countAppend w (writes n xs) (writes n ys))
+
+def emptyCode : Proof ((t : Target) -> (p : DeliverySpan) -> (b : BasisAt t) ->
+  (n : DeliveryId) -> (w : Write) -> (es : List TraceItem) -> Quiet t p b n es ->
+  Path AuditCode (traceCode n w es) auditEmpty) :=
+  fun t p b n w es zeroWrites => ap (countWrites w) (fst zeroWrites)
+def countOne : Proof ((w : Write) ->
+  Path AuditCode (countWrites w (cons w (nil Write))) auditSingle) :=
+  fun w => line (fun j => addAudit (at (exactMark w) j) auditEmpty)
+def sentCode : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (n : DeliveryId) -> (es : List TraceItem) -> SentAtRequest t p q b x n es ->
+  Path AuditCode (traceCode n (pair t x) es) auditSingle) :=
+  fun t p q b x n es sent => follow AuditCode (traceCode n (pair t x) es)
+    (countWrites (pair t x) (cons (pair t x) (nil Write))) auditSingle
+    (ap (countWrites (pair t x)) (fst sent)) (countOne (pair t x))

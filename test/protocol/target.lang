@@ -1,0 +1,3 @@
+def writeElsewhere : Proof (Path AuditCode (traceCode firstNumber (pair peer demoInput) wholeAttempt)
+  auditSingle) :=
+  refl auditSingle

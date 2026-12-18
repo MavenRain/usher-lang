@@ -1,0 +1,24 @@
+-- End the session by recording the result. Dropping the pending
+-- continuation cannot erase its debit or manufacture another one.
+def savedSettlement : Proof (Archive Audit) :=
+  ticketSession (Archive Audit) (fun s => split (panelGrant s) (fun book w =>
+    closeAttempt panel shortCall none
+      (basis panel (useId w) (issueCut? w) (issuedAt? w) (ticketPins? w) (spentUses? book))
+      demoInput
+      (settle panel shortCall none lostAfter demoInput (pair book w) unit)))
+def fullRecord : Proof (Path Audit (entryValue Audit (fst savedSettlement)) noAckFull) :=
+  refl noAckFull
+def recordedCaller : Proof (Archive (Outcome panel)) :=
+  ticketSession (Archive (Outcome panel)) (fun s =>
+    closeCaller panel loggedCut (send panel shortCall none lostBefore demoInput (panelGrant s) unit))
+def onlyReply : Proof (Path (Outcome panel) (entryValue (Outcome panel) (fst recordedCaller))
+  (fst (fst noAckFull))) := refl (uncertain panel firstNumber)
+def recordedBook : Proof (Archive BookView) := ticketSession (Archive BookView)
+  (fun s => split (panelGrant s) (fun book w => closeIssuer (spendTicket? book w)))
+def recordedGrant : Proof (Archive (BasisAt panel)) :=
+  ticketSession (Archive (BasisAt panel)) (fun s => closeGrant panel (panelGrant s))
+def oneDebit : Proof (Path (Prod BookView (BasisAt panel))
+  (pair (entryValue BookView (fst recordedBook)) (entryValue (BasisAt panel) (fst recordedGrant)))
+  (pair firstDebit (basis panel firstUse (pair front (fst (snd h1))) singleAtIssue
+    (nil Pin) (nil UseId)))) :=
+  refl (pair firstDebit (entryValue (BasisAt panel) (fst recordedGrant)))

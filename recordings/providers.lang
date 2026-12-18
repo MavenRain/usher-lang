@@ -1,0 +1,47 @@
+-- One certified report determines both relations. They share
+-- their legal cuts. Their results carry different information.
+def deliveryProbes : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) ->
+  Prod (OneRun (DeliveryReport t) (deliveryAct t p q b x d)
+      (callStart p) (fst d) (callEnd p))
+    (OneRun (Outcome t) (outcomeAct t p q b x d)
+      (callStart p) (fst (fst d)) (callEnd p))) := fun t p q b x d =>
+  pair (listedActual (DeliveryReport t) (callStart p) (callEnd p) (passageExtends p) (fst d))
+    (listedActual (Outcome t) (callStart p) (callEnd p) (passageExtends p) (fst (fst d)))
+
+-- Package the image and its readout before closing over an affine
+-- input. Each operation needs the original authority at most once.
+def RunWithProof : Proof ((A : Type 0) -> Interaction A -> Hist -> A -> Hist -> Type 1) :=
+  fun A call h x k => Prod (OneRun A call h x k) (Completed A call h x k)
+def readActual : Proof ((A : Type 0) -> (h k : Hist) -> (e : Extends h k) -> (x : A) ->
+  RunWithProof A (actual A h k e x) h x k) := fun A h k e x =>
+  pair (listedActual A h k e x)
+    (checkedCompletion A (actual A h k e x) h x k (listedActual A h k e x))
+def revealProbe : Proof ((h k : Hist) -> (t : Target) -> (m : Motion h k (selectTab t)) ->
+  RunWithProof (Result Unit) (revealAct h k t m) h (reveal h k t m) k) :=
+  fun h k t m => readActual (Result Unit) h k (motionExtends h k (selectTab t) m)
+    (reveal h k t m)
+def focusProbe : Proof ((h k : Hist) -> (t : Target) -> (m : Motion h k (routing (single t))) ->
+  (s : Issuer) -> RunWithProof (Result (TicketView t)) (focusAct h k t m s)
+    h (focusView t (focus h k t m s)) k) :=
+  fun h k t m s => readActual (Result (TicketView t)) h k
+    (motionExtends h k (routing (single t)) m) (focusView t (focus h k t m s))
+def currentProbe : Proof ((h k : Hist) -> (e : Extends h k) -> (s : Issuer) ->
+  RunWithProof (Result CurrentView) (currentAct h k e s) h (currentView (current h k e s)) k) :=
+  fun h k e s => readActual (Result CurrentView) h k e (currentView (current h k e s))
+-- A reusable proof about an approved description must capture
+-- only ordinary facts. Its type below checks against the live call.
+def describedProbe : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (m : Primitive) -> (x : Input) ->
+  (b : BasisAt t) -> (e : Approval t p (ticketCut t (fst b)) x) ->
+  RunWithProof (Outcome t) (outcomeAct t p q b x (description t p q m x b e))
+    (callStart p) (fst (fst (description t p q m x b e))) (callEnd p)) :=
+  fun t p q m x b e => readActual (Outcome t) (callStart p) (callEnd p)
+    (passageExtends p) (fst (fst (description t p q m x b e)))
+def executionProbe : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (m : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  RunWithProof (Outcome t) (executeAct t p q m x g e) (callStart p)
+    (fst (send t p q m x g e)) (callEnd p)) :=
+  fun t p q m x g => describedProbe t p q m x (basisOf t g)
