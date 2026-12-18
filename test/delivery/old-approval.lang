@@ -1,0 +1,2 @@
+def anotherRequestSince : Proof (SinceRead checkedLog submittedLog) :=
+  pack (cons (notice (inl nextScene)) (nil Event)) (pair (refl submittedLog) (refl flagNo))

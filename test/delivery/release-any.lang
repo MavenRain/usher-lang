@@ -1,0 +1,3 @@
+def attachOtherView : Proof (Issuer -> Pending panel loggedCut (queued panel sentReceipt)) :=
+  fun s => pack firstDebit (fun review =>
+    pack s (refl (pair (nextUse? s) (spentUses? s))))

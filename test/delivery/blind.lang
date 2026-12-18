@@ -1,0 +1,1 @@
+def resumeBlind : Proof (Resume panel loggedCut (uncertain panel firstNumber)) := unit

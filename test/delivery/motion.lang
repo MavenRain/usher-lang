@@ -1,0 +1,35 @@
+-- A move really occurred, or the request failed. In either case
+-- the actual history has to be an extension of the supplied start.
+def legalMotion : Proof ((h k : Hist) -> (e : Event) -> (m : Motion h k e) ->
+  Extends h k) := motionExtends
+def recordShown : Proof ((h k : Hist) -> (t : Target) -> (m : Motion h k (selectTab t)) ->
+  Completed (Result Unit) (revealAct h k t m) h (reveal h k t m) k) :=
+  fun h k t m => actualHere (Result Unit) h k (motionExtends h k (selectTab t) m)
+    (reveal h k t m)
+def recordFocus : Proof ((h k : Hist) -> (t : Target) -> (m : Motion h k (routing (single t))) ->
+  (s : Issuer) -> Completed (Result (TicketView t)) (focusAct h k t m s)
+    h (focusView t (focus h k t m s)) k) :=
+  fun h k t m s => actualHere (Result (TicketView t)) h k
+    (motionExtends h k (routing (single t)) m) (focusView t (focus h k t m s))
+def recordCurrent : Proof ((h k : Hist) -> (e : Extends h k) -> (s : Issuer) ->
+  Completed (Result CurrentView) (currentAct h k e s) h (currentView (current h k e s)) k) :=
+  fun h k e s => actualHere (Result CurrentView) h k e (currentView (current h k e s))
+
+-- This path fixes the whole affine operation. Only the description
+-- of a result can enter a reusable Interaction.
+def grantAtVerifiedCut : Proof ((t : Target) -> (k : Hist) -> (a : At t k) -> (l : Live k t) ->
+  Path (Issuer -> Prod Issuer (Result (Ticket t)))
+    (grantFocus t k (success (Eligible t k) (pair a l)))
+    (fun s => split (issue t k a l s) (fun book w => pair book (inr w)))) :=
+  fun t k a l => refl (grantFocus t k (success (Eligible t k) (pair a l)))
+def currentAtVerifiedCut : Proof ((t : Target) -> (k : Hist) -> (a : At t k) -> (l : Live k t) ->
+  Path (Issuer -> Prod Issuer (Result CurrentTicket))
+    (grantCurrent k (success (Recipient k) (pack t (pair a l))))
+    (fun s => split (issue t k a l s) (fun book w => pair book (inr (pack t w))))) :=
+  fun t k a l => refl (grantCurrent k (success (Recipient k) (pack t (pair a l))))
+def failedIssues : Proof ((t : Target) -> (k : Hist) -> (f : Failure) ->
+  Path (Prod (Issuer -> Prod Issuer (Result (Ticket t))) (Issuer -> Prod Issuer (Result CurrentTicket)))
+    (pair (grantFocus t k (failure (Eligible t k) f)) (grantCurrent k (failure (Recipient k) f)))
+    (pair (fun s => pair s (inl f)) (fun s => pair s (inl f)))) :=
+  fun t k f => refl (pair (grantFocus t k (failure (Eligible t k) f))
+    (grantCurrent k (failure (Recipient k) f)))

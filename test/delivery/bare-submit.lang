@@ -1,0 +1,2 @@
+def submitWithoutRead : Proof (Issuer -> Outcome panel) := fun s =>
+  fst (send panel submitCall none acknowledged enter (afterCheck s) unit)

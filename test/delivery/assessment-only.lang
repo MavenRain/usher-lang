@@ -1,0 +1,2 @@
+def gateAsDelivery : Proof (Grant panel -> Outcome panel) :=
+  fun g => fst (assess panel h1 none g)

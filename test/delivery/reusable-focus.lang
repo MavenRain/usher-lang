@@ -1,0 +1,1 @@
+def noFocusRelation : Proof (Type 1) := Interaction (Result (Ticket panel))

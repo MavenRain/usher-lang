@@ -1,0 +1,2 @@
+def noSubmitReview : Proof (Issuer -> DeliveryReport panel) := fun s =>
+  fst (fst (submit panel submitCall none acknowledged (afterCheck s) unit))

@@ -1,0 +1,58 @@
+-- An actual attempt, including its evidence, admits the S6 relation.
+def runCompleted : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  Completed (Outcome t) (executeAct t p q mode x g e) (callStart p)
+    (fst (send t p q mode x g e)) (callEnd p)) :=
+  fun t p q mode x g => describedCompletion t p q mode x (basisOf t g)
+def livePost : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  (h : Hist) -> (o : Outcome t) -> (k : Hist) ->
+  Completed (Outcome t) (executeAct t p q mode x g e) h o k ->
+  Trunc (Prod (Path Hist (callStart p) h) (Prod (Path Hist (callEnd p) k)
+    (Post t p q (basisOf t g) x (pair o (snd (fst (fst (deliver t p q mode x g e))))))))) :=
+  executionPost
+
+-- The same call yields exactly one continuation with the spent book.
+def returnedBook : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  (a : Resume t (callEnd p) (fst (send t p q mode x g e))) ->
+  Path BookView
+    (pair (nextUse? (snd (send t p q mode x g e) a))
+      (spentUses? (snd (send t p q mode x g e) a)))
+    (pair (nextUse? (fst g)) (cons (useId (snd g)) (spentUses? (fst g))))) :=
+  fun t p q mode x g e a =>
+    refl (pair (nextUse? (fst g)) (cons (useId (snd g)) (spentUses? (fst g))))
+def freshAcrossAttempts : Proof ((spent more : List UseId) -> (u : UseId) ->
+  Path DeliveryId (newRequest spent) (newRequest (cons u (cat UseId more spent))) -> Fin 0) :=
+  fun spent more u p => noRequestCycle (newRequest spent) (marks more)
+    (follow DeliveryId (newRequest spent) (newRequest (cons u (cat UseId more spent)))
+      (deliveryId (cons unit (cat Unit (marks more) (marks spent)))) p
+      (line (fun i => deliveryId (cons unit (at (marksAppend more spent) i)))))
+
+def differentRequests : Proof ((n m : DeliveryId) -> (Path DeliveryId n m -> Fin 0) ->
+  Path Flag (matchesRequest n m) flagNo) := fun n m different =>
+  fold (fun d => Path Flag (answerOf (Path (List Unit) (snd n) (snd m)) d) flagNo)
+    (fun eq => absurd (Path Flag flagYes flagNo)
+      (different (line (fun i => deliveryId (at eq i)))))
+    (fun no => refl flagNo) (listDecision Unit unitDecision (snd n) (snd m))
+
+-- Requests on either side of a positive number of spends cannot
+-- take credit for each other's writes, even with the same input.
+def separateWrites : Proof ((spent more : List UseId) -> (u v : UseId) ->
+  (w : Write) -> (p : DeliverySpan) -> Path (Prod (List Write) (List Write))
+  (pair (writes (newRequest spent)
+      (tape p (newRequest (cons u (cat UseId more spent))) v (some w)))
+    (writes (newRequest (cons u (cat UseId more spent)))
+      (tape p (newRequest spent) u (some w))))
+  (pair (nil Write) (nil Write))) :=
+  fun spent more u v w p => line (fun i => pair
+    (at (skipOther (newRequest spent) (newRequest (cons u (cat UseId more spent))) v w p
+      (differentRequests (newRequest spent) (newRequest (cons u (cat UseId more spent)))
+        (freshAcrossAttempts spent more u))) i)
+    (at (skipOther (newRequest (cons u (cat UseId more spent))) (newRequest spent) u w p
+      (differentRequests (newRequest (cons u (cat UseId more spent))) (newRequest spent)
+        (fun eq => freshAcrossAttempts spent more u
+          (goBack DeliveryId (newRequest (cons u (cat UseId more spent))) (newRequest spent) eq)))) i))

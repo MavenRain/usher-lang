@@ -1,0 +1,3 @@
+def preflightIsEnough : Proof (Path (Outcome panel)
+  (fst (fst (runPanel returnCall none acknowledged unguarded))) (queued panel sentReceipt)) :=
+  refl (queued panel sentReceipt)

@@ -1,0 +1,34 @@
+-- Inspection retains the actual successful read at the same target.
+def actualInspection : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  Completed (Result (Sample t (sourceSeen t k a)))
+    (readAct k (fst a) (fst (snd a)) t (sourceSeen t k a)
+      (requestSeen t k a) (replySeen t k a)) k
+    (success (Sample t (sourceSeen t k a)) (sampleSeen t k a)) (fst (fst a))) :=
+  inspectionCompleted
+def afterReading : Proof ((t : Target) -> (p : DeliverySpan) -> (cut : IssueCut) ->
+  Reviewed t p cut ->
+  Sigma (k : Hist) (Sigma (a : Reinspection t k)
+    (Prod (SinceRead (inspectedLog t k a) (fst cut))
+      (SinceRead (fst cut) (fst (callStart p)))))) :=
+  fun t p cut proof => proof
+def recoveryNeedsRead : Proof ((t : Target) -> (k : Hist) -> (n : DeliveryId) ->
+  Resume t k (uncertain t n) -> Reinspection t k) := fun t k n a => a
+def twoKnown : Proof ((t : Target) -> (k : Hist) -> (r : Receipt t) -> (why : Failure) ->
+  Prod (Resume t k (queued t r)) (Resume t k (refused t why))) :=
+  fun t k r why => pair unit unit
+
+-- The caller gets the outcome. Only the simulator audit keeps the tape.
+def observationLaw : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) ->
+  Completed (Outcome t) (outcomeAct t p q b x d)
+    (callStart p) (fst (fst d)) (callEnd p)) :=
+  fun t p q b x d => actualHere (Outcome t) (callStart p) (callEnd p)
+    (passageExtends p) (fst (fst d))
+def everyAnswer : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) -> (h : Hist) -> (o : Outcome t) -> (k : Hist) ->
+  Completed (Outcome t) (outcomeAct t p q b x d) h o k ->
+  Trunc (Prod (Path Hist (callStart p) h)
+    (Prod (Path Hist (callEnd p) k) (Post t p q b x (pair o (snd (fst d))))))) :=
+  answerPost

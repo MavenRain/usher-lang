@@ -1,0 +1,5 @@
+def reuseContinuation : Proof (DeliveryCall panel loggedCut ->
+  Prod (Outcome panel) (Outcome panel)) := fun response =>
+  pair (fst (submitAfter panel loggedCut lookedAgain checkedCut submitCall
+    (immediate checkedLog) (immediate checkedLog) (refl recipient) (refl flagYes)
+    none acknowledged response)) (fst response)

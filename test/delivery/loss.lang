@@ -1,0 +1,19 @@
+def callerPath : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (x : Input) -> (b : BasisAt t) ->
+  Path (Outcome t)
+    (fst (fst (withPrimitive t p q b x (inr flagNo)
+      (decideReady t p q b (describedDecision t p q b)))))
+    (fst (fst (withPrimitive t p q b x (inr flagYes)
+      (decideReady t p q b (describedDecision t p q b)))))) :=
+  fun t p q x b => sameLoss t p q b x (decideReady t p q b (describedDecision t p q b))
+-- Compare the whole affine caller operation. In particular no client
+-- can learn the hidden branch by resuming the book.
+def sameContinuation : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (x : Input) ->
+  Path ((g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x)
+    (DeliveryCall t (callEnd p)))
+    (send t p q lostBefore x) (send t p q lostAfter x)) :=
+  fun t p q x => line (fun i g e =>
+    pack (at (callerPath t p q x (basis t (useId (snd g)) (issueCut? (snd g))
+      (issuedAt? (snd g)) (ticketPins? (snd g)) (spentUses? (fst g)))) i)
+      (fun review => split g (fun s w => spendTicket? s w)))

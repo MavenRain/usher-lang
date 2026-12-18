@@ -1,0 +1,1 @@
+def noOldEpoch : Proof (Path Epoch (epochOf (end h3)) (epochOf (end h1))) := refl (epoch 1)

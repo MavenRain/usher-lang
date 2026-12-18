@@ -1,0 +1,3 @@
+def allowRedirect : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (queued panel sentReceipt) (cons (attemptItem redirectedEvent) (nil TraceItem)))) :=
+  queuedProof

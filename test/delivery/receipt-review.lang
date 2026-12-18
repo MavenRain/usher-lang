@@ -1,0 +1,1 @@
+def receiptAsReview : Proof (Reviewed panel submitCall checkedIssue) := sentReceipt

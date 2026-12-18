@@ -1,0 +1,1 @@
+def noPriorApproval : Proof (Issuer -> Once (Ticket panel) (Ticket panel)) := fun s w => fst (assess panel h1 none (pair s w))

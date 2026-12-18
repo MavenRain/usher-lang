@@ -1,0 +1,45 @@
+-- A provider can decline, or make its move at an intermediate cut.
+-- Interference on either side stays in the legal history.
+def Motion : Proof (Hist -> Hist -> Event -> Type 0) := fun h k e =>
+  Sum (Prod Failure (Extends h k))
+    (Sigma (m : Hist) (Sigma (n : Hist)
+      (Prod (Extends h m) (Prod (Path (List Event) (cons e (fst m)) (fst n)) (Extends n k)))))
+def stayed : Proof ((h k : Hist) -> (e : Event) -> Failure -> Extends h k -> Motion h k e) :=
+  fun h k e reason ext => inl (pair reason ext)
+def moved : Proof ((h k : Hist) -> (e : Event) -> (m n : Hist) -> Extends h m ->
+  Path (List Event) (cons e (fst m)) (fst n) -> Extends n k -> Motion h k e) :=
+  fun h k e m n pre step post => inr (pack m (pack n (pair pre (pair step post))))
+def motionExtends : Proof ((h k : Hist) -> (e : Event) -> Motion h k e -> Extends h k) :=
+  fun h k e m => either (fun failed => snd failed) (fun done =>
+    extendTwice h (fst done) k (fst (snd (snd done)))
+      (extendTwice (fst done) (fst (snd done)) k
+        (inc (pack (cons e (nil Event)) (fst (snd (snd (snd done))))))
+        (snd (snd (snd (snd done)))))) m
+
+-- Showing a pane checks visibility at return. There is no claim
+-- about keyboard focus, even if the request changes it.
+def reveal : Proof ((h k : Hist) -> (t : Target) -> Motion h k (selectTab t) -> Result Unit) :=
+  fun h k t m => either (fun failed => failure Unit (fst failed)) (fun done =>
+    onOption Surface (Result Unit) (failure Unit gone)
+      (fun s => flagIf (bothTrue (selected s) (fst (display s)))
+        (success Unit unit) (failure Unit hidden)) (terminal t k)) m
+def revealAct : Proof ((h k : Hist) -> (t : Target) ->
+  Motion h k (selectTab t) -> Interaction (Result Unit)) :=
+  fun h k t m => actual (Result Unit) h k (motionExtends h k (selectTab t) m) (reveal h k t m)
+
+-- A route to some other pane cannot authorize an issue for t.
+def Eligible : Proof (Target -> Hist -> Type 0) := fun t k => Prod (At t k) (Live k t)
+def Recipient : Proof (Hist -> Type 0) := fun k => Sigma (t : Target) (Eligible t k)
+def verifyRoute : Proof ((t : Target) -> (k : Hist) -> Result (Eligible t k)) :=
+  fun t k => onOption Target (Result (Eligible t k)) (failure (Eligible t k) unbound)
+    (fun u => either
+      (fun route => either
+        (fun live => success (Eligible t k) (pair route live))
+        (fun dead => failure (Eligible t k) gone)
+        (flagDecision (isLive (liveMap (end k)) t) flagYes))
+      (fun different => failure (Eligible t k) changed)
+      (routeDecision (focused k) (single t))) (sole (focused k))
+def observeRecipient : Proof ((k : Hist) -> Result (Recipient k)) := fun k =>
+  onOption Target (Result (Recipient k)) (failure (Recipient k) unbound)
+    (fun t => either (fun f => failure (Recipient k) f)
+      (fun v => success (Recipient k) (pack t v)) (verifyRoute t k)) (sole (focused k))

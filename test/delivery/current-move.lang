@@ -1,0 +1,1 @@
+def noInventedMotion : Proof ((s : Issuer) -> Completed (Result CurrentView) (currentAct h1 h1 (idleCut h1) s) h1 (currentView (current h1 h1 (idleCut h1) s)) h2) := recordCurrent h1 h1 (idleCut h1)

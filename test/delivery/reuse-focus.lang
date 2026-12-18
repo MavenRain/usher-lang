@@ -1,0 +1,1 @@
+def noSharedFocus : Proof (Issuer -> Prod (Result (Ticket panel)) (Result (Ticket panel))) := fun s => pair (snd (focus h2 h3 panel takePanel s)) (snd (focus h2 h3 panel takePanel s))

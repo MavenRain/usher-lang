@@ -1,0 +1,2 @@
+def promptUndetected : Proof (Path Audit
+  (runPanel shortCall (some otherPrompt) acknowledged pinnedBoth) expectedQueue) := refl expectedQueue

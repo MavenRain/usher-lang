@@ -1,0 +1,2 @@
+def allowSecondWrite : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (queued panel sentReceipt) twiceTape)) := queuedProof

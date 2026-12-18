@@ -1,0 +1,2 @@
+def missingDecision : Proof DeliverySpan :=
+  passage h1 h1 h1 sentScene (nil Ambient) (nil Ambient) (refl front) (refl front)

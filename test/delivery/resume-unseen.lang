@@ -1,0 +1,2 @@
+def recoverWithoutRead : Proof (Pending panel loggedCut (uncertain panel firstNumber) -> Issuer) :=
+  fun r => fst (snd r unit)

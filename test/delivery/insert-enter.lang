@@ -1,0 +1,2 @@
+def extraEnter : Proof (Path (List Write) (writes firstNumber (snd (fst liveAudit)))
+  (cons demoWrite (cons (pair panel enter) (nil Write)))) := refl (cons demoWrite (nil Write))

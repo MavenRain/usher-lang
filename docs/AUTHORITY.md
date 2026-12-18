@@ -69,10 +69,9 @@ the use ID to the successor book on either outcome.
 `checkAndSpend` exposes a flag and that book. Its last argument
 passes to a one-use function.
 
-The library does not connect two cuts by a completed interaction.
-It does not enqueue, issue receipts or claim host atomicity.
-The gate and spend must be part of the same simulated decision as
-any future enqueue. A prior check alone cannot justify a write.
+Neither operation enqueues. [Simulated delivery](DELIVERY.md) uses
+`assess` once, inside the same decision as any enqueue. A prior
+check alone cannot justify a write. There is no host guarantee.
 There is no finite summary of arbitrary histories or tickets here.
 
 ## Check literal input

@@ -1,0 +1,2 @@
+def chargeSomeoneElse : Proof (Path (List Write) (writes firstNumber mixedTape)
+  (cons demoWrite (cons demoWrite (nil Write)))) := refl (writes firstNumber mixedTape)

@@ -1,0 +1,56 @@
+-- A reinspection is an actual successful read after the given cut.
+-- Its request, typed reply and sample all stay available for review.
+def Reading : Proof (Target -> Cut -> Source -> Type 0) := fun t c s =>
+  Sigma (q : Request) (Sigma (r : Result (Reply s)) (Sigma (v : Sample t s)
+    (Path (Result (Sample t s)) (read c t s q r) (success (Sample t s) v))))
+def Reinspection : Proof (Target -> Hist -> Type 0) := fun t k => Sigma (c : Cut)
+  (Prod (Extends k (fst c)) (Sigma (s : Source) (Reading t c s)))
+def retainReading : Proof ((t : Target) -> (k : Hist) -> (c : Cut) -> Extends k (fst c) ->
+  (s : Source) -> (q : Request) -> (r : Result (Reply s)) -> (v : Sample t s) ->
+  Path (Result (Sample t s)) (read c t s q r) (success (Sample t s) v) -> Reinspection t k) :=
+  fun t k c e s q r v path => pack c (pair e (pack s (pack q (pack r (pack v path)))))
+def sourceSeen : Proof ((t : Target) -> (k : Hist) -> Reinspection t k -> Source) :=
+  fun t k a => fst (snd (snd a))
+def readingSeen : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  Reading t (fst a) (sourceSeen t k a)) := fun t k a => snd (snd (snd a))
+def requestSeen : Proof ((t : Target) -> (k : Hist) -> Reinspection t k -> Request) :=
+  fun t k a => fst (readingSeen t k a)
+def replySeen : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  Result (Reply (sourceSeen t k a))) := fun t k a => fst (snd (readingSeen t k a))
+def sampleSeen : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  Sample t (sourceSeen t k a)) := fun t k a => fst (snd (snd (readingSeen t k a)))
+def inspectionCompleted : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  Completed (Result (Sample t (sourceSeen t k a)))
+    (readAct k (fst a) (fst (snd a)) t (sourceSeen t k a)
+      (requestSeen t k a) (replySeen t k a)) k
+    (success (Sample t (sourceSeen t k a)) (sampleSeen t k a)) (fst (fst a))) :=
+  fun t k a => inc (pair (refl k) (line (fun i =>
+    pair (at (snd (snd (snd (readingSeen t k a)))) i) (fst (fst a)))))
+
+-- A sample notice at the observed cut must precede the ticket issue.
+-- Intervening events are allowed. Another request needs another read.
+def inspectedLog : Proof ((t : Target) -> (k : Hist) -> Reinspection t k -> List Event) :=
+  fun t k a => cons (notice (inr (pair t (fst (sampleSeen t k a))))) (fst (fst (fst a)))
+def isRequest : Proof (Event -> Flag) := fun e =>
+  either (fun row => flagNo) (fun a =>
+  either (fun t => flagNo) (fun b =>
+  either (fun row => flagNo) (fun c =>
+  either (fun r => flagNo) (fun d =>
+  either (fun t => flagNo) (fun item =>
+  either (fun scene => flagYes) (fun sampleNotice => flagNo) item) d) c) b) a) e
+def SinceRead : Proof (List Event -> List Event -> Type 0) := fun older newer =>
+  Sigma (es : List Event) (Prod (Path (List Event) (cat Event es older) newer)
+    (Path Flag (existsIn Event isRequest es) flagNo))
+def immediate : Proof ((xs : List Event) -> SinceRead xs xs) :=
+  fun xs => pack (nil Event) (pair (refl xs) (refl flagNo))
+def Reviewed : Proof (Target -> DeliverySpan -> IssueCut -> Type 0) := fun t p cut =>
+  Sigma (k : Hist) (Sigma (a : Reinspection t k)
+    (Prod (SinceRead (inspectedLog t k a) (fst cut))
+      (SinceRead (fst cut) (fst (callStart p)))))
+def Approval : Proof (Target -> DeliverySpan -> IssueCut -> Input -> Type 0) := fun t p cut x =>
+  either (fun l => Unit) (fun key => Reviewed t p cut) x
+
+-- When the reply is lost, the single continuation waits for a read.
+def Resume : Proof ((t : Target) -> Hist -> Outcome t -> Type 0) := fun t k o =>
+  either (fun r => Unit)
+    (fun rest => either (fun reason => Unit) (fun n => Reinspection t k) rest) o

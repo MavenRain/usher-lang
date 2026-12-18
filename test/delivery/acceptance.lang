@@ -1,0 +1,2 @@
+def receiptAsAcceptance : Proof (Path (Option Text) (textOf withText) (some inputEnds)) :=
+  refl (textOf withText)

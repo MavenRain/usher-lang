@@ -1,0 +1,2 @@
+def wrongLoss : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (uncertain panel secondNumber) emptyAttempt)) := quietLoss

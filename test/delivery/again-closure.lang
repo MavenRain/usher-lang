@@ -1,0 +1,2 @@
+def twoContinuations : Proof (Once (Reinspection panel loggedCut) Issuer -> Prod Issuer Issuer) :=
+  fun release => pair (release lookedAgain) (release lookedAgain)

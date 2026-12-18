@@ -1,0 +1,64 @@
+-- Adding any ambient events preserves the attributable writes. It
+-- also prepends exactly their S5 events to the projected history.
+def ignoreAmbient : Proof ((n : DeliveryId) -> (xs : List Ambient) -> (tail : List TraceItem) ->
+  Path (List Write) (writes n (surround xs tail)) (writes n tail)) :=
+  fun n xs tail => fold (fun l =>
+    Path (List Write) (writes n (surround l tail)) (writes n tail))
+    (refl (writes n tail)) (fun a rest ih => ih) xs
+def projectTape : Proof (List TraceItem -> List Event -> List Event) :=
+  fun items => cat Event (each TraceItem Event onDesktop items)
+def projectAmbient : Proof ((xs : List Ambient) -> (tail : List TraceItem) -> (start : List Event) ->
+  Path (List Event) (projectTape (surround xs tail) start)
+    (cat Event (desktopEvents xs) (projectTape tail start))) :=
+  fun xs tail start => fold (fun l =>
+    Path (List Event) (projectTape (surround l tail) start)
+      (cat Event (desktopEvents l) (projectTape tail start)))
+    (refl (projectTape tail start))
+    (fun a rest ih => line (fun i => cons (ambientEvent a) (at ih i))) xs
+def replayBefore : Proof ((p : DeliverySpan) ->
+  Path (List Event) (projectTape (surround (beforeAttempt p) (nil TraceItem)) (fst (callStart p)))
+    (fst (decisionCut p))) := fun p =>
+  follow (List Event) (projectTape (surround (beforeAttempt p) (nil TraceItem)) (fst (callStart p)))
+    (cat Event (desktopEvents (beforeAttempt p)) (fst (callStart p))) (fst (decisionCut p))
+    (projectAmbient (beforeAttempt p) (nil TraceItem) (fst (callStart p))) (beforeProof p)
+def replayDelivery : Proof ((p : DeliverySpan) -> (n : DeliveryId) -> (u : UseId) -> (w : Option Write) ->
+  Path (List Event) (projectTape (tape p n u w) (fst (callStart p))) (fst (callEnd p))) :=
+  fun p n u w =>
+  follow (List Event) (projectTape (tape p n u w) (fst (callStart p)))
+    (cat Event (desktopEvents (afterAttempt p)) (cons (notice (inl (atScene p)))
+      (projectTape (surround (beforeAttempt p) (nil TraceItem)) (fst (callStart p)))))
+    (fst (callEnd p))
+    (projectAmbient (afterAttempt p) (cons (attemptItem (dispatch n u (atScene p) w))
+      (surround (beforeAttempt p) (nil TraceItem))) (fst (callStart p)))
+    (follow (List Event)
+      (cat Event (desktopEvents (afterAttempt p)) (cons (notice (inl (atScene p)))
+        (projectTape (surround (beforeAttempt p) (nil TraceItem)) (fst (callStart p)))))
+      (cat Event (desktopEvents (afterAttempt p))
+        (cons (notice (inl (atScene p))) (fst (decisionCut p)))) (fst (callEnd p))
+      (line (fun i => cat Event (desktopEvents (afterAttempt p))
+        (cons (notice (inl (atScene p))) (at (replayBefore p) i)))) (afterProof p))
+
+-- Move both the equality test and the count of earlier writes.
+def account : Proof ((p : DeliverySpan) -> (n m : DeliveryId) -> (u : UseId) -> (w : Option Write) ->
+  (b : Flag) -> Path Flag (matchesRequest n m) b ->
+  Path (List Write) (writes n (tape p m u w))
+    (flagIf b (addWrite w (nil Write)) (nil Write))) := fun p n m u w b eq =>
+  follow (List Write) (writes n (tape p m u w))
+    (writes n (cons (attemptItem (dispatch m u (atScene p) w))
+      (surround (beforeAttempt p) (nil TraceItem))))
+    (flagIf b (addWrite w (nil Write)) (nil Write))
+    (ignoreAmbient n (afterAttempt p) (cons (attemptItem (dispatch m u (atScene p) w))
+      (surround (beforeAttempt p) (nil TraceItem))))
+    (line (fun i => flagIf (at eq i)
+      (addWrite w (at (ignoreAmbient n (beforeAttempt p) (nil TraceItem)) i))
+      (at (ignoreAmbient n (beforeAttempt p) (nil TraceItem)) i)))
+def noWrite : Proof ((p : DeliverySpan) -> (n : DeliveryId) -> (u : UseId) ->
+  Path (List Write) (writes n (tape p n u none)) (nil Write)) :=
+  fun p n u => account p n n u none flagYes (selfRequest n)
+def oneWrite : Proof ((p : DeliverySpan) -> (n : DeliveryId) -> (u : UseId) -> (w : Write) ->
+  Path (List Write) (writes n (tape p n u (some w))) (cons w (nil Write))) :=
+  fun p n u w => account p n n u (some w) flagYes (selfRequest n)
+def skipOther : Proof ((n m : DeliveryId) -> (u : UseId) -> (w : Write) ->
+  (p : DeliverySpan) -> Path Flag (matchesRequest n m) flagNo ->
+  Path (List Write) (writes n (tape p m u (some w))) (nil Write)) :=
+  fun n m u w p different => account p n m u (some w) flagNo different

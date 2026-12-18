@@ -1,0 +1,35 @@
+def noMove : Proof (Motion h1 h1 (routing recipient)) :=
+  stayed h1 h1 (routing recipient) denied (idleCut h1)
+def refusedFocus : Proof (Path (Result (TicketView panel)) (lookFocus h1 h1 panel noMove)
+  (failure (TicketView panel) denied)) := refl (failure (TicketView panel) denied)
+def declinedShow : Proof (Path (Result Unit)
+  (reveal h0 h0 panel (stayed h0 h0 (selectTab panel) gone (idleCut h0)))
+  (failure Unit gone)) := refl (failure Unit gone)
+def otherLog : Proof (List Event) := cons (routing (single peer)) (fst twoLive)
+def nowPeer : Proof Hist := record otherLog (pair (state panes (single peer) (epoch 3)) (nil Target))
+  (refl (replay otherLog))
+def askedPanel : Proof (Motion atGroup nowPeer (routing recipient)) :=
+  moved atGroup nowPeer (routing recipient) atGroup twoLive (idleCut atGroup)
+    (refl (fst twoLive)) (inc (pack (cons (routing (single peer)) (nil Event)) (refl otherLog)))
+def focusElsewhere : Proof (Path (Result (TicketView panel))
+  (lookFocus atGroup nowPeer panel askedPanel) (failure (TicketView panel) changed)) :=
+  refl (failure (TicketView panel) changed)
+def nowGroupLog : Proof (List Event) := cons (routing broadcast) (fst twoLive)
+def nowGroup : Proof Hist := record nowGroupLog (pair (state panes broadcast (epoch 3)) (nil Target))
+  (refl (replay nowGroupLog))
+def interruptedGroup : Proof (Motion atGroup nowGroup (routing recipient)) :=
+  moved atGroup nowGroup (routing recipient) atGroup twoLive (idleCut atGroup)
+    (refl (fst twoLive)) (inc (pack (cons (routing broadcast) (nil Event)) (refl nowGroupLog)))
+def focusBroadcast : Proof (Path (Result (TicketView panel))
+  (lookFocus atGroup nowGroup panel interruptedGroup) (failure (TicketView panel) unbound)) :=
+  refl (failure (TicketView panel) unbound)
+def darkSurface : Proof Surface := surface here flagYes (viewport flagNo (scroll 9) boxA) blank none
+def darkLog : Proof (List Event) := cons (redraw panel darkSurface) shownLog
+def darkCut : Proof Hist := record darkLog
+  (pair (state (cons (pair panel darkSurface) (nil Row)) field (epoch 2)) (nil Target))
+  (refl (replay darkLog))
+def notExposed : Proof (Motion h2 darkCut (selectTab panel)) :=
+  moved h2 darkCut (selectTab panel) h2 shownCut (idleCut h2) (refl shownLog)
+    (inc (pack (cons (redraw panel darkSurface) (nil Event)) (refl darkLog)))
+def checkExposure : Proof (Path (Result Unit)
+  (reveal h2 darkCut panel notExposed) (failure Unit hidden)) := refl (failure Unit hidden)

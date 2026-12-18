@@ -1,0 +1,2 @@
+def twiceQuiet : Proof (Grant panel -> Prod (Outcome panel) (Outcome panel)) :=
+  fun g => pair (fst (send panel shortCall none lostBefore demoInput g unit)) (chargeOnce g)

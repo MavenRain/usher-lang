@@ -1,0 +1,45 @@
+-- A request at a single cut. The scene notice is its S5 projection.
+def sentScene : Proof SceneId := sceneId 17
+def sentNotice : Proof Event := notice (inl sentScene)
+def queuedLog : Proof (List Event) := cons sentNotice front
+def loggedCut : Proof Hist := record queuedLog (recordAt recipient 1) (refl (replay queuedLog))
+def shortCall : Proof DeliverySpan :=
+  passage h1 h1 loggedCut sentScene (nil Ambient) (nil Ambient) (refl front) (refl queuedLog)
+def returnLog : Proof (List Event) := cons sentNotice back
+def returnCut : Proof Hist := record returnLog (recordAt recipient 3) (refl (replay returnLog))
+def returnCall : Proof DeliverySpan :=
+  passage h1 h3 returnCut sentScene
+    (cons (external (routing recipient)) (cons (external (routing field)) (nil Ambient)))
+    (nil Ambient) (refl back) (refl returnLog)
+
+-- Even a write with the same recipient and contents can be unrelated.
+-- A change of focus after the decision cannot invalidate that decision.
+def demoInput : Proof Input := insert endsInput
+def demoWrite : Proof Write := pair panel demoInput
+def userSample : Proof SampleId := sampleId 90
+def priorKeys : Proof Ambient := userInput userSample demoWrite
+def laterKeys : Proof Ambient := userInput (sampleId 91) (pair panel enter)
+def keysLog : Proof (List Event) := cons (notice (inr (pair panel userSample))) front
+def keysCut : Proof Hist := record keysLog (recordAt recipient 1) (refl (replay keysLog))
+def mixedLog : Proof (List Event) := cons (routing field)
+  (cons (notice (inr (pair panel (sampleId 91)))) (cons sentNotice keysLog))
+def mixedCut : Proof Hist := record mixedLog (recordAt field 2) (refl (replay mixedLog))
+def mixedCall : Proof DeliverySpan := passage h1 keysCut mixedCut sentScene
+  (cons priorKeys (nil Ambient))
+  (cons (external (routing field)) (cons laterKeys (nil Ambient)))
+  (refl keysLog) (refl mixedLog)
+def plainEntry : Proof (SegmentOf h1 h3) :=
+  pack (cons (routing recipient) (cons (routing field) (nil Event))) (refl back)
+def firstNumber : Proof DeliveryId := deliveryId (nil Unit)
+def secondNumber : Proof DeliveryId := nextRequest firstNumber
+def firstUse : Proof UseId := ticketSession UseId (fun s => nextUse? s)
+def secondUse : Proof UseId := ticketSession UseId (fun s => nextUse? (fst (panelGrant s)))
+def firstDebit : Proof BookView := pair secondUse (cons firstUse (nil UseId))
+def queuedEvent : Proof Dispatch := dispatch firstNumber firstUse sentScene (some demoWrite)
+def sentReceipt : Proof (Receipt panel) := pack queuedEvent (pack demoInput (refl (found Write demoWrite)))
+def mixedTape : Proof (List TraceItem) := cons (ambientItem (external (routing field)))
+  (cons (ambientItem laterKeys) (cons (attemptItem queuedEvent) (cons (ambientItem priorKeys) (nil TraceItem))))
+def mixedCount : Proof (Path (Prod (List Write) (List Write))
+  (pair (writes firstNumber mixedTape) (writes secondNumber mixedTape))
+  (pair (cons demoWrite (nil Write)) (nil Write))) :=
+  refl (pair (cons demoWrite (nil Write)) (nil Write))

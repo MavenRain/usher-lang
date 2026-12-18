@@ -1,0 +1,2 @@
+def twiceRechecked : Proof (Grant panel -> Prod (Outcome panel) (Outcome panel)) :=
+  fun g => pair (fst (send panel returnCall none acknowledged demoInput g unit)) (chargeOnce g)

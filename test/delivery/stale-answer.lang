@@ -1,0 +1,3 @@
+def staleObservation : Proof (Reinspection panel loggedCut) :=
+  retainReading panel loggedCut afterCut (idleCut loggedCut) ax now afterReply
+    textSample afterSample

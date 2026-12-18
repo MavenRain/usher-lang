@@ -1,0 +1,3 @@
+def omitUserInput : Proof DeliverySpan :=
+  passage h1 keysCut mixedCut sentScene (nil Ambient)
+    (cons (external (routing field)) (cons laterKeys (nil Ambient))) (refl keysLog) (refl mixedLog)

@@ -1,0 +1,44 @@
+-- The read succeeds at the end of the first attempt. Its text is
+-- the one-character mark. The two typed characters need not echo.
+def afterCut : Proof Cut := cut loggedCut currentScene span (some (revision 1))
+def afterReply : Proof (Result (Reply ax)) := success (Reply ax)
+  (reply ax (cons panel (nil Target)) currentScene (sampleId 11) early buffer
+    (pair (element 6) withText))
+def afterSample : Proof (Path (Result (Sample panel ax))
+  (read afterCut panel ax previous afterReply) (success (Sample panel ax) textSample)) :=
+  refl (success (Sample panel ax) textSample)
+def lookedAgain : Proof (Reinspection panel loggedCut) :=
+  retainReading panel loggedCut afterCut (idleCut loggedCut) ax previous afterReply
+    textSample afterSample
+def checkedLog : Proof (List Event) :=
+  cons (notice (inr (pair panel (sampleId 11)))) queuedLog
+def checkedCut : Proof Hist := record checkedLog (recordAt recipient 1) (refl (replay checkedLog))
+def checkedIssue : Proof IssueCut := pair checkedLog (recordAt recipient 1)
+def nextScene : Proof SceneId := sceneId 18
+def submittedLog : Proof (List Event) := cons (notice (inl nextScene)) checkedLog
+def submittedCut : Proof Hist :=
+  record submittedLog (recordAt recipient 1) (refl (replay submittedLog))
+def submitCall : Proof DeliverySpan := passage checkedCut checkedCut submittedCut nextScene
+  (nil Ambient) (nil Ambient) (refl checkedLog) (refl submittedLog)
+def checkedTwice : Proof (Reviewed panel submitCall checkedIssue) :=
+  pack loggedCut (pack lookedAgain (pair (immediate checkedLog) (immediate checkedLog)))
+def observedAfterLoss : Proof (Resume panel loggedCut (uncertain panel firstNumber)) := lookedAgain
+def afterCheck : Proof (Issuer -> Grant panel) :=
+  fun s => issue panel checkedCut (refl recipient) (refl flagYes) s
+def thenSubmit : Proof (Primitive -> Audit) := fun mode => ticketSession Audit (fun s =>
+  split (submit panel submitCall none acknowledged
+    (afterCheck (afterInspection panel loggedCut lookedAgain
+      (send panel shortCall none mode demoInput (panelGrant s) unit))) checkedTwice)
+    (fun result pending => pair (fst result) (fst pending)))
+def thirdUse : Proof UseId := ticketSession UseId (fun s => nextUse? (fst (anotherGrant s)))
+def submitEvent : Proof Dispatch :=
+  dispatch secondNumber secondUse nextScene (some (pair panel enter))
+def submitReceipt : Proof (Receipt panel) :=
+  pack submitEvent (pack enter (refl (found Write (pair panel enter))))
+def expectedSubmit : Proof Audit :=
+  pair (pair (queued panel submitReceipt) (cons (attemptItem submitEvent) (nil TraceItem)))
+    (pair thirdUse (cons secondUse (cons firstUse (nil UseId))))
+def inspectAndSubmit : Proof (Path (Prod Audit (Prod Audit Audit))
+  (pair (thenSubmit acknowledged) (pair (thenSubmit lostBefore) (thenSubmit lostAfter)))
+  (pair expectedSubmit (pair expectedSubmit expectedSubmit))) :=
+  refl (pair expectedSubmit (pair expectedSubmit expectedSubmit))

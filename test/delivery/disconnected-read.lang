@@ -1,0 +1,4 @@
+def skipPriorEnd : Proof (DeliveryCall panel submittedCut -> DeliveryCall panel submittedCut) :=
+  submitAfter panel loggedCut lookedAgain checkedCut submitCall
+    (immediate checkedLog) (immediate checkedLog) (refl recipient) (refl flagYes)
+    none acknowledged

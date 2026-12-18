@@ -1,0 +1,27 @@
+-- A successful focus and a read-only current can each feed exactly
+-- one actual attempt. The generic recipient stays paired with its ticket.
+def callFromCurrent : Proof (Result (Sigma (t : Target) (Outcome t))) :=
+  ticketSession (Result (Sigma (t : Target) (Outcome t))) (fun s =>
+    split (current h1 h1 (idleCut h1) s) (fun book r => either
+      (fun reason => inl reason)
+      (fun tw => split tw (fun t w => inr (pack t
+        (fst (send t shortCall none acknowledged demoInput (pair book w) unit))))) r))
+def initialFocus : Proof (Motion opened h1 (routing recipient)) :=
+  moved opened h1 (routing recipient) opened h1 (idleCut opened) (refl front) (idleCut h1)
+def callFromFocus : Proof (Result (Outcome panel)) := ticketSession (Result (Outcome panel)) (fun s =>
+  split (focus opened h1 panel initialFocus s) (fun book r => either
+    (fun reason => inl reason)
+    (fun w => inr (fst (send panel shortCall none acknowledged demoInput (pair book w) unit))) r))
+def bothReachQueue : Proof (Path
+  (Prod (Result (Outcome panel)) (Result (Sigma (t : Target) (Outcome t))))
+  (pair callFromFocus callFromCurrent)
+  (pair (inr (queued panel sentReceipt)) (inr (pack panel (queued panel sentReceipt))))) :=
+  refl (pair callFromFocus callFromCurrent)
+def chargeOnce : Proof (Grant panel -> Outcome panel) :=
+  fun g => fst (send panel shortCall none lostAfter demoInput g unit)
+def useAfterRead : Proof (DeliveryCall panel loggedCut -> Issuer) :=
+  fun r => afterInspection panel loggedCut lookedAgain r
+def closedReview : Proof (Issuer -> Outcome panel) := fun s =>
+  fst (send panel submitCall none acknowledged enter (afterCheck s) checkedTwice)
+def oneRecovery : Proof (Once (Reinspection panel loggedCut) Issuer -> Issuer) :=
+  fun release => release lookedAgain

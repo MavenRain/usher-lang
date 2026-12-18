@@ -1,0 +1,44 @@
+-- Only this affine result carries authority. The unchanged book
+-- returns on failure. The issue cut is always the verified final cut.
+def CurrentTicket : Proof (Aff 0) := Sigma (t : Target) (Ticket t)
+def Grant : Proof (Target -> Aff 0) := fun t => Prod Issuer (Ticket t)
+def grantFocus : Proof ((t : Target) -> (k : Hist) -> Result (Eligible t k) ->
+  Issuer -> Prod Issuer (Result (Ticket t))) :=
+  fun t k r s => either (fun f => pair s (inl f))
+    (fun v => split (issue t k (fst v) (snd v) s) (fun book w => pair book (inr w))) r
+def grantCurrent : Proof ((k : Hist) -> Result (Recipient k) ->
+  Issuer -> Prod Issuer (Result CurrentTicket)) :=
+  fun k r s => either (fun f => pair s (inl f))
+    (fun v => split (issue (fst v) k (fst (snd v)) (snd (snd v)) s)
+      (fun book w => pair book (inr (pack (fst v) w)))) r
+def focus : Proof ((h k : Hist) -> (t : Target) -> Motion h k (routing (single t)) ->
+  Issuer -> Prod Issuer (Result (Ticket t))) := fun h k t move =>
+  grantFocus t k (either (fun failed => failure (Eligible t k) (fst failed))
+    (fun done => verifyRoute t k) move)
+def current : Proof ((h k : Hist) -> Extends h k -> Issuer -> Prod Issuer (Result CurrentTicket)) :=
+  fun h k ext => grantCurrent k (observeRecipient k)
+
+-- The ordinary view records the issue evidence and all the pins.
+-- Taking the view of an actual answer drops its affine contents.
+def TicketView : Proof (Target -> Type 0) :=
+  fun t => Prod UseId (Prod (IssueRecord t) (List Pin))
+def ticketNote : Proof ((t : Target) -> UseId -> (cut : IssueCut) ->
+  IssuedRoute t cut -> List Pin -> TicketView t) :=
+  fun t u cut route pins => pair u (pair (pack cut route) pins)
+def ticketCut : Proof ((t : Target) -> TicketView t -> IssueCut) :=
+  fun t v => fst (fst (snd v))
+def viewPins : Proof ((t : Target) -> TicketView t -> List Pin) := fun t v => snd (snd v)
+def describeTicket : Proof ((t : Target) -> Ticket t -> TicketView t) :=
+  fun t w => ticketNote t (useId w) (issueCut? w) (issuedAt? w) (ticketPins? w)
+def CurrentView : Proof (Type 0) := Sigma (t : Target) (TicketView t)
+def focusView : Proof ((t : Target) -> Prod Issuer (Result (Ticket t)) -> Result (TicketView t)) :=
+  fun t response => either (fun f => inl f) (fun w => inr (describeTicket t w)) (snd response)
+def currentView : Proof (Prod Issuer (Result CurrentTicket) -> Result CurrentView) :=
+  fun response => either (fun f => inl f)
+    (fun tw => split tw (fun t w => inr (pack t (describeTicket t w)))) (snd response)
+def focusAct : Proof ((h k : Hist) -> (t : Target) -> Motion h k (routing (single t)) ->
+  Issuer -> Interaction (Result (TicketView t))) := fun h k t m s =>
+  actual (Result (TicketView t)) h k (motionExtends h k (routing (single t)) m)
+    (focusView t (focus h k t m s))
+def currentAct : Proof ((h k : Hist) -> Extends h k -> Issuer -> Interaction (Result CurrentView)) :=
+  fun h k ext s => actual (Result CurrentView) h k ext (currentView (current h k ext s))

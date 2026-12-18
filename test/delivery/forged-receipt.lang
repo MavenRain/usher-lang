@@ -1,0 +1,2 @@
+def wrongTargetReceipt : Proof (Receipt panel) :=
+  pack redirectedEvent (pack demoInput (refl (found Write demoWrite)))

@@ -1,0 +1,1 @@
+def noInventedResult : Proof (Completed (Result Unit) (revealAct h2 shownCut panel shownMove) h2 (failure Unit hidden) shownCut) := recordShown h2 shownCut panel shownMove

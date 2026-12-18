@@ -1,0 +1,47 @@
+-- These are ordinary descriptions of a run. Only the spent book can
+-- continue it. Taking a view never supplies a second grant.
+def panelBasis : Proof (BasisAt panel) := pair firstView (nil UseId)
+def auditedRun : Proof (Sigma (b : BasisAt panel) (Certified panel shortCall none b demoInput)) :=
+  ticketSession (Sigma (b : BasisAt panel) (Certified panel shortCall none b demoInput))
+    (fun s => pack (basis panel (nextUse? s) (pair front (recordAt recipient 1))
+      (refl recipient) (nil Pin) (spentUses? s))
+      (fst (type panel shortCall none acknowledged endsInput (panelGrant s))))
+def queuedProof : Proof (Post panel shortCall none panelBasis demoInput (fst expectedQueue)) :=
+  snd (snd auditedRun)
+def clearProof : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (refused panel unsupported) emptyAttempt)) :=
+  pair (refl (nil Write)) (refl emptyAttempt)
+def quietLoss : Proof (Post panel shortCall none panelBasis demoInput (fst noAckEmpty)) :=
+  pair (refl firstNumber) (inl clearProof)
+def fullLoss : Proof (Post panel shortCall none panelBasis demoInput (fst noAckFull)) :=
+  pair (refl firstNumber) (inr (snd queuedProof))
+def spaceOnly : Proof Literal := literal (cons (fin 1112064 32) (nil (Fin 1112064))) (refl flagYes)
+def shorterEvent : Proof Dispatch :=
+  dispatch firstNumber firstUse sentScene (some (pair panel (insert spaceOnly)))
+def redirectedEvent : Proof Dispatch :=
+  dispatch firstNumber firstUse sentScene (some (pair peer demoInput))
+def twiceTape : Proof (List TraceItem) := cons (attemptItem queuedEvent) wholeAttempt
+def joinedTape : Proof (List TraceItem) := cons (attemptItem submitEvent) wholeAttempt
+def twoRequests : Proof (Path (Prod (List Write) (Prod (List Write) (List Write)))
+  (pair (writes firstNumber twiceTape)
+    (pair (writes firstNumber joinedTape) (writes secondNumber joinedTape)))
+  (pair (cons demoWrite (cons demoWrite (nil Write)))
+    (pair (cons demoWrite (nil Write)) (cons (pair panel enter) (nil Write))))) :=
+  refl (pair (writes firstNumber twiceTape)
+    (pair (writes firstNumber joinedTape) (writes secondNumber joinedTape)))
+
+-- The new request counts attempts. Dropping a grant advances only
+-- the issue number. A later issuing cut cannot authorize an earlier call.
+def dropped : Proof Audit := ticketSession Audit (fun s =>
+  split (type panel shortCall none acknowledged endsInput (anotherGrant s))
+    (fun result pending => pair (fst result) (fst pending)))
+def laterGrant : Proof Audit := ticketSession Audit (fun s =>
+  split (type panel shortCall none acknowledged endsInput (afterCheck s))
+    (fun result pending => pair (fst result) (fst pending)))
+def separateCounters : Proof (Path (Prod (List TraceItem) BookView) (pair (snd (fst dropped)) (snd dropped))
+  (pair (cons (attemptItem (dispatch firstNumber secondUse sentScene (some demoWrite))) (nil TraceItem))
+    (pair thirdUse (cons secondUse (nil UseId))))) :=
+  refl (pair (snd (fst dropped)) (snd dropped))
+def wrongHistory : Proof (Path Audit laterGrant
+  (pair (pair (refused panel changed) emptyAttempt) firstDebit)) :=
+  refl (pair (pair (refused panel changed) emptyAttempt) firstDebit)

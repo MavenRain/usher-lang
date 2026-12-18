@@ -1,0 +1,48 @@
+-- Legal cuts on both sides of a single request. Lists run newest
+-- first. There is no slot for an event between the check and write.
+def CallCuts : Proof (Type 0) := Prod Hist (Prod Hist Hist)
+def Sides : Proof (Type 0) := Prod SceneId (Prod (List Ambient) (List Ambient))
+def desktopEvents : Proof (List Ambient -> List Event) := each Ambient Event ambientEvent
+def beforeStep : Proof (Hist -> Hist -> List Ambient -> Type 0) := fun h m earlier =>
+  Path (List Event) (cat Event (desktopEvents earlier) (fst h)) (fst m)
+def afterStep : Proof (Hist -> Hist -> SceneId -> List Ambient -> Type 0) := fun m k scene later =>
+  Path (List Event) (cat Event (desktopEvents later) (cons (notice (inl scene)) (fst m))) (fst k)
+def DeliverySpan : Proof (Type 0) := Sigma (cs : CallCuts) (Sigma (s : Sides)
+  (Prod (beforeStep (fst cs) (fst (snd cs)) (fst (snd s)))
+    (afterStep (fst (snd cs)) (snd (snd cs)) (fst s) (snd (snd s)))))
+def passage : Proof ((h m k : Hist) -> (scene : SceneId) -> (pre post : List Ambient) ->
+  beforeStep h m pre -> afterStep m k scene post -> DeliverySpan) :=
+  fun h m k scene pre post p q =>
+    pack (pair h (pair m k)) (pack (pair scene (pair pre post)) (pair p q))
+def callStart : Proof (DeliverySpan -> Hist) := fun p => fst (fst p)
+def decisionCut : Proof (DeliverySpan -> Hist) := fun p => fst (snd (fst p))
+def callEnd : Proof (DeliverySpan -> Hist) := fun p => snd (snd (fst p))
+def atScene : Proof (DeliverySpan -> SceneId) := fun p => fst (fst (snd p))
+def beforeAttempt : Proof (DeliverySpan -> List Ambient) := fun p => fst (snd (fst (snd p)))
+def afterAttempt : Proof (DeliverySpan -> List Ambient) := fun p => snd (snd (fst (snd p)))
+def beforeProof : Proof ((p : DeliverySpan) -> beforeStep (callStart p) (decisionCut p) (beforeAttempt p)) :=
+  fun p => fst (snd (snd p))
+def afterProof : Proof ((p : DeliverySpan) ->
+  afterStep (decisionCut p) (callEnd p) (atScene p) (afterAttempt p)) :=
+  fun p => snd (snd (snd p))
+def extendWithEvent : Proof ((m h : Hist) -> (e : Event) -> (es : List Event) ->
+  Path (List Event) (cat Event es (cons e (fst m))) (fst h) -> Extends m h) :=
+  fun m h e es proof =>
+    inc (pack (cat Event es (cons e (nil Event)))
+      (follow (List Event) (cat Event (cat Event es (cons e (nil Event))) (fst m))
+        (cat Event es (cons e (fst m))) (fst h)
+        (snd (catMonoid Event) es (cons e (nil Event)) (fst m)) proof))
+def fromDecision : Proof ((m k : Hist) -> (scene : SceneId) -> (later : List Ambient) ->
+  afterStep m k scene later -> Extends m k) := fun m k scene later path =>
+  extendWithEvent m k (notice (inl scene)) (desktopEvents later) path
+def passageExtends : Proof ((p : DeliverySpan) -> Extends (callStart p) (callEnd p)) :=
+  fun p => extendTwice (callStart p) (decisionCut p) (callEnd p)
+    (inc (pack (desktopEvents (beforeAttempt p)) (beforeProof p)))
+    (fromDecision (decisionCut p) (callEnd p) (atScene p) (afterAttempt p) (afterProof p))
+
+def surround : Proof (List Ambient -> List TraceItem -> List TraceItem) := fun xs tail =>
+  fold (fun l => List TraceItem) tail (fun a rest ys => cons (ambientItem a) ys) xs
+def tape : Proof (DeliverySpan -> DeliveryId -> UseId -> Option Write -> List TraceItem) :=
+  fun p n u w => surround (afterAttempt p)
+    (cons (attemptItem (dispatch n u (atScene p) w))
+      (surround (beforeAttempt p) (nil TraceItem)))

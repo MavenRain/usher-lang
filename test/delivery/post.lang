@@ -1,0 +1,41 @@
+-- Independent statements of the obligations. In the sent arm the
+-- event itself, its position and the immediate live gate are required.
+def queuedLaw : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  (b : BasisAt t) -> (x : Input) -> (r : Receipt t) -> (es : List TraceItem) ->
+  Post t p q b x (pair (queued t r) es) ->
+  Prod (Path Dispatch (fst r) (dispatch (newRequest (snd b)) (fst (fst b))
+    (atScene p) (some (pair t x))))
+    (Prod (Path (List Write) (writes (newRequest (snd b)) es) (cons (pair t x) (nil Write)))
+      (Prod (Path (List TraceItem) es
+        (tape p (newRequest (snd b)) (fst (fst b)) (some (pair t x))))
+        (Prod (Suffix Event (fst (ticketCut t (fst b))) (fst (callStart p)))
+          (GateAt t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b))
+            (point t (decisionCut p) (snd b) q)))))) :=
+  fun t p q b x r es proof => proof
+def refusedLaw : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  (b : BasisAt t) -> (x : Input) -> (why : Failure) -> (es : List TraceItem) ->
+  Post t p q b x (pair (refused t why) es) ->
+  Prod (Path (List Write) (writes (newRequest (snd b)) es) (nil Write))
+    (Path (List TraceItem) es (tape p (newRequest (snd b)) (fst (fst b)) none))) :=
+  fun t p q b x why es proof => proof
+def uncertainLaw : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  (b : BasisAt t) -> (x : Input) -> (n : DeliveryId) -> (es : List TraceItem) ->
+  Post t p q b x (pair (uncertain t n) es) ->
+  Prod (Path DeliveryId n (newRequest (snd b)))
+    (Sum (Prod (Path (List Write) (writes n es) (nil Write))
+           (Path (List TraceItem) es (tape p n (fst (fst b)) none)))
+      (Prod (Path (List Write) (writes n es) (cons (pair t x) (nil Write)))
+        (Prod (Path (List TraceItem) es (tape p n (fst (fst b)) (some (pair t x))))
+          (Prod (Suffix Event (fst (ticketCut t (fst b))) (fst (callStart p)))
+            (GateAt t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b))
+              (point t (decisionCut p) (snd b) q))))))) :=
+  fun t p q b x n es proof => proof
+
+-- The same obligations hold at every completed answer and final cut.
+def forEveryCompletion : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) -> (h : Hist) -> (z : DeliveryReport t) -> (k : Hist) ->
+  Completed (DeliveryReport t) (deliveryAct t p q b x d) h z k ->
+  Trunc (Prod (Path Hist (callStart p) h)
+    (Prod (Path Hist (callEnd p) k) (Post t p q b x z)))) :=
+  completionPost

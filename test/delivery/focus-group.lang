@@ -1,0 +1,1 @@
+def noGroupGrant : Proof (Path (Result (TicketView panel)) (lookFocus atGroup nowGroup panel interruptedGroup) (success (TicketView panel) firstView)) := refl (lookFocus atGroup nowGroup panel interruptedGroup)

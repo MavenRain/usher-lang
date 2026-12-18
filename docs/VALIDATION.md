@@ -23,6 +23,7 @@ inputs and expected answers beside that file.
 | Score summaries and completed calls | Both check, no exports, 8 refusals |
 | Finite score charts and archives | Both check, no exports, 10 refusals |
 | Ticket and literal library and client | Both check, no exports, 63 refusals |
+| Simulated delivery library and client | Both check, no exports, 76 refusals |
 | Exact cosine | 4131 checks |
 | Executable test files | 10 examples and 6 safety files |
 | Explicit evaluations | 88 |
@@ -143,6 +144,18 @@ cases check static evidence and whole byte sequences. The
 [refusals](../test/authority/expect.txt) name each failing declaration
 and error. An accepted library and client have no executable entries.
 
+## Simulated delivery
+
+Run `make check-delivery` to repeat the [delivery checks](DELIVERY.md).
+The log is `build/check/delivery.txt`. The library uses the search
+library, the history extension decision and the four authority files.
+The [client](../test/delivery) checks moves, the live gate and the
+spent book. It follows one request through unrelated events. It checks
+both traces for a lost reply and a fresh issue before submit. Each
+[refusal](../test/delivery/expect.txt) appends one control to the
+passing program. The file and SQLite checks require the same error
+and declaration. The combined proofs have no ABI or IR entries.
+
 ## Checked storage
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
@@ -153,13 +166,14 @@ full gate to run just the focused transaction cases. This writes
 
 | Check | Result |
 |---|---|
-| Accepted through SQLite | 68 files, including 43 kernel files and nine combined programs |
-| Stored refusal controls | 560 matching error codes and empty definition graphs |
+| Accepted through SQLite | 69 files, including 43 kernel files and ten combined programs |
+| Stored refusal controls | 636 matching error codes and empty definition graphs |
 | Adding fresh callers | 121 definitions reloaded across 16 executable files |
-| Stored evaluation | 88 results and 11214 proof erasure checks |
+| Stored evaluation | 88 results and 12669 proof erasure checks |
 | Focused checks | 469 passed |
 
 The ticket and literal program adds 836 proof erasure checks.
+The delivery program adds 1455, including its dependencies.
 The focused transaction cases still cover S3 through S7.
 
 S7 adds 1675, 1752 and 1762 proof erasure checks. The 60 new

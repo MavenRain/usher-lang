@@ -1,0 +1,63 @@
+-- These modes describe the simulated primitive. A missing reply can
+-- hide either no write or a complete write. Support is checked first.
+def Primitive : Proof (Type 0) := Sum Unit (Sum Unit Flag)
+def nonAtomic : Proof Primitive := inl unit
+def acknowledged : Proof Primitive := inr (inl unit)
+def lostBefore : Proof Primitive := inr (inr flagNo)
+def lostAfter : Proof Primitive := inr (inr flagYes)
+
+-- Build evidence from the whole tape. Only the sending arm has a
+-- receipt. Either sending arm needs a gate at the decision cut.
+def quietTape : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> List TraceItem) :=
+  fun t p b => tape p (attemptNumber t b) (fst (fst b)) none
+def writtenTape : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> Input -> List TraceItem) :=
+  fun t p b x => tape p (attemptNumber t b) (fst (fst b)) (some (pair t x))
+def silentProof : Proof ((t : Target) -> (p : DeliverySpan) -> (b : BasisAt t) ->
+  Quiet t p b (attemptNumber t b) (quietTape t p b)) := fun t p b =>
+  pair (noWrite p (attemptNumber t b) (fst (fst b))) (refl (quietTape t p b))
+def ReadyToSend : Proof ((t : Target) -> (p : DeliverySpan) -> Option (PromptAt t (decisionCut p)) ->
+  BasisAt t -> Type 0) := fun t p q b => Prod (inHistory t p b) (atDecision t p q b)
+def writtenProof : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  ReadyToSend t p q b -> SentAtRequest t p q b x (attemptNumber t b) (writtenTape t p b x)) :=
+  fun t p q b x facts => pair (oneWrite p (attemptNumber t b) (fst (fst b)) (pair t x))
+    (pair (refl (writtenTape t p b x)) facts)
+def declineAttempt : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Failure -> Certified t p q b x) := fun t p q b x reason =>
+  pack (pair (refused t reason) (quietTape t p b)) (silentProof t p b)
+def queueAttempt : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  ReadyToSend t p q b -> Certified t p q b x) := fun t p q b x facts =>
+  pack (pair (queued t (pack (enqueuedEvent t p b x)
+    (pack x (refl (found Write (pair t x)))))) (writtenTape t p b x))
+    (pair (refl (enqueuedEvent t p b x)) (writtenProof t p q b x facts))
+def missingReply : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  ReadyToSend t p q b -> Flag -> Certified t p q b x) := fun t p q b x facts sent =>
+  flagIf sent
+    (pack (pair (uncertain t (attemptNumber t b)) (writtenTape t p b x))
+      (pair (refl (attemptNumber t b)) (inr (writtenProof t p q b x facts))))
+    (pack (pair (uncertain t (attemptNumber t b)) (quietTape t p b))
+      (pair (refl (attemptNumber t b)) (inl (silentProof t p b))))
+
+-- The gate decision is an argument from the sole assessment. This
+-- function assembles an audit description and has no book to return.
+def withPrimitive : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Sum Unit Flag -> Choice (ReadyToSend t p q b) -> Certified t p q b x) :=
+  fun t p q b x replyMode decision => either
+    (fun facts => either (fun ok => queueAttempt t p q b x facts)
+      (missingReply t p q b x facts) replyMode)
+    (fun no => declineAttempt t p q b x changed) decision
+def decideReady : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) ->
+  Choice (atDecision t p q b) -> Choice (ReadyToSend t p q b)) :=
+  fun t p q b decision => together (inHistory t p b) (atDecision t p q b)
+    (decideSuffix Event eventDecision (fst (ticketCut t (fst b))) (fst (callStart p))) decision
+def resolveAttempt : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> Primitive -> (b : BasisAt t) -> (x : Input) ->
+  Approval t p (ticketCut t (fst b)) x -> Choice (atDecision t p q b) -> Certified t p q b x) :=
+  fun t p q mode b x approved decision =>
+    either (fun absentPrimitive => declineAttempt t p q b x unsupported)
+      (fun replyMode => withPrimitive t p q b x replyMode (decideReady t p q b decision)) mode

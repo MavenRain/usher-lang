@@ -1,0 +1,1 @@
+def useFutureCut : Proof (Path Audit laterGrant expectedQueue) := refl expectedQueue

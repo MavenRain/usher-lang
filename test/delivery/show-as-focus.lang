@@ -1,0 +1,2 @@
+def noRevealGrant : Proof (Unit -> Result (Ticket panel)) :=
+  fun u => reveal h2 shownCut panel shownMove

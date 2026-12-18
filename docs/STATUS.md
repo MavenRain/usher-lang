@@ -7,7 +7,8 @@ a bounded proof checker and entry checker in TinyCC. S3 adds
 in the proof language. S5 adds a [terminal simulator](TERMINAL.md)
 written in usher-lang. S6 adds [search and interactions](SEARCH.md).
 S7 adds [embeddings and choice](EMBEDDING.md).
-S8 starts with [tickets and literal input](AUTHORITY.md).
+S8 checks [tickets and literal input](AUTHORITY.md) and
+[simulated delivery](DELIVERY.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -55,10 +56,13 @@ reference, remove a stale winner and rank only supported targets.
 One frozen membership witness suffices to choose a target.
 
 The simulator checks ticket issuance, transport and shared use.
-At one history it checks the sole recipient, epoch, liveness,
-unspent use ID and every provider guard. An attempt spends the
-ticket even on refusal. Literal input admits printable ASCII.
-Observed text keeps its wider range.
+It distinguishes showing a pane, requesting focus and observing
+the current recipient. A single decision checks the sole recipient,
+epoch, liveness, unspent use ID and every provider guard. It spends
+the ticket even on refusal or a lost reply. The trace proves which
+writes belong to this request. Literal input admits printable ASCII.
+Observed text keeps its wider range. A separate submit needs another
+read and a new ticket.
 
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
 or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
@@ -103,9 +107,11 @@ This settles the S5 order left open in [Q3](PLAN.md#12-questions-for-s1).
 Keep [both provider scopes](../SPEC.md#7-completed-interactions-d6).
 Whether to build a macOS binding, where and when remain open. There
 has been no desktop operation. The budget exhaustion failure is still
-open. The completed relation still needs a way to handle affine
-authority. Work remains on atomic delivery, reader exchange and the worked
-[terminal request](../design/DESIGN.md).
+open. The completed relation records ordinary views and outcomes.
+Only the affine operations can pass on a ticket or the book.
+The simulated decision gives no host guarantee. Reader exchange,
+the worked [terminal request](../design/DESIGN.md) and the remaining
+S8 obligations are still open.
 
 The first domain target is a core Wasm module exporting `run`.
 Native C11 source and a WASI 0.2 component follow. Execution proofs

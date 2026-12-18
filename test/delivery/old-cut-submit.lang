@@ -1,0 +1,4 @@
+def reissueTooEarly : Proof (DeliveryCall panel loggedCut -> DeliveryCall panel submittedCut) :=
+  submitAfter panel loggedCut lookedAgain h1 submitCall
+    (immediate checkedLog) (immediate checkedLog) (refl recipient) (refl flagYes)
+    none acknowledged

@@ -1,0 +1,58 @@
+-- Both request events run while the tab is selected. The first need
+-- not grant focus. The second is followed by an external route change.
+def shownLog : Proof (List Event) := cons (selectTab panel) away
+def shownCut : Proof Hist := record shownLog (recordAt field 2) (refl (replay shownLog))
+def shownMove : Proof (Motion h2 shownCut (selectTab panel)) :=
+  moved h2 shownCut (selectTab panel) h2 shownCut (idleCut h2)
+    (refl shownLog) (idleCut shownCut)
+def redirected : Proof (Extends shownCut (record (cons (routing recipient) shownLog)
+  (recordAt recipient 3) (refl (replay (cons (routing recipient) shownLog))))) :=
+  inc (pack (cons (routing recipient) (nil Event)) (refl (cons (routing recipient) shownLog)))
+def raised : Proof Hist := record (cons (routing recipient) shownLog)
+  (recordAt recipient 3) (refl (replay (cons (routing recipient) shownLog)))
+def sideMove : Proof (Motion h2 raised (selectTab panel)) :=
+  moved h2 raised (selectTab panel) h2 shownCut (idleCut h2) (refl shownLog) redirected
+def awayStep : Proof (Extends h1 h2) :=
+  inc (pack (cons (routing field) (nil Event)) (refl away))
+def takePanel : Proof (Motion h2 h3 (routing recipient)) :=
+  moved h2 h3 (routing recipient) h2 h3 (idleCut h2) (refl back) (idleCut h3)
+def opened : Proof Hist := record boot (recordAt unrouted 0) (refl (replay boot))
+def openedFromStart : Proof (Extends h0 opened) := inc (pack boot (refl boot))
+def movedAway : Proof (Motion h0 h2 (routing recipient)) :=
+  moved h0 h2 (routing recipient) opened h1 openedFromStart (refl front) awayStep
+
+-- Observations of returned tickets are ordinary. These observers
+-- consume the result. No authority escapes the session.
+def lookFocus : Proof ((h k : Hist) -> (t : Target) ->
+  Motion h k (routing (single t)) -> Result (TicketView t)) :=
+  fun h k t move => ticketSession (Result (TicketView t))
+    (fun s => focusView t (focus h k t move s))
+def lookCurrent : Proof ((h k : Hist) -> Extends h k -> Result CurrentView) :=
+  fun h k e => ticketSession (Result CurrentView)
+    (fun s => currentView (current h k e s))
+def firstView : Proof (TicketView panel) := ticketSession (TicketView panel)
+  (fun s => ticketNote panel (nextUse? s) (pair front (recordAt recipient 1))
+    (refl recipient) (nil Pin))
+def thirdView : Proof (TicketView panel) := ticketSession (TicketView panel)
+  (fun s => ticketNote panel (nextUse? s) (pair back (recordAt recipient 3))
+    (refl recipient) (nil Pin))
+def showOnly : Proof (Path (Prod (Result Unit) (Result CurrentView))
+  (pair (reveal h2 shownCut panel shownMove) (lookCurrent shownCut shownCut (idleCut shownCut)))
+  (pair (success Unit unit) (failure CurrentView unbound))) :=
+  refl (pair (success Unit unit) (failure CurrentView unbound))
+def showAndMove : Proof (Completed (Result Unit) (revealAct h2 raised panel sideMove)
+  h2 (success Unit unit) raised) :=
+  actualHere (Result Unit) h2 raised (motionExtends h2 raised (selectTab panel) sideMove)
+    (success Unit unit)
+def verifiedOnly : Proof (Path (Result (TicketView panel)) (lookFocus h2 h3 panel takePanel)
+  (success (TicketView panel) thirdView)) := refl (success (TicketView panel) thirdView)
+def interruptedFocus : Proof (Path (Result (TicketView panel)) (lookFocus h0 h2 panel movedAway)
+  (failure (TicketView panel) unbound)) := refl (failure (TicketView panel) unbound)
+def currentChecks : Proof (Path (Prod (Result CurrentView) (Prod (Result CurrentView)
+  (Prod (Result CurrentView) (Result CurrentView))))
+  (pair (lookCurrent h1 h1 (idleCut h1)) (pair (lookCurrent h1 h2 awayStep)
+    (pair (lookCurrent h0 h0 (idleCut h0)) (lookCurrent atGroup atGroup (idleCut atGroup)))))
+  (pair (success CurrentView (pack panel firstView)) (pair (failure CurrentView unbound)
+    (pair (failure CurrentView unbound) (failure CurrentView unbound))))) :=
+  refl (pair (lookCurrent h1 h1 (idleCut h1)) (pair (lookCurrent h1 h2 awayStep)
+    (pair (lookCurrent h0 h0 (idleCut h0)) (lookCurrent atGroup atGroup (idleCut atGroup)))))

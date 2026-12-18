@@ -1,0 +1,1 @@
+def searchAsDelivery : Proof (RequestId -> DeliveryId) := fun n => n

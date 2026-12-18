@@ -1,0 +1,3 @@
+def omitInterruption : Proof DeliverySpan :=
+  passage h1 keysCut mixedCut sentScene (cons priorKeys (nil Ambient))
+    (cons laterKeys (nil Ambient)) (refl keysLog) (refl mixedLog)

@@ -1,0 +1,2 @@
+def submitOnOldGrant : Proof (Issuer -> Outcome panel) := fun s =>
+  fst (send panel submitCall none acknowledged enter (panelGrant s) checkedTwice)

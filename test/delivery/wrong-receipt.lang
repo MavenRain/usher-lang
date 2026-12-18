@@ -1,0 +1,2 @@
+def receiptForOther : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (queued panel submitReceipt) wholeAttempt)) := queuedProof

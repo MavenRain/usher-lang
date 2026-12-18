@@ -1,0 +1,1 @@
+def readForPeer : Proof (Reinspection peer loggedCut) := lookedAgain

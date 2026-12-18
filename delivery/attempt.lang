@@ -1,0 +1,46 @@
+-- Each result bundles a certified record with exactly one way to
+-- resume the spent book. Dropping the continuation ends the session.
+def HeldBook : Proof (BookView -> Aff 0) := fun view =>
+  Sigma (s : Issuer) (Path BookView (pair (nextUse? s) (spentUses? s)) view)
+def Pending : Proof ((t : Target) -> Hist -> Outcome t -> Aff 0) :=
+  fun t k o => Sigma (view : BookView) (Once (Resume t k o) (HeldBook view))
+def Delivery : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  BasisAt t -> Input -> Aff 0) := fun t p q b x =>
+  Sigma (result : Certified t p q b x) (Pending t (callEnd p) (fst (fst result)))
+def retainBook : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  (b : BasisAt t) -> (x : Input) -> Certified t p q b x -> Issuer -> Delivery t p q b x) :=
+  fun t p q b x result s =>
+    pack result (pack (pair (nextUse? s) (spentUses? s))
+      (fun review => pack s (refl (pair (nextUse? s) (spentUses? s)))))
+
+-- One live assessment, one successor, one dispatch. All other mentions
+-- of the grant describe the pre-state via the erased observers.
+def deliver : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  Primitive -> (x : Input) -> (g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x)
+    (Delivery t p q (basisOf t g) x)) :=
+  fun t p q mode x g proof => split (assess t (decisionCut p) q g) (fun decision after =>
+    retainBook t p q
+      (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+        (ticketPins? (snd g)) (spentUses? (fst g))) x
+      (resolveAttempt t p q mode
+        (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+          (ticketPins? (snd g)) (spentUses? (fst g))) x proof decision)
+      after)
+def type : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  Primitive -> (l : Literal) -> (g : Grant t) -> Delivery t p q (basisOf t g) (insert l)) :=
+  fun t p q mode l g => deliver t p q mode (insert l) g unit
+def submit : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  Primitive -> (g : Grant t) -> Once (Reviewed t p (issueCut? (snd g)))
+    (Delivery t p q (basisOf t g) enter)) := fun t p q mode => deliver t p q mode enter
+
+-- A report on its own is only data. Check that its continuation
+-- carries exactly the new debit before exposing the caller interface.
+def Settled : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> BasisAt t -> Input -> Aff 0) :=
+  fun t p q b x => Sigma (d : Delivery t p q b x)
+    (Path (List UseId) (snd (fst (snd d))) (cons (fst (fst b)) (snd b)))
+def settle : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  Primitive -> (x : Input) -> (g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x)
+    (Settled t p q (basisOf t g) x)) :=
+  fun t p q mode x g e => pack (deliver t p q mode x g e)
+    (refl (cons (useId (snd g)) (spentUses? (fst g))))

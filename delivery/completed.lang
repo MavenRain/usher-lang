@@ -1,0 +1,37 @@
+-- Transport evidence along a completed answer. Truncation stays
+-- local to the witnesses. The result and the whole history remain.
+def completedEvidence : Proof ((A : Type 0) -> (p : DeliverySpan) -> (a : A) ->
+  (P : A -> Type 0) -> P a -> (h : Hist) -> (z : A) -> (k : Hist) ->
+  Completed A (actual A (callStart p) (callEnd p) (passageExtends p) a) h z k ->
+  Trunc (Prod (Path Hist (callStart p) h) (Prod (Path Hist (callEnd p) k) (P z)))) :=
+  fun A p a P proof h z k done =>
+  recTrunc (Trunc (Prod (Path Hist (callStart p) h) (Prod (Path Hist (callEnd p) k) (P z))))
+    (truncProp (Prod (Path Hist (callStart p) h) (Prod (Path Hist (callEnd p) k) (P z))))
+    (fun paths => inc (pair (fst paths) (pair (line (fun i => snd (at (snd paths) i)))
+      (transport (fun i => P (fst (at (snd paths) i))) proof)))) done
+
+-- The simulator retains the report for auditing. The caller observes
+-- just the outcome of this same execution.
+def deliveryAct : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Certified t p q b x -> Interaction (DeliveryReport t)) :=
+  fun t p q b x d => actual (DeliveryReport t) (callStart p) (callEnd p) (passageExtends p) (fst d)
+def completionPost : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) -> (h : Hist) -> (z : DeliveryReport t) -> (k : Hist) ->
+  Completed (DeliveryReport t) (deliveryAct t p q b x d) h z k ->
+  Trunc (Prod (Path Hist (callStart p) h)
+    (Prod (Path Hist (callEnd p) k) (Post t p q b x z)))) :=
+  fun t p q b x d => completedEvidence (DeliveryReport t) p (fst d) (Post t p q b x) (snd d)
+def outcomeAct : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  Certified t p q b x -> Interaction (Outcome t)) :=
+  fun t p q b x d => actual (Outcome t) (callStart p) (callEnd p) (passageExtends p) (fst (fst d))
+def answerPost : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Certified t p q b x) -> (h : Hist) -> (o : Outcome t) -> (k : Hist) ->
+  Completed (Outcome t) (outcomeAct t p q b x d) h o k ->
+  Trunc (Prod (Path Hist (callStart p) h)
+    (Prod (Path Hist (callEnd p) k) (Post t p q b x (pair o (snd (fst d))))))) :=
+  fun t p q b x d => completedEvidence (Outcome t) p (fst (fst d))
+    (fun o => Post t p q b x (pair o (snd (fst d)))) (snd d)

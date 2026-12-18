@@ -1,0 +1,2 @@
+def twoBooks : Proof (DeliveryCall panel loggedCut -> Prod Issuer Issuer) :=
+  fun result => pair (useAfterRead result) (useAfterRead result)

@@ -1,0 +1,26 @@
+-- All writes below are read from the complete extension, newest
+-- first. A user write is still there, even at this same target.
+def requestAccounting : Proof ((p : DeliverySpan) -> (n : DeliveryId) -> (u : UseId) ->
+  (w : Write) -> Path (Prod (List Write) (List Write))
+    (pair (writes n (tape p n u none)) (writes n (tape p n u (some w))))
+    (pair (nil Write) (cons w (nil Write)))) :=
+  fun p n u w => line (fun i => pair
+    (at (noWrite p n u) i) (at (oneWrite p n u w) i))
+def projectionMatches : Proof ((p : DeliverySpan) -> (n : DeliveryId) -> (u : UseId) ->
+  (w : Option Write) -> Path (List Event)
+    (cat Event (each TraceItem Event onDesktop (tape p n u w)) (fst (callStart p)))
+    (fst (callEnd p))) := replayDelivery
+def requestInBook : Proof ((t : Target) -> (g : Grant t) ->
+  Path (Prod DeliveryId DeliveryId)
+    (pair (newRequest (spentUses? (fst g)))
+      (newRequest (spentUses? (spendTicket? (fst g) (snd g)))))
+    (pair (newRequest (spentUses? (fst g)))
+      (nextRequest (newRequest (spentUses? (fst g)))))) :=
+  fun t g => refl (pair (newRequest (spentUses? (fst g)))
+    (nextRequest (newRequest (spentUses? (fst g)))))
+def noRequestCycle : Proof ((old : DeliveryId) -> (more : List Unit) ->
+  Path DeliveryId old (deliveryId (cons unit (cat Unit more (snd old)))) -> Fin 0) :=
+  fun old more eq => noOrdinalCycle (snd old) more (line (fun i => snd (at eq i)))
+def otherRequest : Proof ((n m : DeliveryId) -> (u : UseId) -> (w : Write) ->
+  (p : DeliverySpan) -> Path Flag (matchesRequest n m) flagNo ->
+  Path (List Write) (writes n (tape p m u (some w))) (nil Write)) := skipOther

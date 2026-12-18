@@ -1,0 +1,2 @@
+def assumeQueued : Proof (Path (Outcome panel)
+  (fst (fst noAckFull)) (queued panel sentReceipt)) := refl (queued panel sentReceipt)

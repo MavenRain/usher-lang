@@ -1,0 +1,75 @@
+-- Give the caller the actual outcome and one continuation. The
+-- choices of primitive and trace belong to the simulated provider.
+def DeliveryCall : Proof (Target -> Hist -> Aff 0) := fun t k =>
+  Sigma (o : Outcome t) (Once (Resume t k o) Issuer)
+def send : Proof ((t : Target) -> (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) ->
+  Primitive -> (x : Input) -> (g : Grant t) ->
+  Once (Approval t p (issueCut? (snd g)) x) (DeliveryCall t (callEnd p))) :=
+  fun t p q mode x g proof => split (fst (settle t p q mode x g proof))
+    (fun result pending => pack (fst (fst result))
+      (fun review => fst (snd pending review)))
+def afterRead : Proof ((t : Target) -> (k : Hist) -> Reinspection t k ->
+  (o : Outcome t) -> Resume t k o) := fun t k a o =>
+  fold (fun y => Resume t k y) (fun r => unit)
+    (fun rest => fold (fun z => Resume t k (inr z)) (fun reason => unit) (fun n => a) rest) o
+def afterInspection : Proof ((t : Target) -> (k : Hist) -> Reinspection t k -> DeliveryCall t k -> Issuer) :=
+  fun t k a response => split response (fun o resume => resume (afterRead t k a o))
+
+-- This S6 relation describes the execution with a grant. An ordinary
+-- report alone cannot start it or supply the successor book.
+def executeAct : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> Primitive -> (x : Input) ->
+  (g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x) (Interaction (Outcome t))) :=
+  fun t p q mode x g e =>
+    actual (Outcome t) (callStart p) (callEnd p) (passageExtends p)
+      (fst (send t p q mode x g e))
+-- Ordinary facts suffice to prove properties of the description.
+-- No executable ticket or continuation can be recovered from it.
+def describedDecision : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> Choice (atDecision t p q b)) :=
+  fun t p q b => gateDecision t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b))
+    (point t (decisionCut p) (snd b) q)
+def description : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> Primitive -> (x : Input) -> (b : BasisAt t) ->
+  Approval t p (ticketCut t (fst b)) x -> Certified t p q b x) :=
+  fun t p q mode x b e => resolveAttempt t p q mode b x e (describedDecision t p q b)
+def describedCompletion : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (b : BasisAt t) -> (e : Approval t p (ticketCut t (fst b)) x) ->
+  Completed (Outcome t) (outcomeAct t p q b x (description t p q mode x b e)) (callStart p)
+    (fst (fst (description t p q mode x b e))) (callEnd p)) :=
+  fun t p q mode x b e => actualHere (Outcome t) (callStart p) (callEnd p)
+    (passageExtends p) (fst (fst (description t p q mode x b e)))
+def executionPost : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  (h : Hist) -> (o : Outcome t) -> (k : Hist) ->
+  Completed (Outcome t) (executeAct t p q mode x g e) h o k ->
+  Trunc (Prod (Path Hist (callStart p) h) (Prod (Path Hist (callEnd p) k)
+    (Post t p q (basisOf t g) x (pair o (snd (fst (fst (deliver t p q mode x g e))))))))) :=
+  fun t p q mode x g e => answerPost t p q
+    (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+      (ticketPins? (snd g)) (spentUses? (fst g))) x
+    (description t p q mode x
+      (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+        (ticketPins? (snd g)) (spentUses? (fst g))) e)
+
+-- Case analysis on the same live decision proves equality of the
+-- caller answers even though the two audit tapes can differ.
+def sameLoss : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (d : Choice (ReadyToSend t p q b)) ->
+  Path (Outcome t) (fst (fst (withPrimitive t p q b x (inr flagNo) d)))
+    (fst (fst (withPrimitive t p q b x (inr flagYes) d)))) := fun t p q b x d =>
+  fold (fun decision =>
+    Path (Outcome t) (fst (fst (withPrimitive t p q b x (inr flagNo) decision)))
+      (fst (fst (withPrimitive t p q b x (inr flagYes) decision))))
+    (fun yes => refl (uncertain t (attemptNumber t b)))
+    (fun no => refl (refused t changed)) d
+def indistinguishable : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (x : Input) -> (b : BasisAt t) ->
+  (e : Approval t p (ticketCut t (fst b)) x) -> (X : Type 0) -> (observe : Outcome t -> X) ->
+  Path X (observe (fst (fst (description t p q lostBefore x b e))))
+    (observe (fst (fst (description t p q lostAfter x b e))))) :=
+  fun t p q x b e X observe =>
+    ap observe (sameLoss t p q b x (decideReady t p q b (describedDecision t p q b)))

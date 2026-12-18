@@ -1,0 +1,35 @@
+-- One live assessment supplies the decision and the successor together.
+-- All other mentions of the book and the ticket are specifications.
+def atomicAttempt : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  Path ((g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x)
+    (Delivery t p q (basisOf t g) x))
+    (deliver t p q mode x)
+    (fun g proof => split (assess t (decisionCut p) q g) (fun decision after =>
+      retainBook t p q
+        (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+          (ticketPins? (snd g)) (spentUses? (fst g))) x
+        (resolveAttempt t p q mode
+          (basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+            (ticketPins? (snd g)) (spentUses? (fst g))) x proof decision)
+        after))) := fun t p q mode x => refl (deliver t p q mode x)
+
+def spentOnEveryOutcome : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  (g : Grant t) -> (e : Approval t p (issueCut? (snd g)) x) ->
+  Path BookView (fst (snd (deliver t p q mode x g e)))
+    (pair (nextUse? (fst g)) (cons (useId (snd g)) (spentUses? (fst g))))) :=
+  fun t p q mode x g e =>
+    refl (pair (nextUse? (fst g)) (cons (useId (snd g)) (spentUses? (fst g))))
+
+def typeMeansInsert : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (l : Literal) ->
+  Path ((g : Grant t) -> Delivery t p q (basisOf t g) (insert l))
+    (type t p q mode l) (fun g => deliver t p q mode (insert l) g unit)) :=
+  fun t p q mode l => refl (type t p q mode l)
+def submitMeansEnter : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) ->
+  Path ((g : Grant t) -> Once (Reviewed t p (issueCut? (snd g)))
+    (Delivery t p q (basisOf t g) enter))
+    (submit t p q mode) (deliver t p q mode enter)) :=
+  fun t p q mode => refl (submit t p q mode)

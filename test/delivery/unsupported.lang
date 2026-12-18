@@ -1,0 +1,2 @@
+def fakePrimitive : Proof (Path Audit (runPanel shortCall none nonAtomic unguarded)
+  expectedQueue) := refl expectedQueue

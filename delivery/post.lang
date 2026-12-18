@@ -1,0 +1,50 @@
+-- Erased ticket observations and the shared state before a spend.
+def BookView : Proof (Type 0) := Prod UseId (List UseId)
+def BasisAt : Proof (Target -> Type 0) := fun t => Prod (TicketView t) (List UseId)
+def basis : Proof ((t : Target) -> UseId -> (cut : IssueCut) -> IssuedRoute t cut ->
+  List Pin -> List UseId -> BasisAt t) :=
+  fun t u cut a pins spent => pair (ticketNote t u cut a pins) spent
+def basisOf : Proof ((t : Target) -> Grant t -> BasisAt t) := fun t g =>
+  basis t (useId (snd g)) (issueCut? (snd g)) (issuedAt? (snd g))
+    (ticketPins? (snd g)) (spentUses? (fst g))
+def attemptNumber : Proof ((t : Target) -> BasisAt t -> DeliveryId) :=
+  fun t b => newRequest (snd b)
+def inHistory : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> Type 0) :=
+  fun t p b => Suffix Event (fst (ticketCut t (fst b))) (fst (callStart p))
+def atDecision : Proof ((t : Target) -> (p : DeliverySpan) ->
+  Option (PromptAt t (decisionCut p)) -> BasisAt t -> Type 0) :=
+  fun t p q b => GateAt t (fst (fst b)) (ticketCut t (fst b)) (viewPins t (fst b))
+    (point t (decisionCut p) (snd b) q)
+
+-- A receipt names the dispatch and witnesses its payload at t.
+-- It carries no fact about a later read or the receiving application.
+def Receipt : Proof (Target -> Type 0) := fun t => Sigma (d : Dispatch)
+  (Sigma (x : Input) (Path (Option Write) (payloadOf d) (found Write (pair t x))))
+def Outcome : Proof (Target -> Type 0) := fun t => Sum (Receipt t) (Sum Failure DeliveryId)
+def queued : Proof ((t : Target) -> Receipt t -> Outcome t) := fun t r => inl r
+def refused : Proof ((t : Target) -> Failure -> Outcome t) := fun t f => inr (inl f)
+def uncertain : Proof ((t : Target) -> DeliveryId -> Outcome t) := fun t n => inr (inr n)
+def DeliveryReport : Proof (Target -> Type 0) := fun t => Prod (Outcome t) (List TraceItem)
+
+-- The tape fixes the immediate predecessor of the dispatch. Both
+-- the successful and unacknowledged writes require the same gate.
+def Quiet : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> DeliveryId -> List TraceItem -> Type 0) :=
+  fun t p b n es => Prod (Path (List Write) (writes n es) (nil Write))
+    (Path (List TraceItem) es (tape p n (fst (fst b)) none))
+def SentAtRequest : Proof ((t : Target) -> (p : DeliverySpan) -> Option (PromptAt t (decisionCut p)) ->
+  BasisAt t -> Input -> DeliveryId -> List TraceItem -> Type 0) := fun t p q b x n es =>
+  Prod (Path (List Write) (writes n es) (cons (pair t x) (nil Write)))
+    (Prod (Path (List TraceItem) es (tape p n (fst (fst b)) (some (pair t x))))
+      (Prod (inHistory t p b) (atDecision t p q b)))
+def enqueuedEvent : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> Input -> Dispatch) :=
+  fun t p b x => dispatch (attemptNumber t b) (fst (fst b)) (atScene p) (some (pair t x))
+def Post : Proof ((t : Target) -> (p : DeliverySpan) -> Option (PromptAt t (decisionCut p)) ->
+  BasisAt t -> Input -> DeliveryReport t -> Type 0) := fun t p q b x z =>
+  either (fun r => Prod (Path Dispatch (fst r) (enqueuedEvent t p b x))
+    (SentAtRequest t p q b x (attemptNumber t b) (snd z)))
+    (fun rest => either (fun reason => Quiet t p b (attemptNumber t b) (snd z))
+      (fun n => Prod (Path DeliveryId n (attemptNumber t b))
+        (Sum (Quiet t p b n (snd z)) (SentAtRequest t p q b x n (snd z)))) rest) (fst z)
+def Certified : Proof ((t : Target) -> (p : DeliverySpan) -> Option (PromptAt t (decisionCut p)) ->
+  BasisAt t -> Input -> Type 0) := fun t p q b x =>
+  Sigma (z : DeliveryReport t) (Post t p q b x z)

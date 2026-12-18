@@ -1,0 +1,2 @@
+def ticketFromView : Proof (Issuer -> Outcome panel) :=
+  fun s => chargeOnce (pair s firstView)

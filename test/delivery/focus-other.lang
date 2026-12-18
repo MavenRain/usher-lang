@@ -1,0 +1,1 @@
+def noOtherPane : Proof (Path (Result (TicketView panel)) (lookFocus atGroup nowPeer panel askedPanel) (success (TicketView panel) firstView)) := refl (lookFocus atGroup nowPeer panel askedPanel)

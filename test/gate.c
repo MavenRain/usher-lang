@@ -445,21 +445,52 @@ static void embedding(void) {
               "build/check/slots-use.lang", 10);
 }
 
-static void authority(void) {
-  const char *library[] = {
-    "build/check/terminal-lib.lang", "authority/ticket.lang", "authority/guard.lang",
-    "authority/gate.lang", "authority/literal.lang", NULL
-  };
+static int authority_client(void) {
   const char *client[] = {
     "test/terminal/identity.lang", "test/terminal/route.lang", "test/terminal/history.lang",
     "test/authority/names.lang", "test/authority/ticket.lang", "test/authority/guard.lang",
     "test/authority/provider.lang",
     "test/authority/gate.lang", "test/authority/literal.lang", "test/authority/attempt.lang", NULL
   };
+  return assemble("build/check/authority-use.lang", client);
+}
+
+static void authority(void) {
+  const char *library[] = {
+    "build/check/terminal-lib.lang", "authority/ticket.lang", "authority/guard.lang",
+    "authority/gate.lang", "authority/literal.lang", NULL
+  };
   if (terminal_sources() && assemble("build/check/authority-lib.lang", library) &&
-      assemble("build/check/authority-use.lang", client))
+      authority_client())
     proof_suite("authority", "authority", "build/check/authority-lib.lang",
                 "build/check/authority-use.lang", 63);
+}
+
+static void delivery(void) {
+  const char *library[] = {
+    "build/check/search-lib.lang", "search/extensions.lang",
+    "authority/ticket.lang", "authority/guard.lang", "authority/gate.lang",
+    "authority/literal.lang", "delivery/motion.lang", "delivery/issue.lang",
+    "delivery/trace.lang", "delivery/passage.lang", "delivery/account.lang",
+    "delivery/post.lang", "delivery/completed.lang", "delivery/inspection.lang",
+    "delivery/decision.lang", "delivery/attempt.lang", "delivery/caller.lang",
+    "delivery/sequence.lang", NULL
+  };
+  const char *client[] = {
+    "build/check/authority-use.lang", "test/terminal/pixels.lang", "test/terminal/samples.lang",
+    "test/delivery/motion.lang", "test/delivery/moves.lang", "test/delivery/visibility.lang",
+    "test/delivery/trace-laws.lang", "test/delivery/attempt-laws.lang", "test/delivery/post.lang",
+    "test/delivery/review-laws.lang", "test/delivery/caller-laws.lang",
+    "test/delivery/outcome-laws.lang", "test/delivery/passages.lang", "test/delivery/outcomes.lang",
+    "test/delivery/inspection.lang", "test/delivery/audit.lang", "test/delivery/clients.lang",
+    "test/delivery/sequence.lang", "test/delivery/loss.lang",
+    "test/delivery/debit-laws.lang", "test/delivery/charged.lang", NULL
+  };
+  if (search_sources() && authority_client() &&
+      assemble("build/check/delivery-lib.lang", library) &&
+      assemble("build/check/delivery-use.lang", client))
+    proof_suite("delivery", "delivery", "build/check/delivery-lib.lang",
+                "build/check/delivery-use.lang", 76);
 }
 
 static int scalar(const char *s) {
@@ -880,8 +911,9 @@ int main(int argc, char **argv) {
   int search_only = argc >= 2 && !strcmp(argv[1], "--search");
   int embedding_only = argc >= 2 && !strcmp(argv[1], "--embedding");
   int authority_only = argc >= 2 && !strcmp(argv[1], "--authority");
+  int delivery_only = argc >= 2 && !strcmp(argv[1], "--delivery");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                (argc >= 2 && !strcmp(argv[1], "--store"));
+                delivery_only || (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
   trace = fopen(cell_only ? "build/check/cells.txt" :
@@ -889,6 +921,7 @@ int main(int argc, char **argv) {
                 search_only ? "build/check/search.txt" :
                 embedding_only ? "build/check/embedding.txt" :
                 authority_only ? "build/check/authority.txt" :
+                delivery_only ? "build/check/delivery.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -897,6 +930,7 @@ int main(int argc, char **argv) {
     else if (search_only) search();
     else if (embedding_only) embedding();
     else if (authority_only) authority();
+    else if (delivery_only) delivery();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");
@@ -925,6 +959,7 @@ int main(int argc, char **argv) {
   limits();
   review();
   authority();
+  delivery();
   store_tests();
   if (scalar("trap\n") || scalar("") || scalar("18446744073709551616\n"))
     fail("an invalid answer could agree");

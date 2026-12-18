@@ -1,0 +1,3 @@
+def attachAnyBook : Proof (Issuer -> Settled panel shortCall none panelBasis demoInput) :=
+  fun s => pack (retainBook panel shortCall none panelBasis demoInput (snd auditedRun) s)
+    (refl (spentUses? s))

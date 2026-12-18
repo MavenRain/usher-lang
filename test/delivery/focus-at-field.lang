@@ -1,0 +1,1 @@
+def noBorrowedFocus : Proof (Path (Result (TicketView panel)) (lookFocus h0 h2 panel movedAway) (success (TicketView panel) firstView)) := refl (lookFocus h0 h2 panel movedAway)

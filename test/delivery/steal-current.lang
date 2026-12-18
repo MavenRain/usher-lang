@@ -1,0 +1,1 @@
+def noCurrentTicket : Proof (Unit -> Ticket panel) := fun u => firstView

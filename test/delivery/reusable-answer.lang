@@ -1,0 +1,2 @@
+def keepContinuation : Proof (Interaction (DeliveryCall panel loggedCut)) :=
+  outcomeAct panel shortDeliveryCall none panelBasis demoInput (snd auditedRun)

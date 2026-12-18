@@ -1,0 +1,44 @@
+def Audit : Proof (Type 0) := Prod (DeliveryReport panel) BookView
+def runPanel : Proof ((p : DeliverySpan) -> Option (PromptAt panel (decisionCut p)) ->
+  Primitive -> (Ticket panel -> Ticket panel) -> Audit) :=
+  fun p q mode pin => ticketSession Audit (fun s => split (panelGrant s) (fun book w =>
+    split (type panel p q mode endsInput (pair book (pin w)))
+      (fun result pending => pair (fst result) (fst pending))))
+def liveAudit : Proof Audit := runPanel shortCall none acknowledged unguarded
+def emptyAttempt : Proof (List TraceItem) :=
+  cons (attemptItem (dispatch firstNumber firstUse sentScene none)) (nil TraceItem)
+def wholeAttempt : Proof (List TraceItem) := cons (attemptItem queuedEvent) (nil TraceItem)
+def expectedQueue : Proof Audit := pair (pair (queued panel sentReceipt) wholeAttempt) firstDebit
+def atRestQueue : Proof (Path Audit liveAudit expectedQueue) := refl expectedQueue
+def keepOthers : Proof (Path Audit (runPanel mixedCall none acknowledged unguarded)
+  (pair (pair (queued panel sentReceipt) mixedTape) firstDebit)) :=
+  refl (pair (pair (queued panel sentReceipt) mixedTape) firstDebit)
+def cannotPromise : Proof (Path Audit (runPanel shortCall none nonAtomic unguarded)
+  (pair (pair (refused panel unsupported) emptyAttempt) firstDebit)) :=
+  refl (pair (pair (refused panel unsupported) emptyAttempt) firstDebit)
+def noOldGate : Proof (Path Audit (runPanel returnCall none acknowledged unguarded)
+  (pair (pair (refused panel changed)
+    (cons (attemptItem (dispatch firstNumber firstUse sentScene none))
+      (cons (ambientItem (external (routing recipient)))
+        (cons (ambientItem (external (routing field))) (nil TraceItem))))) firstDebit)) :=
+  refl (runPanel returnCall none acknowledged unguarded)
+
+-- No lost reply reveals which trace occurred to the caller.
+def noAckEmpty : Proof Audit := runPanel shortCall none lostBefore unguarded
+def noAckFull : Proof Audit := runPanel shortCall none lostAfter unguarded
+def sameReply : Proof (Path (Prod Audit Audit)
+  (pair noAckEmpty noAckFull)
+  (pair (pair (pair (uncertain panel firstNumber) emptyAttempt) firstDebit)
+    (pair (pair (uncertain panel firstNumber) wholeAttempt) firstDebit))) :=
+  refl (pair noAckEmpty noAckFull)
+def gateFirst : Proof (Path Audit (runPanel shortCall none lostAfter pinnedBoth)
+  (pair (pair (refused panel changed) emptyAttempt) firstDebit)) :=
+  refl (pair (pair (refused panel changed) emptyAttempt) firstDebit)
+def bothChecked : Proof (Path Audit
+  (runPanel shortCall (some promptHere) acknowledged pinnedBoth) expectedQueue) :=
+  refl expectedQueue
+def otherPrompt : Proof (PromptAt panel h1) :=
+  promptWitness panel h1 (runId 5) (refl (runAt panel h1)) (promptId 901)
+def replacedPrompt : Proof (Path Audit (runPanel shortCall (some otherPrompt) acknowledged pinnedBoth)
+  (pair (pair (refused panel changed) emptyAttempt) firstDebit)) :=
+  refl (pair (pair (refused panel changed) emptyAttempt) firstDebit)

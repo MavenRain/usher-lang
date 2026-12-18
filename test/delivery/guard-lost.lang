@@ -1,0 +1,2 @@
+def allowWithoutPrompt : Proof (Path Audit (runPanel shortCall none lostAfter pinnedBoth)
+  noAckFull) := refl noAckFull

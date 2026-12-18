@@ -1,0 +1,2 @@
+def silentWrite : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (refused panel unsupported) wholeAttempt)) := clearProof

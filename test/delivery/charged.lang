@@ -1,0 +1,8 @@
+def handBack : Proof (Pending panel loggedCut (uncertain panel firstNumber) -> Issuer) :=
+  fun r => fst (snd r lookedAgain)
+def takeActualView : Proof (Issuer -> Pending panel loggedCut (queued panel sentReceipt)) :=
+  fun s => pack (pair (nextUse? s) (spentUses? s)) (fun review =>
+    pack s (refl (pair (nextUse? s) (spentUses? s))))
+def chargedRecord : Proof ((g : Grant panel) ->
+  Settled panel shortCall none (basisOf panel g) demoInput) :=
+  fun g => settle panel shortCall none acknowledged demoInput g unit

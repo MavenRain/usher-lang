@@ -1,0 +1,17 @@
+-- A pending continuation can return only the book it described.
+def matchesRelease : Proof ((t : Target) -> (k : Hist) -> (o : Outcome t) ->
+  (a : Resume t k o) -> (r : Pending t k o) ->
+  Path BookView (pair (nextUse? (fst (snd r a))) (spentUses? (fst (snd r a)))) (fst r)) :=
+  fun t k o a r => snd (snd r a)
+def settledDebit : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (b : BasisAt t) -> (x : Input) ->
+  (s : Settled t p q b x) -> Path (List UseId) (snd (fst (snd (fst s))))
+    (cons (fst (fst b)) (snd b))) := fun t p q b x s => snd s
+def noExtraAssessment : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) -> (x : Input) ->
+  Path ((g : Grant t) -> Once (Approval t p (issueCut? (snd g)) x)
+    (Settled t p q (basisOf t g) x))
+    (settle t p q mode x)
+    (fun g e => pack (deliver t p q mode x g e)
+      (refl (cons (useId (snd g)) (spentUses? (fst g)))))) :=
+  fun t p q mode x => refl (settle t p q mode x)

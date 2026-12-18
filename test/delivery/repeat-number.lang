@@ -1,0 +1,2 @@
+def reuseRequest : Proof (Path DeliveryId (newRequest (cons firstUse (nil UseId)))
+  firstNumber) := refl firstNumber

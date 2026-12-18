@@ -1,0 +1,2 @@
+def lostTraceLeak : Proof (DeliveryCall panel loggedCut -> DeliveryReport panel) :=
+  fun answer => fst answer

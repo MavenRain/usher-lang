@@ -1,0 +1,20 @@
+-- The previous answer ends at k. Its next read extends k. The
+-- observation notice precedes the new issue, which precedes the call.
+def readToIssue : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  (h : Hist) -> SinceRead (inspectedLog t k a) (fst h) -> Extends (fst (fst a)) h) :=
+  fun t k a h before => extendWithEvent (fst (fst a)) h
+    (notice (inr (pair t (fst (sampleSeen t k a))))) (fst before) (fst (snd before))
+def reviewExtension : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  (h : Hist) -> (p : DeliverySpan) -> SinceRead (inspectedLog t k a) (fst h) ->
+  SinceRead (fst h) (fst (callStart p)) -> Extends k (callStart p)) :=
+  fun t k a h p before since => extendTwice k h (callStart p)
+    (extendTwice k (fst (fst a)) h (fst (snd a)) (readToIssue t k a h before))
+    (inc (pack (fst since) (fst (snd since))))
+def submitAfter : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  (h : Hist) -> (p : DeliverySpan) -> SinceRead (inspectedLog t k a) (fst h) ->
+  SinceRead (fst h) (fst (callStart p)) -> At t h -> Live h t ->
+  Option (PromptAt t (decisionCut p)) -> Primitive ->
+  DeliveryCall t k -> DeliveryCall t (callEnd p)) :=
+  fun t k a h p before since route live q mode response =>
+    send t p q mode enter (issue t h route live (afterInspection t k a response))
+      (pack k (pack a (pair before since)))

@@ -1,0 +1,53 @@
+-- Input never mixes literal text with the separate submit key.
+def Input : Proof (Type 0) := Sum Literal Unit
+def insert : Proof (Literal -> Input) := fun l => inl l
+def enter : Proof Input := inr unit
+def Write : Proof (Type 0) := Prod Target Input
+
+-- An attempt gets its ordinal from all previous spends in the run.
+-- Issuing or dropping a ticket alone does not occupy a request slot.
+def DeliveryId : Proof (Type 0) := Prod (Fin 24 -> Unit) (List Unit)
+def deliveryId : Proof (List Unit -> DeliveryId) := fun xs => pair (fun tag => unit) xs
+def nextRequest : Proof (DeliveryId -> DeliveryId) := fun n => deliveryId (cons unit (snd n))
+def marks : Proof (List UseId -> List Unit) := each UseId Unit (fun u => unit)
+def newRequest : Proof (List UseId -> DeliveryId) := fun spent => deliveryId (marks spent)
+def marksAppend : Proof ((more spent : List UseId) -> Path (List Unit)
+  (marks (cat UseId more spent)) (cat Unit (marks more) (marks spent))) :=
+  fun more spent => fold (fun xs => Path (List Unit)
+    (marks (cat UseId xs spent)) (cat Unit (marks xs) (marks spent)))
+    (refl (marks spent)) (fun u xs ih => line (fun i => cons unit (at ih i))) more
+def matchesRequest : Proof (DeliveryId -> DeliveryId -> Flag) := fun n m =>
+  answerOf (Path (List Unit) (snd n) (snd m))
+    (listDecision Unit unitDecision (snd n) (snd m))
+def presentAnswer : Proof ((X : Type 0) -> X -> (d : Choice X) ->
+  Path Flag (answerOf X d) flagYes) := fun X x d =>
+  fold (fun c => Path Flag (answerOf X c) flagYes) (fun y => refl flagYes)
+    (fun no => absurd (Path Flag flagNo flagYes) (no x)) d
+def selfRequest : Proof ((n : DeliveryId) -> Path Flag (matchesRequest n n) flagYes) :=
+  fun n => presentAnswer (Path (List Unit) (snd n) (snd n)) (refl (snd n))
+    (listDecision Unit unitDecision (snd n) (snd n))
+
+-- The full trace distinguishes an unrelated user write from our
+-- indivisible spend with or without one enqueue. Both project to S5.
+def Ambient : Proof (Type 0) := Sum Event (Prod SampleId Write)
+def external : Proof (Event -> Ambient) := fun e => inl e
+def userInput : Proof (SampleId -> Write -> Ambient) := fun i w => inr (pair i w)
+def ambientEvent : Proof (Ambient -> Event) := fun a =>
+  either (fun e => e) (fun iw => notice (inr (pair (fst (snd iw)) (fst iw)))) a
+def Dispatch : Proof (Type 0) := Prod DeliveryId (Prod UseId (Prod SceneId (Option Write)))
+def dispatch : Proof (DeliveryId -> UseId -> SceneId -> Option Write -> Dispatch) :=
+  fun n u scene w => pair n (pair u (pair scene w))
+def payloadOf : Proof (Dispatch -> Option Write) := fun d => snd (snd (snd d))
+def TraceItem : Proof (Type 0) := Sum Ambient Dispatch
+def ambientItem : Proof (Ambient -> TraceItem) := fun a => inl a
+def attemptItem : Proof (Dispatch -> TraceItem) := fun d => inr d
+def onDesktop : Proof (TraceItem -> Event) := fun item =>
+  either ambientEvent (fun d => notice (inl (fst (snd (snd d))))) item
+
+-- Scan every item. Neither user activity nor a different ID counts.
+def addWrite : Proof (Option Write -> List Write -> List Write) := fun entry ws =>
+  onOption Write (List Write) ws (fun w => cons w ws) entry
+def writes : Proof (DeliveryId -> List TraceItem -> List Write) := fun n items =>
+  fold (fun xs => List Write) (nil Write) (fun item rest ws =>
+    either (fun a => ws)
+      (fun d => flagIf (matchesRequest n (fst d)) (addWrite (payloadOf d) ws) ws) item) items

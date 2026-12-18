@@ -1,0 +1,1 @@
+def recreateBook : Proof (Issuer -> Grant panel) := fun s => pair s (snd auditedRun)

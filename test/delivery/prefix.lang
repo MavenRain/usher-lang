@@ -1,0 +1,3 @@
+def allowPrefix : Proof (Post panel shortCall none panelBasis demoInput
+  (pair (queued panel sentReceipt) (cons (attemptItem shorterEvent) (nil TraceItem)))) :=
+  queuedProof

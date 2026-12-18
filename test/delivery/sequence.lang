@@ -1,0 +1,33 @@
+-- Composition uses the previous call's actual end. The next ticket
+-- is issued after a successful read there or in a later history.
+def reviewConnects : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  (h : Hist) -> (p : DeliverySpan) -> SinceRead (inspectedLog t k a) (fst h) ->
+  SinceRead (fst h) (fst (callStart p)) -> Extends k (callStart p)) :=
+  reviewExtension
+def separateSubmit : Proof ((t : Target) -> (k : Hist) -> (a : Reinspection t k) ->
+  (h : Hist) -> (p : DeliverySpan) -> (before : SinceRead (inspectedLog t k a) (fst h)) ->
+  (since : SinceRead (fst h) (fst (callStart p))) -> (route : At t h) -> (live : Live h t) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) ->
+  Path (DeliveryCall t k -> DeliveryCall t (callEnd p))
+    (submitAfter t k a h p before since route live q mode)
+    (fun response => send t p q mode enter
+      (issue t h route live (afterInspection t k a response))
+      (pack k (pack a (pair before since))))) :=
+  fun t k a h p before since route live q mode =>
+    refl (submitAfter t k a h p before since route live q mode)
+def issueDiffers : Proof ((t : Target) -> (h k : Hist) -> (route : At t h) -> (live : Live h t) ->
+  (p : DeliverySpan) -> (q : Option (PromptAt t (decisionCut p))) -> (mode : Primitive) ->
+  (l : Literal) -> (a : Reinspection t (callEnd p)) -> (r : At t k) -> (u : Live k t) ->
+  (s : Issuer) -> Path UseId (useId (snd (issue t h route live s)))
+    (useId (snd (issue t k r u (afterInspection t (callEnd p) a
+      (send t p q mode (insert l) (issue t h route live s) unit))))) -> Fin 0) :=
+  fun t h k route live p q mode l a r u s => nextIsNew t h route live s
+def useFresh : Proof (Primitive -> Outcome panel) :=
+  fun mode => ticketSession (Outcome panel) (fun s =>
+    fst (submitAfter panel loggedCut lookedAgain checkedCut submitCall
+      (immediate checkedLog) (immediate checkedLog) (refl recipient) (refl flagYes)
+      none acknowledged (send panel shortCall none mode demoInput (panelGrant s) unit)))
+def reachesSecond : Proof (Path (Prod (Outcome panel) (Outcome panel))
+  (pair (useFresh lostBefore) (useFresh lostAfter))
+  (pair (queued panel submitReceipt) (queued panel submitReceipt))) :=
+  refl (pair (queued panel submitReceipt) (queued panel submitReceipt))

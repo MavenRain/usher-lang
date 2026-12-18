@@ -1,0 +1,18 @@
+-- Without the indivisible operation even a good gate cannot queue.
+def strictlyUnsupported : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (x : Input) -> (g : Grant t) ->
+  (e : Approval t p (issueCut? (snd g)) x) ->
+  Path (Outcome t) (fst (send t p q nonAtomic x g e)) (refused t unsupported)) :=
+  fun t p q x g e => refl (refused t unsupported)
+
+-- No observation of the caller answer distinguishes the lost replies,
+-- for any history, input, guard set, book or provider answer.
+def noLossOracle : Proof ((t : Target) -> (p : DeliverySpan) ->
+  (q : Option (PromptAt t (decisionCut p))) -> (x : Input) -> (g : Grant t) ->
+  (e : Approval t p (issueCut? (snd g)) x) -> (X : Type 0) -> (observe : Outcome t -> X) ->
+  Path X (observe (fst (send t p q lostBefore x g e)))
+    (observe (fst (send t p q lostAfter x g e)))) :=
+  fun t p q x g => indistinguishable t p q x (basisOf t g)
+def noBlindReplay : Proof ((t : Target) -> (k : Hist) -> (n : DeliveryId) ->
+  Path (Type 0) (Resume t k (uncertain t n)) (Reinspection t k)) :=
+  fun t k n => refl (Reinspection t k)

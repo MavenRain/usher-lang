@@ -10,9 +10,10 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
-**S8 in progress.** [Check a simulated ticket](docs/AUTHORITY.md).
-Move focus away and back. The same pane has a new epoch, so the
-old ticket fails. Check printable input without sending it.
+**S8 in progress.** [Check a simulated ticket](docs/AUTHORITY.md)
+and [trace one delivery](docs/DELIVERY.md). Move focus away and back.
+The same pane has a new epoch, so delivery fails. Lose the reply to
+a valid request and see why the caller must inspect the pane again.
 
 **S7 ranking.** [Compare recorded documents](docs/EMBEDDING.md)
 with a fixed query. Keep every tied source. See how a model revision
@@ -40,8 +41,8 @@ support and counterevidence bits are visible.
 The checker verifies cubical proofs and rejects unsafe arithmetic
 before execution. Store checked definitions by hash, rename them and
 update their callers in one transaction. The evaluator and Wasm run
-the admitted scalar entries. Simulated search and ranking compute
-inside proofs. Live providers, delivery and execution proofs remain open.
+the admitted scalar entries. Simulated search, ranking and delivery
+compute inside proofs. Live providers and execution proofs remain open.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -59,7 +60,7 @@ without lattice assumptions.
 | Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
 | Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |
 | Check a proposed input attempt | `make check-authority` | [Refuse a stale ticket](test/authority/gate.lang). |
-| Find, read or type into a terminal with checked delivery | Read the design now. The first checked delivery is planned for S8. | Answer the tab that asks a question in `orchard`, and refuse if the focus moved. |
+| Check a simulated delivery | `make check-delivery` | [Inspect the pane again before a separate submit](test/delivery/inspection.lang). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

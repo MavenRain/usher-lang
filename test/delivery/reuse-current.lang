@@ -1,0 +1,1 @@
+def noSharedCurrent : Proof (Issuer -> Prod (Result CurrentTicket) (Result CurrentTicket)) := fun s => pair (snd (current h1 h1 (idleCut h1) s)) (snd (current h1 h1 (idleCut h1) s))

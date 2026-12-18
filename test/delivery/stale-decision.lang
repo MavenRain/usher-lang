@@ -1,0 +1,4 @@
+def skipAwayAndBack : Proof DeliverySpan :=
+  passage h1 h1 returnCut sentScene
+    (cons (external (routing recipient)) (cons (external (routing field)) (nil Ambient)))
+    (nil Ambient) (refl back) (refl returnLog)

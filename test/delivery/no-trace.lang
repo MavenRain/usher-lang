@@ -1,0 +1,2 @@
+def dropTheTape : Proof (Post panel mixedCall none panelBasis demoInput
+  (pair (queued panel sentReceipt) wholeAttempt)) := queuedProof

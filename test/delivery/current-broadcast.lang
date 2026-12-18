@@ -1,0 +1,1 @@
+def noCurrentGroup : Proof (Path (Result CurrentView) (lookCurrent atGroup atGroup (idleCut atGroup)) (success CurrentView (pack panel firstView))) := refl (lookCurrent atGroup atGroup (idleCut atGroup))
