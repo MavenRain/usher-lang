@@ -18,6 +18,7 @@ FILE *trace;
 char out[524288], err[524288];
 unsigned failures;
 static unsigned compared, mismatches, evals, lowered, modules, entries;
+static int run_only;
 static const char scratch[] = "build/check/";
 
 int fail(const char *format, ...) {
@@ -55,7 +56,8 @@ int run(const char *input, const char **args, int status, const char *code) {
   posix_spawn_file_actions_t files;
   pid_t child;
   int rc, w;
-  const char *output = "build/check/stdout.txt", *errors = "build/check/stderr.txt";
+  const char *output = run_only ? "build/check/run-stdout.txt" : "build/check/stdout.txt";
+  const char *errors = run_only ? "build/check/run-stderr.txt" : "build/check/stderr.txt";
   if (posix_spawn_file_actions_init(&files)) return fail("spawn init");
   rc = posix_spawn_file_actions_addopen(&files, 0, input ? input : "/dev/null", O_RDONLY, 0);
   if (!rc) rc = posix_spawn_file_actions_addopen(&files, 1, output, O_CREAT | O_TRUNC | O_WRONLY, 0600);
@@ -157,7 +159,7 @@ static void review_text(void) {
   if (before == failures) puts("source text: ASCII");
 }
 
-static int refused_at(const char *path, const char *code, const char *subject) {
+int refused_at(const char *path, const char *code, const char *subject) {
   char prefix[224];
   int n = snprintf(prefix, sizeof prefix, "langc: %s: %s: ", code, subject);
   if (n < 0 || (size_t)n >= sizeof prefix) return fail("long diagnostic for %s", path);
@@ -209,7 +211,7 @@ typedef struct {
 } Grid;
 
 /* Concatenate whole declarations. Keep a separate client for reopen. */
-static int assemble(const char *path, const char *const *parts) {
+int assemble(const char *path, const char *const *parts) {
   static char text[1048577];
   size_t n = 0;
   for (unsigned i = 0; parts[i]; i++) {
@@ -634,7 +636,7 @@ static void protocol(void) {
 
 /* Check one client from survey through readback. Use only the
    needed S6 sources. Composition and the gate both define together. */
-static void worked(void) {
+static int worked_sources(int fixtures) {
   const char *library[] = {
     "build/check/terminal-lib.lang", "test/cube/hprop.lang",
     "search/act.lang", "search/subsets.lang", "search/verdict.lang",
@@ -663,13 +665,25 @@ static void worked(void) {
     "test/worked/readings.lang", "test/worked/inspect.lang", "test/worked/transport.lang",
     "test/worked/current-law.lang", "test/worked/draft.lang", "test/worked/click.lang",
     "test/worked/draft-law.lang", "test/worked/interference.lang", "test/worked/audit.lang",
-    "test/worked/events.lang", "test/worked/readback.lang", "test/worked/delivery.lang",
+    /* The run client uses all histories and the audit, then adds
+       its own comparisons. Check the rest in the worked suite. */
+    fixtures ? NULL : "test/worked/events.lang", "test/worked/readback.lang", "test/worked/delivery.lang",
     "test/worked/uncertain.lang", "test/worked/review.lang", "test/worked/complete.lang", NULL
   };
-  if (embedding_sources() && assemble("build/check/worked-lib.lang", library) &&
-      assemble("build/check/worked-use.lang", client))
+  return embedding_sources() && assemble("build/check/worked-lib.lang", library) &&
+         assemble(fixtures ? "build/check/run-history.lang" : "build/check/worked-use.lang", client);
+}
+
+static void worked(void) {
+  if (worked_sources(0))
     proof_suite("worked", "worked", "build/check/worked-lib.lang",
                 "build/check/worked-use.lang", 41);
+}
+
+static void executable(void) {
+  if (!worked_sources(1) || !run_sources()) return;
+  proof_suite("run", "run", "build/check/run-lib.lang", "build/check/run-use.lang", 8);
+  if (!failures) run_modules();
 }
 
 static int scalar(const char *s) {
@@ -1094,8 +1108,9 @@ int main(int argc, char **argv) {
   int reader_only = argc >= 2 && !strcmp(argv[1], "--reader");
   int worked_only = argc >= 2 && !strcmp(argv[1], "--worked");
   int protocol_only = argc >= 2 && !strcmp(argv[1], "--protocol");
+  run_only = argc >= 2 && !strcmp(argv[1], "--run");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                delivery_only || reader_only || worked_only || protocol_only ||
+                delivery_only || reader_only || worked_only || protocol_only || run_only ||
                 (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
@@ -1108,6 +1123,7 @@ int main(int argc, char **argv) {
                 reader_only ? "build/check/reader.txt" :
                 worked_only ? "build/check/worked.txt" :
                 protocol_only ? "build/check/protocol.txt" :
+                run_only ? "build/check/run.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -1120,6 +1136,7 @@ int main(int argc, char **argv) {
     else if (reader_only) reader();
     else if (worked_only) worked();
     else if (protocol_only) protocol();
+    else if (run_only) executable();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");

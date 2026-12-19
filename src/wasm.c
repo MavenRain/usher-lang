@@ -1,6 +1,6 @@
 /* The Wasm back end. It writes a Wasm 1.0 (MVP) binary module directly.
 
-   Function K is scalar entry K. Each parameter and result is an i64.
+   In a scalar module function K is entry K. Each word is an i64.
    There is no memory or allocator. Two scratch locals hold operands
    after both expressions finish, so nested operations cannot overwrite
    a live operand.
@@ -12,59 +12,18 @@
 #include <string.h>
 
 #include "target.h"
+#include "wasm.h"
 
 #define WASM_DEPTH_MAX 2000u
 
-enum {
-  OP_IF = 0x04,
-  OP_ELSE = 0x05,
-  OP_END = 0x0B,
-  OP_RETURN = 0x0F,
-  OP_SELECT = 0x1B,
-  OP_LOCAL_GET = 0x20,
-  OP_LOCAL_SET = 0x21,
-  OP_I64_CONST = 0x42,
-  OP_I64_EQZ = 0x50,
-  OP_I64_EQ = 0x51,
-  OP_I64_LT_U = 0x54,
-  OP_I64_GT_U = 0x56,
-  OP_I64_LE_U = 0x58,
-  OP_I64_GE_U = 0x5A,
-  OP_I64_ADD = 0x7C,
-  OP_I64_SUB = 0x7D,
-  OP_I64_MUL = 0x7E,
-  OP_I64_DIV_U = 0x80,
-  OP_I64_OR = 0x84,
-  OP_I64_EXTEND_I32_U = 0xAD,
-  TYPE_I64 = 0x7E,
-  TYPE_FUNC = 0x60,
-  TYPE_EMPTY = 0x40
-};
-
-enum {
-  SECTION_TYPE = 1,
-  SECTION_FUNCTION = 3,
-  SECTION_EXPORT = 7,
-  SECTION_CODE = 10
-};
-
-/* A byte sink. With out == NULL it only counts. */
-typedef struct {
-  FILE *out;
-  size_t count;
-  FILE *err;
-} Sink;
-
-typedef int (*Part)(Sink *s, const void *arg);
-
 const char target_name[] = "wasm";
 
-static int put_byte(Sink *s, unsigned v) {
+int put_byte(Sink *s, unsigned v) {
   s->count++;
   return s->out == NULL || fputc((int)(v & 0xFFu), s->out) != EOF;
 }
 
-static int put_uleb(Sink *s, uint64_t v) {
+int put_uleb(Sink *s, uint64_t v) {
   int ok = 1;
   for (; ok && v >= 0x80u; v >>= 7) ok = put_byte(s, (unsigned)(v & 0x7Fu) | 0x80u);
   return ok && put_byte(s, (unsigned)v);
@@ -80,7 +39,7 @@ static int put_sleb(Sink *s, uint64_t v) {
   return ok && (last || put_sleb(s, rest));
 }
 
-static int put_name(Sink *s, const char *name) {
+int put_name(Sink *s, const char *name) {
   size_t i;
   size_t len = strlen(name);
   int ok = put_uleb(s, len);
@@ -89,20 +48,20 @@ static int put_name(Sink *s, const char *name) {
 }
 
 /* Writes the byte size of PART, then PART. */
-static int sized(Sink *s, Part part, const void *arg) {
+int sized(Sink *s, Part part, const void *arg) {
   Sink count = {NULL, 0, s->err};
   return part(&count, arg) && put_uleb(s, count.count) && part(s, arg);
 }
 
-static int section(Sink *s, unsigned id, Part part, const void *arg) {
+int section(Sink *s, unsigned id, Part part, const void *arg) {
   return put_byte(s, id) && sized(s, part, arg);
 }
 
-static int op2(Sink *s, unsigned op, uint64_t imm) {
+int op2(Sink *s, unsigned op, uint64_t imm) {
   return put_byte(s, op) && put_uleb(s, imm);
 }
 
-static int i64_const(Sink *s, uint64_t v) {
+int i64_const(Sink *s, uint64_t v) {
   return put_byte(s, OP_I64_CONST) && put_sleb(s, v);
 }
 
@@ -205,7 +164,7 @@ static int flag_guard(Sink *s, const IrFunc *fn, size_t k) {
           put_byte(s, TYPE_EMPTY) && i64_const(s, 0) && put_byte(s, OP_RETURN) && put_byte(s, OP_END));
 }
 
-static int part_entry(Sink *s, const void *arg) {
+int part_entry(Sink *s, const void *arg) {
   const IrFunc *fn = arg;
   uint32_t t = fn->local_count;
   size_t k;
@@ -260,19 +219,24 @@ int target_abi_line(const IrFunc *fn, FILE *out, FILE *err) {
   return 1;
 }
 
+int wasm_header(Sink *s) {
+  static const unsigned char header[8] = {0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00};
+  for (size_t i = 0; i < sizeof header; i++)
+    if (!put_byte(s, header[i])) return 0;
+  return 1;
+}
+
 /* Both parts are the module bytes. */
 int target_write(const IrProgram *prog, TargetPart part, FILE *out, FILE *err) {
-  static const unsigned char header[8] = {0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00};
   Sink s = {out, 0, err};
-  size_t i;
-  int ok = 1;
+  int ok;
   (void)part;
   if (!ir_valid(prog)) {
     fputs("langc: SAFETY_LOWER: -: invalid scalar program\n", err);
     return 0;
   }
-  for (i = 0; i < sizeof header && ok; i++) ok = put_byte(&s, header[i]);
-  ok = ok && section(&s, SECTION_TYPE, part_types, prog) && section(&s, SECTION_FUNCTION, part_functions, prog) &&
+  ok = wasm_header(&s) && section(&s, SECTION_TYPE, part_types, prog) &&
+       section(&s, SECTION_FUNCTION, part_functions, prog) &&
        section(&s, SECTION_EXPORT, part_exports, prog) && section(&s, SECTION_CODE, part_code, prog);
   if (!ok && ferror(out)) fputs("langc: IO: -: cannot write the wasm module\n", err);
   return ok;

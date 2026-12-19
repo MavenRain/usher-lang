@@ -1,0 +1,1 @@
+def escapeAllowed : Proof (Path Flag (simAscii 27) flagYes) := refl flagYes

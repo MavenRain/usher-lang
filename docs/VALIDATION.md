@@ -6,7 +6,8 @@ Run `make check` from the repository root with the [pinned tools](../PIN).
 TinyCC builds the compiler and the C tests. Clang checks the sources
 with warnings as errors. The C driver records calls, results and
 diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
-inputs and expected answers beside that file.
+inputs and expected answers beside that file. The separate S9
+pass writes `build/check/run.txt` in the same directory.
 
 | Check | Current result |
 |---|---|
@@ -37,6 +38,8 @@ inputs and expected answers beside that file.
 | Lowering | 16 files, 56 entries |
 | Wasm | 16 modules validated |
 | Evaluator compared with Wasm | 3079 calls, 0 mismatches, 0 traps |
+| Wasm draft | 3 policies, 2015 results and traces, 0 mismatches, 0 traps |
+| Provider laws | 8 named refusals through files and SQLite |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
 Read [the kernel rules](KERNEL.md) and [entry safety](SAFETY.md) with
@@ -200,7 +203,47 @@ Neither the ABI nor the IR contains the proofs.
 | [Outcomes at legal cuts](../test/completions/expect.txt) | 1347 |
 | [Approved descriptions and provider results](../test/providers/expect.txt) | 1343 |
 
+## Core Wasm executable
+
+Run `make check-run` for the [one-draft program](RUN.md).
+The [harness](../test/run/check.c) checks the ordinary provider
+and its scalar clients. It also reads the same provider bodies
+as proof declarations. It checks the laws and all eight
+[negative controls](../test/run/expect.txt) by declaration and
+diagnostic. It checks the worked observations on the S8 libraries
+and histories through the draft audit. The full S8 gate still
+checks its own remaining clients. The [lowering proof](LOWERING.md)
+explains the relation between the two readings.
+
+This pass stores five programs. It adds callers for 18 provider
+definitions and two groups of 6 and 8 policy definitions. It
+checks 1754 proof erasures for the worked comparison and 41 for
+the provider laws. Each refusal records its diagnostic and
+leaves the definition graph empty.
+
+The [C tests](../test/run/cases.c) evaluate the checked residuals
+and compare with explicit expectations. They cover four worked
+policy cases, 1188 cases with checked arithmetic and indexing,
+and 823 cases with an unrestricted policy. The latter include
+all 256 byte values, every supported length at the page boundary,
+overlap, wide arguments, malformed replies, all seven failures,
+changes to the recipient, pins and epoch, and the product of
+eight cuts, four modes, two use states and two link states.
+
+Inspect the emitted types, imports, exports, memory and code
+with WABT. Run the actual module with the [Node bridge](../test/run-wasm.mjs).
+Check the page on entry to each callback and after reentry.
+Try a valid empty slice on the closed instance, even after bad
+input. Compare both results, the import order and arguments,
+remaining page bytes and all 120 private record bytes.
+Reject an incorrect policy, a proof operand, an unsafe sibling
+and a wrong provider parameter type. A proof and unrelated user
+definitions named like private entries leave the module identical.
+
 ## Checked storage
+
+The following counts cover the gate through S8. The executable
+pass above uses its own corpus.
 
 `make check` runs seven SHA-256 vectors. It runs the C storage tests
 in fresh directories under `build/check/`. See [the format](STORAGE.md)

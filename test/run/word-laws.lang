@@ -1,0 +1,8 @@
+-- Each boundary changes only the named operation.
+def wordAtLimit : Eq Flag (wordPolicy 16777214 1 1 31) flagYes := refl
+def wordAdd : Eq Flag (wordPolicy 16777214 1 1 32) flagNo := refl
+def wordMul : Eq Flag (wordPolicy 16777214 1 2 31) flagNo := refl
+def wordDiv : Eq Flag (wordPolicy 0 0 0 0) flagNo := refl
+def wordFin : Eq Flag (wordPolicy 16777215 1 1 31) flagNo := refl
+def wordIndex : Eq Flag (wordPolicy 0 1 0 31) flagYes := refl
+def wordIndexPast : Eq Flag (wordPolicy 1 1 0 31) flagNo := refl

@@ -1,0 +1,2 @@
+def wrappedPointer : Proof (Path Flag
+  (simRange 0 0 0 18446744073709551615 1) flagYes) := refl flagYes

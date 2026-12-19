@@ -1,0 +1,6 @@
+-- Neither this proof nor the user's homonyms should change the module.
+def privateLaw : Proof (Path (Prod Flag Nat) (pair flagYes 3) (pair flagYes 3)) :=
+  refl (pair flagYes 3)
+def simGate : Flag := flagYes
+def simSpent : Nat := 0
+def run : Nat := 9

@@ -1,0 +1,48 @@
+-- Compare complete draft reports on the existing S8 histories.
+-- Use the worked library and the client through the draft audit.
+def readFailure : Proof (Nat -> Failure) := fun code =>
+  flagIf (natEq code 1) gone (flagIf (natEq code 2) denied
+    (flagIf (natEq code 3) unsupported (flagIf (natEq code 4) hidden
+      (flagIf (natEq code 5) unbound (flagIf (natEq code 7) timeout changed)))))
+def readAnswer : Proof (Nat -> Outcome chosenPane) := fun code =>
+  flagIf (natEq code 8) (queued chosenPane draftReceipt)
+    (flagIf (natEq code 9) (uncertain chosenPane draftNumber)
+      (refused chosenPane (readFailure code)))
+def readEvent : Proof (Scenario -> Nat -> DraftReport) := fun visit code =>
+  pair (readAnswer (simCaller code))
+    (inr (pair (tape (fst visit) draftNumber draftUse
+      (flagIf (simWrote code) (found Write draftWrite) none))
+      (pair nextDraftUse (flagIf (simSpent code) (cons draftUse (nil UseId)) (nil UseId)))))
+def fromCut : Proof (Scenario -> Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> DraftReport) :=
+  fun visit mode t r e route live =>
+    readEvent visit (simDecide 0 mode flagNo
+      (simGate 0 197121 5 0 2 t r 0 e route live flagNo))
+def onDraft : Proof (Nat -> DraftReport) :=
+  fun mode => fromCut ordinary mode 197121 5 2 2 flagYes
+def answerAndLoss : Proof (Path (Prod DraftReport (Prod DraftReport DraftReport))
+  (pair (onDraft 1) (pair (onDraft 2) (onDraft 3)))
+  (pair (reviewAttempt ordinary keepRun acknowledged)
+    (pair (reviewAttempt ordinary keepRun lostBefore)
+      (reviewAttempt ordinary keepRun lostAfter)))) :=
+  refl (pair (onDraft 1) (pair (onDraft 2) (onDraft 3)))
+def missingPrimitive : Proof (Path DraftReport (onDraft 0)
+  (reviewAttempt ordinary keepRun nonAtomic)) := refl (onDraft 0)
+def movedOrRetired : Proof (Path (Prod DraftReport DraftReport)
+  (pair (fromCut roundTripToA 1 197121 5 4 2 flagYes)
+    (fromCut reuseSlot 1 262657 5 4 2 flagYes))
+  (pair (reviewAttempt roundTripToA keepRun acknowledged)
+    (reviewAttempt reuseSlot keepRun acknowledged))) :=
+  refl (pair (draftRefused roundTripToA) (draftRefused reuseSlot))
+def otherRecipients : Proof (Path (Prod DraftReport DraftReport)
+  (pair (fromCut toField 1 0 0 3 1 flagNo)
+    (fromCut toBroadcast 1 0 0 3 3 flagNo))
+  (pair (reviewAttempt toField keepRun acknowledged)
+    (reviewAttempt toBroadcast keepRun acknowledged))) :=
+  refl (pair (draftRefused toField) (draftRefused toBroadcast))
+def endedRun : Proof (Path (Prod DraftReport DraftReport)
+  (pair (fromCut afterExit 1 197121 0 2 2 flagYes)
+    (readEvent afterExit (simDecide 0 1 flagNo
+      (simGate 0 197121 0 0 2 197121 0 0 2 2 flagYes flagNo))))
+  (pair (reviewAttempt afterExit keepRun acknowledged)
+    (reviewAttempt afterExit none acknowledged))) :=
+  refl (pair (draftRefused afterExit) (draftQueued afterExit))

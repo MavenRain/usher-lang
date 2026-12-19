@@ -1,0 +1,1 @@
+def twoCalls : Proof (Path Nat (simDecide 0 0 flagNo flagYes) 8) := refl 8

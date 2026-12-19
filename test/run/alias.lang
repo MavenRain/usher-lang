@@ -1,0 +1,2 @@
+def reuseTicket : Proof (Path Flag
+  (simGate 0 197121 5 0 2 197121 5 0 2 2 flagYes flagYes) flagYes) := refl flagYes

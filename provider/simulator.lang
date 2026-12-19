@@ -1,0 +1,76 @@
+-- One synthetic draft. No model requests. See docs/RUN.md for the wire.
+-- A nonzero prompt always belongs to a particular run.
+def simPair : Nat -> Nat -> Flag := fun r p =>
+  flagIf (natEq r 0) (natEq p 0) flagYes
+def simRange : Nat -> Nat -> Nat -> Nat -> Nat -> Flag :=
+  fun t r p off n =>
+    flagIf (natLe t 16777215)
+      (flagIf (natLe r 255)
+        (flagIf (natLe p 255)
+          (flagIf (simPair r p)
+            (flagIf (natLe off 65536)
+              (flagIf (natLe n 32) (natLe n (natSub 65536 off)) flagNo) flagNo)
+            flagNo) flagNo) flagNo) flagNo
+def simAscii : Nat -> Flag := fun c =>
+  flagIf (natLe 32 c) (natLe c 126) flagNo
+
+-- Codes 1 through 7 are gone, denied, unsupported, hidden, unbound,
+-- changed and timeout. Malformed data gives changed. Zero is success.
+def simError : Nat -> Nat := fun raw =>
+  flagIf (natLe 9223372036854775808 raw)
+    (flagIf (natLe 9223372036854775809 raw)
+      (flagIf (natLe raw 9223372036854775815)
+        (natSub raw 9223372036854775808) 6) 6) 0
+def simEmpty : Nat -> Nat -> Flag := fun r p =>
+  flagIf (natEq r 0) (natEq p 0) flagNo
+def simRecord : Nat -> Nat -> Nat -> Nat -> Flag -> Flag :=
+  fun t r p route live =>
+    flagIf (natEq route 2) (flagIf live (simPair r p) (simEmpty r p))
+      (flagIf live flagNo (flagIf (natEq t 0) (simEmpty r p) flagNo))
+def simPoint : Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Nat :=
+  fun raw t r p route live =>
+    flagIf (natEq (simError raw) 0)
+      (flagIf (simRecord t r p route live) 0 6) (simError raw)
+def simIssue : Nat -> Nat -> Nat -> Flag -> Nat := fun status raw route live =>
+  flagIf (natEq status 0)
+    (flagIf (natLe raw 576460752303423487)
+      (flagIf (natEq route 2) (flagIf live 0 1) 5) 6) status
+def simCurrent : Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Nat :=
+  fun raw t r p route live =>
+    simIssue (simPoint raw t r p route live) raw route live
+
+-- The packed target retains all three identifiers. Compare the chosen
+-- target before the attempt, then test it and both pins at the cut.
+def simPin : Nat -> Nat -> Flag := fun pin actual =>
+  flagIf (natEq pin 0) flagYes (natEq pin actual)
+def simSame : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Flag :=
+  fun t r p u s q =>
+    flagIf (natEq t u) (flagIf (simPin r s) (simPin p q) flagNo) flagNo
+def simSelect : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun status t r p u s q =>
+    flagIf (natEq status 0) (flagIf (simSame t r p u s q) 0 6) status
+def simGate : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Flag -> Flag :=
+  fun status t r p e u s q f route live used =>
+    flagIf (natEq status 0)
+      (flagIf used flagNo
+        (flagIf live
+          (flagIf (natEq route 2)
+            (flagIf (natEq e f) (simSame t r p u s q) flagNo)
+            flagNo) flagNo)) flagNo
+
+-- A single decision describes the debit and any whole insertion.
+-- Codes 8, 9 and 10 distinguish a receipt and the two lost replies.
+def simMode : Nat -> Nat := fun mode =>
+  flagIf (natEq mode 1) 8
+    (flagIf (natEq mode 2) 9 (flagIf (natEq mode 3) 10 6))
+def simDecide : Nat -> Nat -> Flag -> Flag -> Nat :=
+  fun status mode detached ready =>
+    flagIf (natEq status 0)
+      (flagIf (natEq mode 0) 3
+        (flagIf detached 6 (flagIf ready (simMode mode) 6))) status
+def simSpent : Nat -> Flag := fun event =>
+  flagIf (natLe 1 event) (natLe event 10) flagNo
+def simWrote : Nat -> Flag := fun event =>
+  flagIf (natEq event 8) flagYes (natEq event 10)
+def simCaller : Nat -> Nat := fun event =>
+  flagIf (simSpent event) (flagIf (natEq event 10) 9 event) 6

@@ -1,0 +1,11 @@
+-- Extra caller policy for the worked draft. Accept only pane (1,2,3)
+-- with the run 5 guard and at most 29 bytes.
+def reviewThis : Nat -> Nat -> Nat -> Nat -> Flag :=
+  fun target run prompt bytes =>
+    flagIf (natEq target 197121)
+      (flagIf (natEq run 5) (natLe bytes 29) flagNo) flagNo
+
+-- No extra restriction. The provider still checks the literal,
+-- recipient, pins and every live condition.
+def anyDraft : Nat -> Nat -> Nat -> Nat -> Flag :=
+  fun target run prompt bytes => flagYes

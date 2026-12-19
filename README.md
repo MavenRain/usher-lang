@@ -10,6 +10,12 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S9 core Wasm.** [Run a simulated draft](docs/RUN.md).
+The module reads the current route and the facts at the decision.
+It checks the ticket and inserts the text only at the chosen pane.
+See [why the lowering preserves the result](docs/LOWERING.md),
+even when the simulator loses a reply.
+
 **S8 delivery.** [Check a simulated ticket](docs/AUTHORITY.md)
 and [trace one delivery](docs/DELIVERY.md). Move focus away and back.
 The same pane has a new epoch, so delivery fails. Lose the reply to
@@ -48,8 +54,9 @@ support and counterevidence bits are visible.
 The checker verifies cubical proofs and rejects unsafe arithmetic
 before execution. Store checked definitions by hash, rename them and
 update their callers in one transaction. The evaluator and Wasm run
-the admitted scalar entries. Simulated search, ranking and delivery
-compute inside proofs. Live providers and execution proofs remain open.
+the admitted scalar entries. Search, ranking and the full delivery
+model also compute inside proofs. Live providers and execution
+proofs remain open.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -71,6 +78,7 @@ without lattice assumptions.
 | Compare a tree and a screenshot | `make check-reader` | [Ask about prompt kind alone](test/reader/consumers.lang). |
 | Follow one request through readback | `make check-worked` | [Check the five intervening events](docs/WORKED.md#five-intervening-events). |
 | Compare what a caller and an auditor can see | `make check-protocol` | [Inspect the finite proofs](docs/OBSERVATIONS.md). |
+| Run a draft in Wasm | `make check-run` | [Try the checked policy and provider](docs/RUN.md#try-it). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

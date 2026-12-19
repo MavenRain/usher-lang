@@ -1,0 +1,67 @@
+-- Decode an event for any original target, span, ticket and draft.
+-- The receipt names the exact dispatch. Keep the ambient tape and
+-- prior spent list in the comparison. No observer confers authority.
+def RunEffect : Proof (Type 0) :=
+  (t : Target) -> DeliverySpan -> BasisAt t -> Literal ->
+    Prod (DeliveryReport t) (List UseId)
+def receiptFor : Proof ((t : Target) -> DeliverySpan -> BasisAt t -> Literal -> Receipt t) :=
+  fun t p b l => pack (enqueuedEvent t p b (insert l))
+    (pack (insert l) (refl (found Write (pair t (insert l)))))
+def eventEffect : Proof (Nat -> RunEffect) := fun code t p b l =>
+  pair (pair
+      (flagIf (natEq (simCaller code) 8) (queued t (receiptFor t p b l))
+        (flagIf (natEq (simCaller code) 9) (uncertain t (attemptNumber t b))
+          (refused t (readFailure (simCaller code)))))
+      (tape p (attemptNumber t b) (fst (fst b))
+        (flagIf (simWrote code) (found Write (pair t (insert l))) none)))
+    (flagIf (simSpent code) (cons (fst (fst b)) (snd b)) (snd b))
+
+-- Specifications use S8 tapes, independently of the scalar codes.
+def deniedEffect : Proof (Failure -> RunEffect) := fun why t p b l =>
+  pair (pair (refused t why) (quietTape t p b)) (cons (fst (fst b)) (snd b))
+def acceptedEffect : Proof RunEffect := fun t p b l =>
+  pair (pair (queued t (receiptFor t p b l)) (writtenTape t p b (insert l)))
+    (cons (fst (fst b)) (snd b))
+def lostEffect : Proof (Flag -> RunEffect) := fun sent t p b l =>
+  pair (pair (uncertain t (attemptNumber t b))
+    (flagIf sent (writtenTape t p b (insert l)) (quietTape t p b)))
+    (cons (fst (fst b)) (snd b))
+
+-- The four entries are no primitive, acknowledged, lost before and
+-- lost after. The two flags are independent and universally quantified.
+def FourEffects : Proof (Type 0) := Prod RunEffect (Prod RunEffect (Prod RunEffect RunEffect))
+def fourDecisions : Proof (Flag -> Flag -> FourEffects) := fun detached gate =>
+  pair (eventEffect (simDecide 0 0 detached gate))
+    (pair (eventEffect (simDecide 0 1 detached gate))
+      (pair (eventEffect (simDecide 0 2 detached gate))
+        (eventEffect (simDecide 0 3 detached gate))))
+def nothingWritten : Proof FourEffects :=
+  pair (deniedEffect unsupported) (pair (deniedEffect changed)
+    (pair (deniedEffect changed) (deniedEffect changed)))
+def canWrite : Proof FourEffects :=
+  pair (deniedEffect unsupported) (pair acceptedEffect
+    (pair (lostEffect flagNo) (lostEffect flagYes)))
+def everyDecision : Proof ((d g : Flag) -> Path FourEffects (fourDecisions d g)
+  (flagIf d nothingWritten (flagIf g canWrite nothingWritten))) :=
+  fun d g => flagIf d
+    (fun x => Path FourEffects (fourDecisions x g)
+      (flagIf x nothingWritten (flagIf g canWrite nothingWritten)))
+    (refl nothingWritten)
+    (flagIf g (fun y => Path FourEffects (fourDecisions flagNo y)
+      (flagIf y canWrite nothingWritten)) (refl canWrite) (refl nothingWritten))
+
+-- An external error is data. Test the whole tagged word at both reads.
+def errorWord : Proof (Failure -> Nat) := fun why =>
+  fold (fun f => Nat) 9223372036854775809 9223372036854775810
+    9223372036854775811 9223372036854775812 9223372036854775813
+    9223372036854775814 9223372036854775815 why
+def failureAtBoth : Proof (Failure -> Prod Failure RunEffect) := fun why =>
+  pair (readFailure (simCurrent (errorWord why) 0 0 0 0 flagNo))
+    (eventEffect (simDecide (simPoint (errorWord why) 0 0 0 0 flagNo) 0 flagNo flagNo))
+def everyFailure : Proof ((why : Failure) -> Path (Prod Failure RunEffect)
+  (failureAtBoth why) (pair why (deniedEffect why))) := fun why =>
+  fold (fun f => Path (Prod Failure RunEffect) (failureAtBoth f) (pair f (deniedEffect f)))
+    (refl (failureAtBoth gone)) (refl (failureAtBoth denied))
+    (refl (failureAtBoth unsupported)) (refl (failureAtBoth hidden))
+    (refl (failureAtBoth unbound)) (refl (failureAtBoth changed))
+    (refl (failureAtBoth timeout)) why

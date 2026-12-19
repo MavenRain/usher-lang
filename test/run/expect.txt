@@ -1,0 +1,8 @@
+widen.lang CUBE_TYPE escapeAllowed
+wrap.lang CUBE_TYPE wrappedPointer
+forged.lang CUBE_TYPE reservedIssue
+alias.lang CUBE_TYPE reuseTicket
+moved.lang CUBE_TYPE sameSlot
+split.lang CUBE_TYPE twoCalls
+reply.lang CUBE_TYPE assumeReceipt
+free.lang CUBE_TYPE freeRefusal

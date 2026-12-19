@@ -1,0 +1,27 @@
+-- No primitive, no enqueue. The local use is still spent.
+def noPrimitive : Proof ((detached ready : Flag) -> Path Nat
+  (simDecide 0 0 detached ready) 3) := fun detached ready => refl 3
+def atOnePoint : Proof (Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (simDecide 0 1 flagNo flagYes)
+    (pair (simDecide 0 1 flagYes flagYes)
+      (pair (simDecide 0 2 flagNo flagNo)
+        (simDecide 0 3 flagNo flagNo))))
+  (pair 8 (pair 6 (pair 6 6)))) := refl (pair 8 (pair 6 (pair 6 6)))
+def codedAttempt : Proof (Type 0) := Prod Nat (Prod Flag Flag)
+def observeAttempt : Proof (Nat -> codedAttempt) := fun code =>
+  pair (simCaller code) (pair (simSpent code) (simWrote code))
+def oneLoss : Proof (Flag -> codedAttempt) := fun wrote =>
+  pair 9 (pair flagYes wrote)
+def silentAndWritten : Proof (Path (Prod codedAttempt codedAttempt)
+  (pair (observeAttempt (simDecide 0 2 flagNo flagYes))
+    (observeAttempt (simDecide 0 3 flagNo flagYes)))
+  (pair (oneLoss flagNo) (oneLoss flagYes))) :=
+  refl (pair (oneLoss flagNo) (oneLoss flagYes))
+def refusedUse : Proof (Nat -> codedAttempt) := fun why =>
+  pair why (pair flagYes flagNo)
+def noFreeRefusal : Proof (Path (Prod codedAttempt (Prod codedAttempt codedAttempt))
+  (pair (observeAttempt (simDecide 0 0 flagNo flagYes))
+    (pair (observeAttempt (simDecide 0 1 flagNo flagNo))
+      (observeAttempt (simDecide 7 1 flagNo flagYes))))
+  (pair (refusedUse 3) (pair (refusedUse 6) (refusedUse 7)))) :=
+  refl (pair (refusedUse 3) (pair (refusedUse 6) (refusedUse 7)))

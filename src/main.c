@@ -6,6 +6,7 @@
 #include "front/check.h"
 #include "front/front.h"
 #include "front/lower.h"
+#include "run.h"
 #include "target.h"
 #include "store/store.h"
 
@@ -46,6 +47,7 @@ static int usage(FILE *err) {
         "       langc ir PROG\n"
         "       langc abi PROG\n"
         "       langc build PROG -o OUT [--runtime]\n"
+        "       langc build PROG -o OUT --run POLICY\n"
         "       langc --db FILE [--namespace NAME] COMMAND\n", err);
   return 2;
 }
@@ -62,6 +64,12 @@ static int find_command(const char *word, Command *out) {
 
 static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) {
   for (int i = 3; i < argc; i++) {
+    if (strcmp(argv[i], "--run") == 0) {
+      if (opt->entry || i + 1 == argc)
+        return diag_fail(diag, "USAGE", NULL, "expected one --run POLICY");
+      opt->entry = argv[++i];
+      continue;
+    }
     int is_out = strcmp(argv[i], "-o") == 0 && i + 1 < argc;
     int is_runtime = strcmp(argv[i], "--runtime") == 0;
     if (!is_out && !is_runtime) return diag_fail(diag, "USAGE", NULL, "unknown build argument '%s'", argv[i]);
@@ -69,6 +77,8 @@ static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) 
     opt->runtime |= is_runtime;
     i += is_out;
   }
+  if (opt->entry && opt->runtime)
+    return diag_fail(diag, "USAGE", NULL, "--run cannot take --runtime");
   return opt->out_path != NULL ? 1 : diag_fail(diag, "USAGE", NULL, "build needs -o OUT");
 }
 
@@ -139,6 +149,8 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
   IrProgram prog;
   if (!check_program(arena, &decls, &machine, diag)) return 1;
   if (!lower_program(&machine, &prog)) return 1;
+  if (opt->command == CMD_BUILD && opt->entry)
+    return build_run(arena, &prog, opt->entry, opt->out_path, diag);
   if (arena->limit_bytes - arena->used_bytes < ((size_t)16 << 20))
     return diag_fail(diag, "SAFETY_BOUND", NULL, "insufficient evaluation space") + 1;
   switch (opt->command) {

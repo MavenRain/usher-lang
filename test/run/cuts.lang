@@ -1,0 +1,29 @@
+-- Project from the actual S8 histories. Retain the complete route
+-- here, even though the wire can only tell which kind it is when
+-- there is no sole recipient.
+def WireFacts : Proof (Type 0) := Prod Route (Prod Epoch (Prod Flag (Option RunId)))
+def factsAt : Proof (Hist -> WireFacts) := fun h =>
+  pair (focused h) (pair (epochOf (end h))
+    (onOption Target (Prod Flag (Option RunId)) (pair flagNo none)
+      (fun t => pair (isLive (liveMap (end h)) t) (runAt t h)) (sole (focused h))))
+def atVisit : Proof (Scenario -> WireFacts) := fun visit =>
+  factsAt (decisionCut (fst visit))
+def firstView : Proof WireFacts :=
+  pair (single (target (provider 1) (endpoint 2) (incarnation 3)))
+    (pair (epoch 2) (pair flagYes (some (runId 5))))
+def issueFacts : Proof (Path (Prod WireFacts (Prod WireFacts (Option Literal)))
+  (pair (factsAt (callStart (fst ordinary)))
+    (pair (atVisit ordinary) (decodeLiteral observedBytes)))
+  (pair firstView (pair firstView (some requestedDraft)))) :=
+  refl (pair firstView (pair firstView (found Literal requestedDraft)))
+def laterViews : Proof (List WireFacts) :=
+  cons (pair (single chosenPane) (pair (epoch 4) (pair flagYes (some (runId 5)))))
+    (cons (pair (single (target (provider 1) (endpoint 2) (incarnation 4)))
+      (pair (epoch 4) (pair flagYes (some (runId 5)))))
+    (cons (pair field (pair (epoch 3) (pair flagNo none)))
+    (cons (pair broadcast (pair (epoch 3) (pair flagNo none)))
+    (cons (pair (single chosenPane) (pair (epoch 2) (pair flagYes none))) (nil WireFacts)))))
+def decisionFacts : Proof (Path (List WireFacts)
+  (cons (atVisit roundTripToA) (cons (atVisit reuseSlot)
+    (cons (atVisit toField) (cons (atVisit toBroadcast)
+      (cons (atVisit afterExit) (nil WireFacts)))))) laterViews) := refl laterViews

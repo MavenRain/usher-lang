@@ -1,0 +1,2 @@
+def assumeReceipt : Proof (Path Nat
+  (simCaller (simDecide 0 3 flagNo flagYes)) 8) := refl 8

@@ -1,0 +1,6 @@
+def printableWord : Proof (Path (Nat -> Flag) simAscii
+  (fun c => flagIf (natLe 32 c) (natLe c 126) flagNo)) := refl simAscii
+def byteEdges : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (simAscii 31) (pair (simAscii 32) (pair (simAscii 126) (simAscii 127))))
+  (pair flagNo (pair flagYes (pair flagYes flagNo)))) :=
+  refl (pair flagNo (pair flagYes (pair flagYes flagNo)))

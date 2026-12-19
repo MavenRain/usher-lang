@@ -1,0 +1,2 @@
+def sameSlot : Proof (Path Flag
+  (simGate 0 197121 5 0 2 262657 5 0 2 2 flagYes flagNo) flagYes) := refl flagYes

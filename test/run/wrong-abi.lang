@@ -1,0 +1,5 @@
+-- These definitions type-check. None has the draft policy ABI.
+def shortPolicy : Nat -> Flag := fun n => flagYes
+def returnsWord : Nat -> Nat -> Nat -> Nat -> Nat := fun a b c d => 1
+def wantsFlag : Nat -> Flag -> Nat -> Nat -> Flag := fun a b c d => b
+def justProof : Proof (Path Nat 1 1) := refl 1

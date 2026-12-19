@@ -1,0 +1,10 @@
+-- The high bit marks a failure. Its entire payload is the code.
+def failurePayload : Proof (Path (Nat -> Nat) simError
+  (fun raw => flagIf (natLe 9223372036854775808 raw)
+    (flagIf (natLe 9223372036854775809 raw)
+      (flagIf (natLe raw 9223372036854775815)
+        (natSub raw 9223372036854775808) 6) 6) 0)) := refl simError
+def failureEdges : Proof (Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (simError 9223372036854775808) (pair (simError 9223372036854775809)
+    (pair (simError 9223372036854775815) (simError 9223372036854775816))))
+  (pair 6 (pair 1 (pair 7 6)))) := refl (pair 6 (pair 1 (pair 7 6)))

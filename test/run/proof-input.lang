@@ -1,0 +1,4 @@
+-- A proof-only flag cannot decide the caller's policy.
+def asserted : Proof Flag := flagYes
+def viaProof : Nat -> Nat -> Nat -> Nat -> Flag :=
+  fun t r p n => asserted

@@ -1,0 +1,12 @@
+#ifndef USHER_RUN_H
+#define USHER_RUN_H
+
+#include "front/base.h"
+#include "ir.h"
+
+int build_run(Arena *arena, const IrProgram *user, const char *entry,
+              const char *path, Diag *diag);
+int write_run(const IrProgram *user, const char *entry, const IrProgram *provider,
+              FILE *module, Diag *diag);
+
+#endif

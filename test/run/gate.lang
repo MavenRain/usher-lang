@@ -1,0 +1,24 @@
+-- No shared use or invalid record can pass, for any target,
+-- pinned identifiers, epoch, recipient or live flag.
+def blockReuse : Proof ((t r p e u s q f d : Nat) -> (l : Flag) ->
+  Path (Prod Flag Flag)
+    (pair (simGate 0 t r p e u s q f d l flagYes)
+      (simGate 6 t r p e u s q f d l flagNo))
+    (pair flagNo flagNo)) :=
+  fun t r p e u s q f d l => refl (pair flagNo flagNo)
+def atDraft : Proof (Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Flag) :=
+  fun t r p e route live => simGate 0 197121 5 9 2 t r p e route live flagNo
+def pinsAtCut : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (atDraft 197121 5 9 2 2 flagYes)
+    (pair (atDraft 197121 5 0 2 2 flagYes)
+      (pair (atDraft 197121 5 8 2 2 flagYes)
+        (atDraft 197121 6 9 2 2 flagYes))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo flagNo)))
+def sameVisit : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (atDraft 197121 5 9 4 2 flagYes)
+    (pair (atDraft 262657 5 9 2 2 flagYes)
+      (pair (atDraft 197121 5 9 2 3 flagYes)
+        (atDraft 197121 5 9 2 2 flagNo))))
+  (pair flagNo (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo flagNo)))

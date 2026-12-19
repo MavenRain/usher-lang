@@ -1,0 +1,10 @@
+-- Exercise all four checked handlers together in a selected policy.
+def wordPolicy : Nat -> Nat -> Nat -> Nat -> Flag := fun t r p n =>
+  option flagNo (fun (sum : Nat) =>
+    option flagNo (fun (product : Nat) =>
+      option flagNo (fun (q : Nat) =>
+        option flagNo (fun (i : Fin 16777215) => natLe (indexOf i) q)
+          (checkedFin 16777215 t))
+        (checkedDiv product r))
+      (checkedMul sum p))
+    (checkedAdd 18446744073709551584 n)

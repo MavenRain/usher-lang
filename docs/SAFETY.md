@@ -83,7 +83,7 @@ destination. A join keeps only locals defined on both branches. The
 only return must end the outer block. Reject an invalid reference,
 load, trap, allocation, loop or missing return.
 
-The [Wasm writer](../src/wasm.c) emits no calls or memory. For a raw
+The [scalar writer](../src/wasm.c) emits no calls or memory. For a raw
 sum or product the range proof makes the machine result exact.
 Subtraction selects zero on underflow. For checked addition, unsigned
 wrap occurred exactly when the modular sum is smaller than the first
@@ -121,12 +121,18 @@ outside the typed ABI and has its own test.
   words in the writer. Check both branches within 65536 IR nodes per
   entry and 1048576 nodes per file. Limit block nesting to 96 and
   expression depth to 32. Each pending binary operation keeps at most
-  one earlier operand. Each primitive uses at most four more stack
-  words. Blocks join at the same stack depth. There are no backward
+  one earlier operand. Allow five more stack words for the primitive.
+  The multiplication test can hold the second operand, M, one and
+  two copies of the first operand while selecting a safe divisor.
+  Blocks join at the same stack depth. There are no backward
   jumps. Each node emits fewer than 64 instruction bytes. Entry headers,
   signatures, names and input guards add less than 1 KiB per entry.
   These limits keep section sizes within 32 bits. A result is one
   word or at most 20 decimal digits and a newline in the evaluator.
+
+The [run driver](RUN.md) adds a fixed page and calls checked entries
+and two external readers. See [its proof](LOWERING.md) for bounds
+on addresses, frames, calls and the private record.
 
 Compiler resource exhaustion and host I/O errors are diagnostics.
 The local bounds assume the stated host resources. They give no

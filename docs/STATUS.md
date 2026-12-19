@@ -10,6 +10,7 @@ S7 adds [embeddings and choice](EMBEDDING.md).
 S8 checks [tickets and literal input](AUTHORITY.md),
 [simulated delivery](DELIVERY.md), [reader exchange](READER.md),
 the [worked request](WORKED.md) and [finite observations](OBSERVATIONS.md).
+S9 builds a [simulated draft](RUN.md) as a core Wasm executable.
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -85,10 +86,17 @@ and proof that the value fits. Reopening a stored proof never
 recreates an issuer, ticket or continuation.
 
 The [entry checker](SAFETY.md) rejects unsafe programs before evaluation
-or lowering. Only bounded scalar entries reach Wasm. Checked arithmetic
+or lowering. Checked arithmetic
 and indexing give results the program can handle. The old overflowing
 definition fails to check. The [gate](VALIDATION.md) treats every trap
 as a failure.
+
+The Wasm `run` driver combines a bounded policy and checked
+provider entries. Two imports supply synthetic observations.
+The module spends on every attempt, including refusals and
+uncertain outcomes. It can insert one literal of up to 32 bytes.
+The [lowering proof](LOWERING.md) relates the checked decisions,
+private record and caller result to the emitted instructions.
 
 The store keeps resolved syntax, types and checked core terms.
 Use `--db` to add or replace definitions, rename a binding, query
@@ -132,7 +140,8 @@ open. The completed relation records ordinary views and outcomes.
 Only the affine operations can pass on a ticket or the book.
 The simulated decision gives no host guarantee.
 
-The first domain target is a core Wasm module exporting `run`.
-Native C11 source and a WASI 0.2 component follow. Execution proofs
+The first executable covers one simulated draft. Search, ranking
+and the other proof clients have no general executable lowering.
+Native C11 source and a WASI 0.2 component remain open. Execution proofs
 with a hash-based STARK and WHIR remain unimplemented. Prices,
 endpoints and registry publication wait for S14 and fresh approval.

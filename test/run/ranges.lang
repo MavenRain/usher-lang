@@ -1,0 +1,18 @@
+-- These are unsigned word comparisons. The two coordinates are
+-- a start and a byte count. The empty slice may end at the limit.
+def spanLaw : Proof (Path (Nat -> Nat -> Flag)
+  (simRange 16777215 255 255)
+  (fun off n => flagIf (natLe off 65536)
+    (flagIf (natLe n 32) (natLe n (natSub 65536 off)) flagNo) flagNo)) :=
+  refl (simRange 16777215 255 255)
+def noWrap : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (simRange 0 0 0 65536 0) (pair (simRange 0 0 0 65535 2)
+    (pair (simRange 0 0 0 18446744073709551615 1)
+      (simRange 0 0 0 0 18446744073709551615))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagYes (pair flagNo (pair flagNo flagNo)))
+def noTruncation : Proof (Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (simRange 16777216 0 0 0 0) (pair (simRange 0 256 0 0 0)
+    (pair (simRange 0 1 256 0 0) (simRange 0 0 1 0 0))))
+  (pair flagNo (pair flagNo (pair flagNo flagNo)))) :=
+  refl (pair flagNo (pair flagNo (pair flagNo flagNo)))

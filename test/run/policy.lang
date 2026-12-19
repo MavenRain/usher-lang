@@ -1,0 +1,5 @@
+-- Compiler policy tests. The full identity is (1, 2, 3).
+def exactDraft : Eq Flag (reviewThis 197121 5 0 29) flagYes := refl
+def sameSlotNewPane : Eq Flag (reviewThis 262657 5 0 29) flagNo := refl
+def panelWithoutRun : Eq Flag (reviewThis 197121 0 0 29) flagNo := refl
+def outsideRequest : Eq Flag (reviewThis 197121 5 0 30) flagNo := refl
