@@ -7,7 +7,8 @@ TinyCC builds the compiler and the C tests. Clang checks the sources
 with warnings as errors. The C driver records calls, results and
 diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
 inputs and expected answers beside that file. The separate S9
-pass writes `build/check/run.txt` in the same directory.
+pass writes `build/check/run.txt`. S10 keeps its own files
+and command log in `build/check/native/`.
 
 | Check | Current result |
 |---|---|
@@ -40,6 +41,9 @@ pass writes `build/check/run.txt` in the same directory.
 | Evaluator compared with Wasm | 3079 calls, 0 mismatches, 0 traps |
 | Wasm draft | 3 policies, 2015 results and traces, 0 mismatches, 0 traps |
 | Provider laws | 8 named refusals through files and SQLite |
+| Native scalar calls | 3091 comparisons across 17 modules and 61 entries |
+| Native draft | 3 policies, 2015 results and traces |
+| Direct writer limits | 3 boundary calls and 3 refusals |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
 Read [the kernel rules](KERNEL.md) and [entry safety](SAFETY.md) with
@@ -239,6 +243,57 @@ remaining page bytes and all 120 private record bytes.
 Reject an incorrect policy, a proof operand, an unsafe sibling
 and a wrong provider parameter type. A proof and unrelated user
 definitions named like private entries leave the module identical.
+
+## Native C11
+
+Run `make check-c11`. It first builds the fresh S9 controls.
+The [native tests](../test/native/check.c) compile and run the
+actual output three times. Use TinyCC, strict Clang at O2 and
+Clang at O1 with AddressSanitizer and UndefinedBehaviorSanitizer.
+Require both sanitizer runtimes on the instrumented drafts.
+The [compiler's own checks](NATIVE.md#before-output) also apply
+to each build.
+
+Check the generated source and its test host together with Clang
+before running them. A name match alone cannot check parameter
+types, return types or the size of the page. Build the actual
+executable from separate translation units.
+
+Inspect an unoptimized object with `nm -g -P`. Disable stack
+canaries and stack probes for this inspection alone. Check every
+definition and undefined name against the interface. The linked
+executables keep their normal runtime support. Optimizers may
+introduce library operations such as `memcpy`. These are separate
+from the two host readers. Check that extra proofs and user
+definitions with private names leave the draft source identical.
+Compare the scalar source with and without its added equalities.
+
+Repeat all 3079 scalar comparisons. Add [ten inputs](../test/native/calls.txt)
+for names, checked word arithmetic and the sixteenth argument.
+Two invalid Flags must fail in the typed evaluator and return
+zero in both raw interfaces. The [separate IR test](../test/native/bounds.c)
+reaches 4096 locals, expression depth 32 and block depth 96 in
+one function. Compare it with a [source reference](../test/native/deep.lang)
+on both flags and check raw rejection on a third word. Refuse
+one more local or one more level of either kind before output.
+Both writers also run the eleven [IR checks](../test/ir-check.c).
+
+Check the [native laws](../test/native/laws.lang) in the worked
+S9 context. Require all three [false claims](../test/native/expect.txt)
+to fail by declaration and code. Keep the output marker after a
+bad policy, proof input, unsafe sibling, invalid switch or I/O
+error. Test a missing validator, a runner reporting a trap and
+two compilers that produce no executable. Build a file starting
+with a dash in a directory with a space. An existing sibling
+ending in `.tmp` must survive a successful C build.
+
+Use the same provider interpreter, explicit expectations, 2015
+inputs and Wasm modules as in S9. The [C host](../test/native/host.c)
+starts one child per row from a parent that has never entered the
+program. It checks zero initialization, fills the page, replaces
+it during callbacks and tests reentry and repeat calls. Compare
+the complete traces and records, including both losses and all
+refusal paths above. See the [safety and preservation proof](NATIVE.md#why-the-translation-is-safe).
 
 ## Checked storage
 

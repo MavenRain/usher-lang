@@ -11,6 +11,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* The root has depth zero. C reserves one scratch slot per level. */
+#define IR_EXPR_LIMIT 32u
+
 typedef enum {
   IR_SCALAR_NAT,
   IR_SCALAR_FLAG

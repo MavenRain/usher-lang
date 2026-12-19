@@ -10,6 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S10 hosted C11.** [Build the draft in C](docs/NATIVE.md).
+The generated program needs two readers. Try a lost reply
+and compare the private record with Wasm. You can also emit
+the scalar entries as functions with no host calls.
+
 **S9 core Wasm.** [Run a simulated draft](docs/RUN.md).
 The module reads the current route and the facts at the decision.
 It checks the ticket and inserts the text only at the chosen pane.
@@ -79,6 +84,7 @@ without lattice assumptions.
 | Follow one request through readback | `make check-worked` | [Check the five intervening events](docs/WORKED.md#five-intervening-events). |
 | Compare what a caller and an auditor can see | `make check-protocol` | [Inspect the finite proofs](docs/OBSERVATIONS.md). |
 | Run a draft in Wasm | `make check-run` | [Try the checked policy and provider](docs/RUN.md#try-it). |
+| Compare native C11, Wasm and the evaluator | `make check-c11` | [Try the same draft in C](docs/NATIVE.md#try-it). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

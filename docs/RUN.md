@@ -6,6 +6,7 @@ and a draft, inspect the current route and try to insert the
 whole draft. Stop for review. There is no Enter, inference, live
 desktop access or retry. The model budget is zero calls and zero
 bytes. Neither budget exhaustion nor its choice of failure arises.
+The [native C11 target](NATIVE.md) uses the same wire and outcomes.
 
 ## Try it
 
@@ -57,8 +58,8 @@ types in both units, then includes the policy and ten provider
 entries with their helpers inlined. User names cannot replace
 the provider, driver or imports. The compiler validates the
 buffered module with `wasm-validate` before opening the output.
-Use only successful builds. An I/O failure during the final
-copy can leave an incomplete file.
+For a Wasm draft it copies to `FILE.tmp` and renames that file
+only after a successful close. Keep that sibling name free.
 
 `check`, `eval`, `ir` and `abi` still describe the source file.
 Plain `build` retains the scalar exports. The old `--runtime`

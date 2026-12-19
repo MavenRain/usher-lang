@@ -1,0 +1,28 @@
+-- Check the whole slice before computing any in-page address.
+def pageSlot : Proof (Nat -> Nat -> Nat -> Option (Fin 65536)) :=
+  fun off n i => flagIf (simRange 0 0 0 off n)
+    (flagIf (natLe n i) none
+      (onOption Nat (Option (Fin 65536)) none (fun j => checkedFin 65536 j)
+        (checkedAdd off i))) none
+
+-- Fix the issue target, both pins and epoch. At the decision use
+-- the new fields and the union of local and shared use.
+def NativeCut : Proof (Type 0) := Prod Flag FourEffects
+def stoppedCut : Proof NativeCut := pair flagNo nothingWritten
+def readyCut : Proof NativeCut := pair flagYes canWrite
+def linkedCut : Proof (Flag -> NativeCut) :=
+  fun g => pair g (fourDecisions flagNo g)
+def cutAt : Proof (Nat -> Nat -> Nat -> Nat -> Flag -> Flag -> NativeCut) :=
+  fun t r p e book shared => linkedCut
+    (simGate 0 197121 5 9 2 t r p e 2 flagYes (flagIf book flagYes shared))
+
+-- The two byte observations are the payload, if present, and
+-- the untouched suffix of the page after the last callback.
+def NativeLog : Proof (Type 0) := Prod RunEffect (Prod (Option Bytes) Bytes)
+def logEvent : Proof (Nat -> Bytes -> Bytes -> NativeLog) :=
+  fun event frozen tail => pair (eventEffect event)
+    (pair (flagIf (simWrote event) (found Bytes frozen) none) tail)
+def lossLog : Proof (Nat -> Bytes -> Bytes -> NativeLog) :=
+  fun mode => logEvent (simDecide 0 mode flagNo flagYes)
+def atEvents : Proof (Nat -> RunEffect) := fun raw =>
+  eventEffect (simDecide (simPoint raw 197121 5 9 2 flagYes) 1 flagNo flagYes)

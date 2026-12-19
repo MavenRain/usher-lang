@@ -1,0 +1,7 @@
+-- These scalar operations use the ordinary checked handlers.
+def mulBoundary : Eq Nat (switch 4294967295 4294967297) 18446744073709551615 := refl
+def mulTooLarge : Eq Nat (switch 4294967296 4294967296) 17 := refl
+def divZero : Eq Nat (main 18446744073709551615 0) 19 := refl
+def addTooLarge : Eq Nat (return' 18446744073709551615 1) 23 := refl
+def maxSum : Eq Nat (return' 18446744073709551614 1) 18446744073709551615 := refl
+def exactHalf : Eq Nat (main 18446744073709551615 2) 9223372036854775807 := refl

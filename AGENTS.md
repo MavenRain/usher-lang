@@ -1,4 +1,4 @@
-# Working on usher-lang (through S9)
+# Working on usher-lang (through S10)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
@@ -14,7 +14,8 @@ for S3, [finite observations](docs/CELLS.md) for S4, the
 the [worked request](docs/WORKED.md) and
 [finite observations of delivery](docs/OBSERVATIONS.md) for S8.
 Read the [core interface](docs/RUN.md) and
-[lowering proof](docs/LOWERING.md) for S9. Start with
+[lowering proof](docs/LOWERING.md) for S9. Read the [native
+interface and safety proof](docs/NATIVE.md) for S10. Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -39,6 +40,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-worked` | Check the worked request and its five intervening events through files and SQLite. |
 | `make check-protocol` | Check the five S8 observation clients, their finite bounds and their refusals through files and SQLite. |
 | `make check-run` | Check the provider and its laws. Compare the evaluator and the Wasm draft on synthetic inputs. |
+| `make check-c11` | Check generated C with TinyCC, strict Clang and sanitizers. Compare scalar and draft results with Wasm and evaluator controls. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
@@ -68,7 +70,7 @@ that do not exist yet.
 | S7 | Check [embeddings and choice](docs/EMBEDDING.md) on frozen evidence. Keep model calls outside proofs. |
 | S8 | Check tickets, gates, delivery obligations and reader exchange. Replay the worked request and its five intervening events. Check the [finite images](docs/OBSERVATIONS.md). |
 | S9 | [Run a simulated draft](docs/RUN.md) with checked provider code and two explicit imports in core Wasm. |
-| S10 | Emit native C11 source. |
+| S10 | [Emit hosted C11](docs/NATIVE.md) for scalars and the same simulated draft. |
 | S11 | Produce a WASI 0.2 component. |
 | S12 | Prove executions with a hash-based STARK and WHIR. |
 | S13 | Add `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp` and a token comparison with Python and Rust. |

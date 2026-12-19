@@ -18,8 +18,9 @@ FILE *trace;
 char out[524288], err[524288];
 unsigned failures;
 static unsigned compared, mismatches, evals, lowered, modules, entries;
-static int run_only;
-static const char scratch[] = "build/check/";
+static int run_only, native_only;
+#define NATIVE "build/check/native/"
+static const char *scratch = "build/check/";
 
 int fail(const char *format, ...) {
   va_list args;
@@ -56,8 +57,13 @@ int run(const char *input, const char **args, int status, const char *code) {
   posix_spawn_file_actions_t files;
   pid_t child;
   int rc, w;
-  const char *output = run_only ? "build/check/run-stdout.txt" : "build/check/stdout.txt";
-  const char *errors = run_only ? "build/check/run-stderr.txt" : "build/check/stderr.txt";
+  /* One row for each mode: full, --run, --c11. */
+  static const char *const captures[][2] = {
+    {"build/check/stdout.txt", "build/check/stderr.txt"},
+    {"build/check/run-stdout.txt", "build/check/run-stderr.txt"},
+    {NATIVE "stdout", NATIVE "stderr"}};
+  const char *const *capture = captures[native_only ? 2 : run_only ? 1 : 0];
+  const char *output = capture[0], *errors = capture[1];
   if (posix_spawn_file_actions_init(&files)) return fail("spawn init");
   rc = posix_spawn_file_actions_addopen(&files, 0, input ? input : "/dev/null", O_RDONLY, 0);
   if (!rc) rc = posix_spawn_file_actions_addopen(&files, 1, output, O_CREAT | O_TRUNC | O_WRONLY, 0600);
@@ -706,7 +712,7 @@ static int evaluate(Grid *g, const char *call, const char *want, int compare) {
   if (want) {
     evals++;
     if (!expected(call, want)) return 0;
-    store_eval(args + 3, want);
+    if (!native_only) store_eval(args + 3, want);
   }
   if (!compare) return 1;
   if (!scalar(out)) return fail("%s %s returned %s", g->source, call, out);
@@ -838,7 +844,10 @@ static int unsafe_wasm_op(const char *dump) {
   return 0;
 }
 
-static void module(const char *prefix, const char *source, const char *name, const char *tests) {
+typedef enum { FULL_GRID, NATIVE_WORDS } Examples;
+
+static void module(const char *prefix, const char *source, const char *name,
+                   const char *tests, Examples mode) {
   static char abi[sizeof out], ir[sizeof out];
   char wasm[256], calls[256], answers[256];
   snprintf(wasm, sizeof wasm, "%s%s-%s.wasm", scratch, prefix, name);
@@ -866,17 +875,28 @@ static void module(const char *prefix, const char *source, const char *name, con
       }
       entry += n + 1;
       entries++;
-      grid(&g, line + 5);
+      if (mode == FULL_GRID) grid(&g, line + 5);
     }
     if (*entry) fail("missing IR for %s in %s", entry, source);
     lowered++;
     examples(&g, name, tests, abi);
+    if (mode == NATIVE_WORDS) {
+      /* eval takes typed flags. Both raw ABIs return zero instead. */
+      const char *bad[] = {"2", "18446744073709551615"};
+      for (unsigned i = 0; i < 2; i++) {
+        if (!CALL(2, "EVAL_ARGS", compiler, "eval", source, "simGate", bad[i])) break;
+        fprintf(g.calls, "simGate %s\n", bad[i]);
+        fputs("0\n", g.answers);
+        g.count++;
+      }
+    }
   } else fail("cannot open test files for %s", source);
   int ok = g.calls && !ferror(g.calls) && g.answers && !ferror(g.answers);
   if (g.calls && fclose(g.calls)) ok = 0;
   if (g.answers && fclose(g.answers)) ok = 0;
   if (!ok) { fail("saving test calls for %s", source); return; }
   compare(&g, calls, answers, wasm);
+  if (native_only) native_scalar(source, abi, calls, answers, g.count);
   printf("  %s: %u comparisons\n", source, g.count);
 }
 
@@ -910,10 +930,10 @@ static void suite(const char *root, const char *tests, unsigned min) {
     name[n - 5] = 0;
     if (!OK(compiler, "check", path) || !expected(path, "ok\n")) continue;
     count++;
-    store_program(path, !tests);
+    if (!native_only) store_program(path, !tests);
     if (tests) {
       const char *slash = strrchr(root, '/');
-      module(slash ? slash + 1 : root, path, name, tests);
+      module(slash ? slash + 1 : root, path, name, tests, FULL_GRID);
     } else {
       if (OK(compiler, "abi", path)) expected(path, "");
       if (OK(compiler, "ir", path)) expected(path, "");
@@ -1098,6 +1118,25 @@ static void review(void) {
   if (failures == before) puts("review regressions: passed");
 }
 
+static void native(void) {
+  const char *words[] = {"test/native/words.lang", "test/native/word-laws.lang", NULL};
+  scratch = NATIVE;
+  if (!assemble(NATIVE "words.lang", words) ||
+      !OK(compiler, "check", NATIVE "words.lang") || !expected("native words", "ok\n")) return;
+  suite("examples", "test/eval/expect.txt", 10);
+  suite("test/safety", "test/safety/calls.txt", 6);
+  if (evals != 88 || modules != 16 || entries != 56 || compared != 3079)
+    fail("incomplete S9 scalar grid");
+  /* The native words add 10 evaluations, 1 module, 5 entries and 12 comparisons. */
+  module("native", NATIVE "words.lang", "words", "test/native/calls.txt", NATIVE_WORDS);
+  if (evals != 98 || modules != 17 || entries != 61 || compared != 3091 || mismatches)
+    fail("incomplete native scalar comparisons");
+  if (failures) return;
+  printf("C11: %u scalar modules, %u entries, %u comparisons including 2 invalid flags\n",
+         modules, entries, compared);
+  native_checks();
+}
+
 int main(int argc, char **argv) {
   int cell_only = argc >= 2 && !strcmp(argv[1], "--cells");
   int terminal_only = argc >= 2 && !strcmp(argv[1], "--terminal");
@@ -1109,8 +1148,9 @@ int main(int argc, char **argv) {
   int worked_only = argc >= 2 && !strcmp(argv[1], "--worked");
   int protocol_only = argc >= 2 && !strcmp(argv[1], "--protocol");
   run_only = argc >= 2 && !strcmp(argv[1], "--run");
+  native_only = argc >= 2 && !strcmp(argv[1], "--c11");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
-                delivery_only || reader_only || worked_only || protocol_only || run_only ||
+                delivery_only || reader_only || worked_only || protocol_only || run_only || native_only ||
                 (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
@@ -1124,6 +1164,7 @@ int main(int argc, char **argv) {
                 worked_only ? "build/check/worked.txt" :
                 protocol_only ? "build/check/protocol.txt" :
                 run_only ? "build/check/run.txt" :
+                native_only ? NATIVE "commands.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -1137,6 +1178,7 @@ int main(int argc, char **argv) {
     else if (worked_only) worked();
     else if (protocol_only) protocol();
     else if (run_only) executable();
+    else if (native_only) native();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");

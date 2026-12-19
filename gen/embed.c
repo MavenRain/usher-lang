@@ -19,13 +19,17 @@ static int embed(const char *name, const char *id, FILE *in, FILE *out) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 3 && !(argc == 4 && !strcmp(argv[3], "provider"))) {
-    fputs("usage: embed IN OUT [provider]\n", stderr);
+  static const char *const ids[] = {"provider", "driver", "host", "bridge"};
+  int known = argc == 3;
+  for (size_t i = 0; argc == 4 && !known && i < sizeof ids / sizeof ids[0]; i++)
+    known = !strcmp(argv[3], ids[i]);
+  if (!known) {
+    fputs("usage: embed IN OUT [provider|driver|host|bridge]\n", stderr);
     return 2;
   }
   FILE *in = fopen(argv[1], "rb");
   FILE *out = in == NULL ? NULL : fopen(argv[2], "wb");
-  int ok = out != NULL && embed(argv[1], argc == 4 ? "provider" : "domain", in, out);
+  int ok = out != NULL && embed(argv[1], argc == 4 ? argv[3] : "domain", in, out);
   if (in != NULL) fclose(in);
   if (out != NULL) ok = fclose(out) == 0 && ok;
   if (!ok) fprintf(stderr, "embed: cannot copy %s to %s\n", argv[1], argv[2]);

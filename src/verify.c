@@ -5,7 +5,6 @@
 
 #define LOCAL_LIMIT 4096u
 #define BLOCK_LIMIT 96u
-#define EXPR_LIMIT 32u
 #define NODE_LIMIT 65536u
 #define PROGRAM_LIMIT 1048576u
 
@@ -23,7 +22,7 @@ static void mark(Defined *d, uint32_t i) {
 }
 
 static int valid_expr(Budget *budget, const Defined *d, const IrExpr *e, unsigned depth) {
-  if (!e || !budget->remaining || depth > EXPR_LIMIT) return 0;
+  if (!e || !budget->remaining || depth > IR_EXPR_LIMIT) return 0;
   budget->remaining--;
   switch (e->kind) {
   case IR_EXPR_CONST:

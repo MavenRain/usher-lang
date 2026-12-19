@@ -1,0 +1,46 @@
+-- The view is an optional in-page byte address. No load is allowed
+-- at the end of an empty slice or just beyond a full slice.
+def pageEdges : Proof (Path (List (Option (Fin 65536)))
+  (cons (pageSlot 65536 0 0)
+    (cons (pageSlot 65504 32 0) (cons (pageSlot 65504 32 31)
+      (cons (pageSlot 65504 32 32) (cons (pageSlot 65505 32 0)
+        (cons (pageSlot 18446744073709551615 1 0) (nil (Option (Fin 65536)))))))))
+  (cons none (cons (some (fin 65536 65504)) (cons (some (fin 65536 65535))
+    (cons none (cons none (cons none (nil (Option (Fin 65536)))))))))) :=
+  refl (cons (pageSlot 65536 0 0)
+    (cons (pageSlot 65504 32 0) (cons (pageSlot 65504 32 31)
+      (cons (pageSlot 65504 32 32) (cons (pageSlot 65505 32 0)
+        (cons (pageSlot 18446744073709551615 1 0) (nil (Option (Fin 65536)))))))))
+
+-- Compare the gate itself, then the four complete effects. Include
+-- the request, dispatch, spent list and the ambient tape in each.
+def bothBooks : Proof ((book shared : Flag) -> Path NativeCut
+  (cutAt 197121 5 9 2 book shared)
+  (flagIf book stoppedCut (flagIf shared stoppedCut readyCut))) :=
+  fun book shared => flagIf book
+    (fun b => Path NativeCut (cutAt 197121 5 9 2 b shared)
+      (flagIf b stoppedCut (flagIf shared stoppedCut readyCut)))
+    (refl stoppedCut)
+    (flagIf shared (fun u => Path NativeCut (cutAt 197121 5 9 2 flagNo u)
+      (flagIf u stoppedCut readyCut)) (refl stoppedCut) (refl readyCut))
+def freshRoute : Proof (Path (Prod NativeCut (Prod NativeCut (Prod NativeCut NativeCut)))
+  (pair (cutAt 262657 5 9 2 flagNo flagNo)
+    (pair (cutAt 197121 6 9 2 flagNo flagNo)
+      (pair (cutAt 197121 5 8 2 flagNo flagNo) (cutAt 197121 5 9 3 flagNo flagNo))))
+  (pair stoppedCut (pair stoppedCut (pair stoppedCut stoppedCut)))) :=
+  refl (pair stoppedCut (pair stoppedCut (pair stoppedCut stoppedCut)))
+
+-- The host can replace the whole page. The payload still comes
+-- from the frozen slice. The part after the record stays as left.
+def payloadAtLoss : Proof ((frozen tail : Bytes) -> Path (Prod NativeLog NativeLog)
+  (pair (lossLog 2 frozen tail) (lossLog 3 frozen tail))
+  (pair (pair (lostEffect flagNo) (pair none tail))
+    (pair (lostEffect flagYes) (pair (some frozen) tail)))) :=
+  fun frozen tail => refl (pair (lossLog 2 frozen tail) (lossLog 3 frozen tail))
+def debitWithoutPrimitive : Proof ((d g : Flag) -> Path RunEffect
+  (eventEffect (simDecide 0 0 d g)) (deniedEffect unsupported)) :=
+  fun d g => refl (deniedEffect unsupported)
+def externalStatus : Proof (Path (Prod RunEffect RunEffect)
+  (pair (atEvents 18446744073709551615) (atEvents 9223372036854775815))
+  (pair (deniedEffect changed) (deniedEffect timeout))) :=
+  refl (pair (deniedEffect changed) (deniedEffect timeout))

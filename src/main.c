@@ -6,6 +6,7 @@
 #include "front/check.h"
 #include "front/front.h"
 #include "front/lower.h"
+#include "c11.h"
 #include "run.h"
 #include "target.h"
 #include "store/store.h"
@@ -28,6 +29,7 @@ typedef struct {
   int arg_count;
   const char *out_path;
   int runtime;
+  int c11;
 } Options;
 
 static const struct {
@@ -48,6 +50,7 @@ static int usage(FILE *err) {
         "       langc abi PROG\n"
         "       langc build PROG -o OUT [--runtime]\n"
         "       langc build PROG -o OUT --run POLICY\n"
+        "       langc build PROG -o OUT --c11 [--run POLICY]\n"
         "       langc --db FILE [--namespace NAME] COMMAND\n", err);
   return 2;
 }
@@ -64,6 +67,11 @@ static int find_command(const char *word, Command *out) {
 
 static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) {
   for (int i = 3; i < argc; i++) {
+    if (strcmp(argv[i], "--c11") == 0) {
+      if (opt->c11) return diag_fail(diag, "USAGE", NULL, "expected one --c11");
+      opt->c11 = 1;
+      continue;
+    }
     if (strcmp(argv[i], "--run") == 0) {
       if (opt->entry || i + 1 == argc)
         return diag_fail(diag, "USAGE", NULL, "expected one --run POLICY");
@@ -77,6 +85,8 @@ static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) 
     opt->runtime |= is_runtime;
     i += is_out;
   }
+  if (opt->c11 && opt->runtime)
+    return diag_fail(diag, "USAGE", NULL, "--c11 cannot take --runtime");
   if (opt->entry && opt->runtime)
     return diag_fail(diag, "USAGE", NULL, "--run cannot take --runtime");
   return opt->out_path != NULL ? 1 : diag_fail(diag, "USAGE", NULL, "build needs -o OUT");
@@ -149,10 +159,12 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
   IrProgram prog;
   if (!check_program(arena, &decls, &machine, diag)) return 1;
   if (!lower_program(&machine, &prog)) return 1;
-  if (opt->command == CMD_BUILD && opt->entry)
+  if (opt->command == CMD_BUILD && opt->entry && !opt->c11)
     return build_run(arena, &prog, opt->entry, opt->out_path, diag);
   if (arena->limit_bytes - arena->used_bytes < ((size_t)16 << 20))
     return diag_fail(diag, "SAFETY_BOUND", NULL, "insufficient evaluation space") + 1;
+  if (opt->c11)
+    return build_c11(&machine, &prog, opt->entry, opt->out_path);
   switch (opt->command) {
     case CMD_CHECK:
       puts("ok");

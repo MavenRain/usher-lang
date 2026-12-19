@@ -6,6 +6,7 @@
 #include "front/check.h"
 #include "front/front.h"
 #include "front/lower.h"
+#include "c11.h"
 #include "run.h"
 
 typedef uint64_t Word;
@@ -59,6 +60,15 @@ static int link_refusal(Arena *a, IrProgram policy, IrProgram provider) {
            !strcmp(d.code, "RUN_ABI") && !strcmp(d.def, "simGate") && ftell(f) == 0;
   if (fclose(f) || !ok) {
     fputs("expected RUN_ABI at simGate before writing\n", stderr);
+    return 0;
+  }
+  diag_init(&d);
+  f = tmpfile();
+  if (!f) return 0;
+  ok = !write_c11(&policy, "anyDraft", &provider, f, &d) && d.set &&
+       !strcmp(d.code, "RUN_ABI") && !strcmp(d.def, "simGate") && ftell(f) == 0;
+  if (fclose(f) || !ok) {
+    fputs("expected RUN_ABI at simGate before writing C\n", stderr);
     return 0;
   }
   return 1;
@@ -381,13 +391,13 @@ int main(int argc, char **argv) {
   Arena a;
   Diag d;
   IrProgram provider, policy;
-  if (argc != 2) return 2;
+  if (argc != 2 && !(argc == 3 && !strcmp(argv[2], "--c11"))) return 2;
   s.entry = argv[1];
   int words = !strcmp(s.entry, "wordPolicy");
   arena_init(&a, (size_t)1 << 30);
   diag_init(&d);
-  s.inputs = fopen("build/check/run.in", "w");
-  s.answers = fopen("build/check/run.answers", "w");
+  s.inputs = fopen(argc == 3 ? "build/check/native/run.in" : "build/check/run.in", "w");
+  s.answers = fopen(argc == 3 ? "build/check/native/run.answers" : "build/check/run.answers", "w");
   int ok = s.inputs && s.answers && load(&a, &d, &s.provider, "provider/simulator.lang", &provider) &&
            load(&a, &d, &s.policy, words ? "test/run/word.lang" : "provider/draft.lang", &policy);
   if (ok && !strcmp(s.entry, "anyDraft"))

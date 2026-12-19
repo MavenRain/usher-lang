@@ -1,0 +1,2 @@
+def changedToSuccess : Proof (Path RunEffect
+  (atEvents 18446744073709551615) acceptedEffect) := refl acceptedEffect

@@ -15,7 +15,7 @@ extern const unsigned char provider_source[];
 extern const size_t provider_source_len;
 extern char **environ;
 
-static int provider_program(Arena *arena, IrProgram *provider, Diag *diag) {
+int provider_program(Arena *arena, IrProgram *provider, Diag *diag) {
   DeclList list;
   Machine m;
   if (provider_source_len > SOURCE_MAX_BYTES)
@@ -30,7 +30,7 @@ static int provider_program(Arena *arena, IrProgram *provider, Diag *diag) {
 
 /* Validate the actual bytes before touching the destination. Feed a
    private stream directly to the pinned validator without a shell. */
-static int validate(FILE *module, Diag *diag) {
+int validate_module(FILE *module, Diag *diag) {
   char *args[] = {"wasm-validate", "--disable-mutable-globals", "--disable-multi-value",
                   "--disable-saturating-float-to-int", "--disable-sign-extension",
                   "--disable-bulk-memory", "--disable-reference-types", "--disable-simd", "-", NULL};
@@ -80,7 +80,7 @@ int build_run(Arena *arena, const IrProgram *user, const char *entry,
   if (!module) return diag_fail(diag, "IO", NULL, "cannot buffer module") + 2;
   int status = 0;
   if (!write_run(user, entry, &provider, module, diag)) status = ferror(module) ? 2 : 1;
-  else if (!validate(module, diag) || !publish(module, path, diag)) status = 2;
+  else if (!validate_module(module, diag) || !publish(module, path, diag)) status = 2;
   if (fclose(module) && !status)
     return diag_fail(diag, "IO", NULL, "cannot close module") + 2;
   return status;

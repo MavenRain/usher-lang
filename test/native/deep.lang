@@ -1,0 +1,2 @@
+-- Observable reference for the separate direct IR boundary test.
+def deepLimit : Flag -> Nat := fun f => flagIf f 32 18446744073709551615

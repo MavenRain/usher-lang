@@ -11,6 +11,7 @@ S8 checks [tickets and literal input](AUTHORITY.md),
 [simulated delivery](DELIVERY.md), [reader exchange](READER.md),
 the [worked request](WORKED.md) and [finite observations](OBSERVATIONS.md).
 S9 builds a [simulated draft](RUN.md) as a core Wasm executable.
+S10 emits [hosted C11](NATIVE.md) for the scalar entries and draft.
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -98,6 +99,12 @@ uncertain outcomes. It can insert one literal of up to 32 bytes.
 The [lowering proof](LOWERING.md) relates the checked decisions,
 private record and caller result to the emitted instructions.
 
+The [C writer](../src/c11.c) uses the verified scalar IR.
+The native draft has a private book and one page per linked
+image. The compiler checks the actual source with TinyCC, strict
+Clang, ASan and UBSan before releasing it. See the [C safety
+argument](NATIVE.md#why-the-translation-is-safe) and [comparisons](VALIDATION.md#native-c11).
+
 The store keeps resolved syntax, types and checked core terms.
 Use `--db` to add or replace definitions, rename a binding, query
 the graph, evaluate by name or SHA-256 hash and export one portable
@@ -142,6 +149,6 @@ The simulated decision gives no host guarantee.
 
 The first executable covers one simulated draft. Search, ranking
 and the other proof clients have no general executable lowering.
-Native C11 source and a WASI 0.2 component remain open. Execution proofs
+A WASI 0.2 component remains open. Execution proofs
 with a hash-based STARK and WHIR remain unimplemented. Prices,
 endpoints and registry publication wait for S14 and fresh approval.

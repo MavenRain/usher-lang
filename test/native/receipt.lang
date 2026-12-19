@@ -1,0 +1,2 @@
+def lostAsReceipt : Proof (Path RunEffect
+  (eventEffect (simDecide 0 3 flagNo flagYes)) acceptedEffect) := refl acceptedEffect

@@ -1,0 +1,2 @@
+def deepRight : Eq Nat (deepLimit flagYes) 32 := refl
+def deepDivisor : Eq Nat (deepLimit flagNo) 18446744073709551615 := refl

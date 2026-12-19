@@ -1,5 +1,6 @@
 /* Exercise the writer boundary independently of source admission. */
 #include "target.h"
+#include "c11.h"
 #include <string.h>
 
 static int check(IrProgram *prog, const char *what, int expected) {
@@ -20,6 +21,17 @@ static int check(IrProgram *prog, const char *what, int expected) {
   }
   if (out && fclose(out)) ok = 0;
   if (err && fclose(err)) ok = 0;
+  Diag d;
+  diag_init(&d);
+  out = tmpfile();
+  if (!out) return 0;
+  int accepted = write_c11(prog, NULL, NULL, out, &d);
+  long bytes = ftell(out);
+  if (fclose(out) || accepted != expected ||
+      (expected ? bytes <= 0 || d.set : bytes != 0 || !d.set || strcmp(d.code, "SAFETY_LOWER"))) {
+    fprintf(stderr, "FAIL C11 %s expected %d, got %d, bytes %ld\n", what, expected, accepted, bytes);
+    ok = 0;
+  }
   return ok;
 }
 

@@ -1,0 +1,3 @@
+receipt.lang CUBE_TYPE lostAsReceipt
+refund.lang CUBE_TYPE waiveSpend
+status.lang CUBE_TYPE changedToSuccess

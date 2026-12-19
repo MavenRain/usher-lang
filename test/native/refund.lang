@@ -1,0 +1,4 @@
+def withoutDebit : Proof RunEffect := fun t p b l =>
+  pair (pair (refused t unsupported) (quietTape t p b)) (snd b)
+def waiveSpend : Proof (Path RunEffect
+  (eventEffect (simDecide 0 0 flagNo flagYes)) withoutDebit) := refl withoutDebit

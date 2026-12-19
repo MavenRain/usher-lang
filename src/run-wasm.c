@@ -2,16 +2,11 @@
    can touch memory, call the two readers or access the private book.
    All decisions are checked scalar functions. See docs/RUN.md. */
 #include <string.h>
-#include "run.h"
+#include "run-link.h"
 #include "wasm.h"
 
 /* Type indices and function indices coincide. The final letter is
    the result. Nat and Flag both use i64 but have different contracts. */
-enum {
-  CURRENT, EVENTS, RUN, POLICY, RANGE, ASCII, OBSERVE, CHOOSE, POINT,
-  GATE, DECIDE, SPENT, WROTE, CALLER, FUNCTIONS
-};
-
 static const struct { const char *name, *shape; } abi[FUNCTIONS] = {
   {"current", "N"}, {"events", "NN"}, {"run", "NNNNNN"}, {NULL, "NNNNF"},
   {"simRange", "NNNNNF"}, {"simAscii", "NF"},
@@ -20,8 +15,6 @@ static const struct { const char *name, *shape; } abi[FUNCTIONS] = {
   {"simDecide", "NNFFN"}, {"simSpent", "NF"}, {"simWrote", "NF"},
   {"simCaller", "NN"}
 };
-
-typedef struct { const IrFunc *fn[FUNCTIONS]; } Link;
 
 static const IrFunc *resolve(const IrProgram *p, const char *name, const char *shape) {
   for (size_t i = 0; i < p->func_count; i++) {
@@ -216,26 +209,32 @@ static int driver(Sink *s, const void *arg) {
 }
 
 static int code(Sink *s, const void *arg) {
-  const Link *link = arg;
+  const RunLink *link = arg;
   if (!put_uleb(s, FUNCTIONS - RUN) || !sized(s, driver, NULL)) return 0;
   for (unsigned i = POLICY; i < FUNCTIONS; i++)
     if (!sized(s, part_entry, link->fn[i])) return 0;
   return 1;
 }
 
+int link_run(const IrProgram *user, const char *entry, const IrProgram *provider,
+             RunLink *link, Diag *diag) {
+  if (!ir_valid(user) || !ir_valid(provider))
+    return diag_fail(diag, "SAFETY_LOWER", NULL, "invalid scalar program");
+  link->fn[POLICY] = resolve(user, entry, abi[POLICY].shape);
+  if (!link->fn[POLICY])
+    return diag_fail(diag, "RUN_POLICY", entry, "expected Nat -> Nat -> Nat -> Nat -> Flag");
+  for (unsigned i = RANGE; i < FUNCTIONS; i++) {
+    link->fn[i] = resolve(provider, abi[i].name, abi[i].shape);
+    if (!link->fn[i]) return diag_fail(diag, "RUN_ABI", abi[i].name, "invalid provider signature");
+  }
+  return 1;
+}
+
 int write_run(const IrProgram *user, const char *entry, const IrProgram *provider,
               FILE *module, Diag *diag) {
   Sink s = {module, 0, stderr};
-  Link link = {{NULL}};
-  if (!ir_valid(user) || !ir_valid(provider))
-    return diag_fail(diag, "SAFETY_LOWER", NULL, "invalid scalar program");
-  link.fn[POLICY] = resolve(user, entry, abi[POLICY].shape);
-  if (!link.fn[POLICY])
-    return diag_fail(diag, "RUN_POLICY", entry, "expected Nat -> Nat -> Nat -> Nat -> Flag");
-  for (unsigned i = RANGE; i < FUNCTIONS; i++) {
-    link.fn[i] = resolve(provider, abi[i].name, abi[i].shape);
-    if (!link.fn[i]) return diag_fail(diag, "RUN_ABI", abi[i].name, "invalid provider signature");
-  }
+  RunLink link = {{NULL}};
+  if (!link_run(user, entry, provider, &link, diag)) return 0;
   if (wasm_header(&s) && section(&s, SECTION_TYPE, types, NULL) &&
       section(&s, SECTION_IMPORT, imports, NULL) && section(&s, SECTION_FUNCTION, functions, NULL) &&
       section(&s, SECTION_MEMORY, memory, NULL) && section(&s, SECTION_GLOBAL, globals, NULL) &&

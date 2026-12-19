@@ -4,6 +4,8 @@
 #include "front/base.h"
 #include "ir.h"
 
+int provider_program(Arena *arena, IrProgram *provider, Diag *diag);
+int validate_module(FILE *module, Diag *diag);
 int build_run(Arena *arena, const IrProgram *user, const char *entry,
               const char *path, Diag *diag);
 int write_run(const IrProgram *user, const char *entry, const IrProgram *provider,

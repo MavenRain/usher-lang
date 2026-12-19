@@ -16,6 +16,9 @@ int refused_at(const char *path, const char *code, const char *subject);
 int assemble(const char *path, const char *const *parts);
 int run_sources(void);
 void run_modules(void);
+void native_checks(void);
+void native_scalar(const char *source, const char *abi, const char *calls,
+                   const char *answers, unsigned count);
 void store_tests(void);
 int terminal_sources(void);
 int search_sources(void);

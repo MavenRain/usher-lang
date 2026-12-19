@@ -1,0 +1,11 @@
+-- Exercise C keywords, punctuation, a provider name, a driver
+-- name and all sixteen argument positions in the scalar ABI.
+def switch : Nat -> Nat -> Nat := fun a b =>
+  option 17 (fun (x : Nat) => x) (checkedMul a b)
+def main : Nat -> Nat -> Nat := fun a b =>
+  option 19 (fun (x : Nat) => x) (checkedDiv a b)
+def return' : Nat -> Nat -> Nat := fun a b =>
+  option 23 (fun (x : Nat) => x) (checkedAdd a b)
+def simGate : Flag -> Nat := fun f => flagIf f 11 7
+def usher_run : (a b c d e f g h i j k l m n o p : Nat) -> Nat :=
+  fun a b c d e f g h i j k l m n o p => p
