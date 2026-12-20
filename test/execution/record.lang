@@ -1,0 +1,19 @@
+-- Record only the calls the run made. The events argument is the
+-- selected current answer. A missing reply leaves the log unfinished.
+def closeDecision : Proof (DecisionFacts -> HostView) := fun cut =>
+  decisionView (snd (snd (snd cut))) (fst (snd (snd cut))) (fst (snd cut))
+def afterEvents : Proof (ReadFacts -> LastAnswer -> MachineLog) := fun i b =>
+  wireProjection (twoReads i b)
+    (onOption (Result DecisionFacts) (Option HostView) none
+      (fun r => some (either (fun f => viewOf (deniedEffect f)) closeDecision r)) b)
+def afterCurrent : Proof (FirstAnswer -> LastAnswer -> MachineLog) := fun a b =>
+  onOption (Result ReadFacts) MachineLog
+    (wireProjection (cons (takeCurrent a) (nil MachineRead)) none)
+    (fun r => either
+      (fun f => wireProjection (cons (takeCurrent a) (nil MachineRead)) (some (quietStart f)))
+      (fun i => afterEvents i b) r) a
+def recordOnce : Proof (Flag -> Result FirstAnswer -> LastAnswer -> MachineLog) :=
+  fun entered a b => flagIf entered
+    (wireProjection (nil MachineRead) (some noJournal))
+    (either (fun f => wireProjection (nil MachineRead) (some (quietStart f)))
+      (fun r => afterCurrent r b) a)

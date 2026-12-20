@@ -1,0 +1,3 @@
+def unused : Proof (Path Nat 0 0) := refl 0
+def zeroCharge : Nat := 0
+def afterCharge : Nat -> Nat := fun y => natSub y zeroCharge

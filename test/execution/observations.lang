@@ -1,0 +1,24 @@
+-- A projection of the private evidence. A successful first answer is
+-- already checked and selected. At the second read keep the checked
+-- gate bit, detachment and primitive beside the observed facts.
+def ReadFacts : Proof (Type 0) := Prod WireFacts (Option PromptId)
+def DecisionFacts : Proof (Type 0) := Prod ReadFacts (Prod Flag (Prod Flag Primitive))
+def FirstAnswer : Proof (Type 0) := Option (Result ReadFacts)
+def LastAnswer : Proof (Type 0) := Option (Result DecisionFacts)
+def MachineRead : Proof (Type 0) := Sum FirstAnswer (Prod ReadFacts LastAnswer)
+def MachineLog : Proof (Type 0) := Prod (List MachineRead) (Prod Budget (Option HostView))
+def takeCurrent : Proof (FirstAnswer -> MachineRead) := fun a => inl a
+def takeEvents : Proof (ReadFacts -> LastAnswer -> MachineRead) := fun i a => inr (pair i a)
+def chosenRead : Proof (ReadFacts -> FirstAnswer) := fun i =>
+  some (success ReadFacts i)
+def seenCut : Proof (ReadFacts -> Flag -> Flag -> Primitive -> LastAnswer) :=
+  fun e g d m => some (success DecisionFacts (pair e (pair g (pair d m))))
+def beginRead : Proof (FirstAnswer -> Result FirstAnswer) := success FirstAnswer
+def quietStart : Proof (Failure -> HostView) := fun f t p b l =>
+  pair (refused t f) (some (pair (nil TraceItem) (snd b)))
+def twoReads : Proof (ReadFacts -> LastAnswer -> List MachineRead) := fun i a =>
+  cons (takeCurrent (chosenRead i)) (cons (takeEvents i a) (nil MachineRead))
+def wireProjection : Proof (List MachineRead -> Option HostView -> MachineLog) :=
+  fun reads ending => pair reads (pair (pair 0 0) ending)
+def seenBoth : Proof (ReadFacts -> LastAnswer -> HostView -> MachineLog) :=
+  fun i a v => wireProjection (twoReads i a) (some v)

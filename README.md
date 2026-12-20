@@ -10,6 +10,12 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S12 execution proofs.** [Prove a recorded call](docs/EXECUTION.md).
+The verifier checks the program, recording and result without
+calling a reader. Even a lost reply has a proof. The caller still
+learns only that the outcome is uncertain. See the
+[security assumptions](docs/SECURITY.md) before using this experiment.
+
 **S11 WASI 0.2.** [Run the draft as a component](docs/COMPONENT.md).
 Supply the two readers in the [WIT world](component/world.wit).
 The component runs the same core Wasm bytes. Only the simulator
@@ -65,8 +71,7 @@ The checker verifies cubical proofs and rejects unsafe arithmetic
 before execution. Store checked definitions by hash, rename them and
 update their callers in one transaction. The evaluator and Wasm run
 the admitted scalar entries. Search, ranking and the full delivery
-model also compute inside proofs. Live providers and execution
-proofs remain open.
+model also compute inside proofs. Live providers remain open.
 
 usher-lang will be a language for scripts that find, read and drive
 terminals. The [plan](docs/PLAN.md) requires the compiler to reject
@@ -91,6 +96,7 @@ without lattice assumptions.
 | Run a draft in Wasm | `make check-run` | [Try the checked policy and provider](docs/RUN.md#try-it). |
 | Compare native C11, Wasm and the evaluator | `make check-c11` | [Try the same draft in C](docs/NATIVE.md#try-it). |
 | Embed a draft with typed readers | `make check-component` | [Run the component in Wasmtime](docs/COMPONENT.md#try-it). |
+| Prove a completed call | `make check-execution` | [Verify the proof](docs/EXECUTION.md#try-it) without the trace or openings. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

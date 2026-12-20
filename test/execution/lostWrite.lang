@@ -1,0 +1,4 @@
+def lostWrite : Proof ((i e : ReadFacts) -> Path MachineLog
+  (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostAfter))
+  (seenBoth i (seenCut e flagYes flagNo lostAfter) (viewOf (lostEffect flagNo)))) :=
+  fun i e => refl (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostAfter))

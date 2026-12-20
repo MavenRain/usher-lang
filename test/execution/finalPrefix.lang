@@ -1,0 +1,4 @@
+def finalPrefix : Proof ((i : ReadFacts) -> Path MachineLog
+  (recordOnce flagNo (beginRead (chosenRead i)) none)
+  (wireProjection (twoReads i none) (some (viewOf (deniedEffect timeout))))) :=
+  fun i => refl (recordOnce flagNo (beginRead (chosenRead i)) none)

@@ -1,0 +1,4 @@
+def freeEvents : Proof ((i : ReadFacts) -> (f : Failure) -> Path MachineLog
+  (recordOnce flagNo (beginRead (chosenRead i)) (some (failure DecisionFacts f)))
+  (seenBoth i (some (failure DecisionFacts f)) (quietStart f))) :=
+  fun i f => refl (recordOnce flagNo (beginRead (chosenRead i)) (some (failure DecisionFacts f)))

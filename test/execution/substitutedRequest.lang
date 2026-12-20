@@ -1,0 +1,4 @@
+def substitutedRequest : Proof ((i j : ReadFacts) -> Path (List MachineRead)
+  (fst (recordOnce flagNo (beginRead (chosenRead i)) none))
+  (cons (takeCurrent (chosenRead i)) (cons (takeEvents j none) (nil MachineRead)))) :=
+  fun i j => refl (fst (recordOnce flagNo (beginRead (chosenRead i)) none))

@@ -1,0 +1,5 @@
+def extraBudget : Proof ((i e : ReadFacts) -> Path Budget
+  (fst (snd (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo acknowledged))))
+  (pair 1 0)) :=
+  fun i e => refl (fst (snd (recordOnce flagNo (beginRead (chosenRead i))
+    (seenCut e flagYes flagNo acknowledged))))

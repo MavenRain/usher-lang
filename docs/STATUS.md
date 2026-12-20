@@ -13,6 +13,7 @@ the [worked request](WORKED.md) and [finite observations](OBSERVATIONS.md).
 S9 builds a [simulated draft](RUN.md) as a core Wasm executable.
 S10 emits [hosted C11](NATIVE.md) for the scalar entries and draft.
 S11 wraps the same draft module in a [WASI 0.2 component](COMPONENT.md).
+S12 adds [execution proofs](EXECUTION.md) for all three targets.
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -112,6 +113,17 @@ The [component tests](VALIDATION.md#wasi-02-component) check
 the WIT surface and the nested module. They run all three policies
 in Wasmtime, including refusals and lost replies.
 
+The offline prover and verifier use one recording format. The
+public inputs are the program hash and two commitments. The
+prover checks a completed scalar call or draft, including the
+checked provider, reader order, private decision and caller result.
+A refusal has a proof. A waiting callback has no final result.
+The [STARK with WHIR](ARGUMENT.md) includes the SHA3-384 openings
+in its constraints. The [security argument](SECURITY.md) gives
+conditional zero knowledge and post-quantum bounds. The proof
+only checks consistency with recorded data. See the
+[validation cases](VALIDATION.md#execution-proofs).
+
 The store keeps resolved syntax, types and checked core terms.
 Use `--db` to add or replace definitions, rename a binding, query
 the graph, evaluate by name or SHA-256 hash and export one portable
@@ -156,5 +168,7 @@ The simulated decision gives no host guarantee.
 
 The first executable covers one simulated draft. Search, ranking
 and the other proof clients have no general executable lowering.
-Execution proofs with a hash-based STARK and WHIR remain unimplemented. Prices,
-endpoints and registry publication wait for S14 and fresh approval.
+Independent review of the execution argument and implementation
+remains open. No security level for the real hashes is certified.
+Tooling is S13. Prices, endpoints and registry publication wait
+for S14 and fresh approval.

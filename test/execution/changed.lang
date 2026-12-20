@@ -1,0 +1,2 @@
+def neutral : Nat := natSub 0 1
+def net : Nat -> Nat := fun x => natSub x neutral

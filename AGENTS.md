@@ -1,4 +1,4 @@
-# Working on usher-lang (through S11)
+# Working on usher-lang (through S12)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
@@ -16,7 +16,10 @@ the [worked request](docs/WORKED.md) and
 Read the [core interface](docs/RUN.md) and
 [lowering proof](docs/LOWERING.md) for S9. Read the [native
 interface and safety proof](docs/NATIVE.md) for S10. Read the
-[WIT interface and adapter proof](docs/COMPONENT.md) for S11. Start with
+[WIT interface and adapter proof](docs/COMPONENT.md) for S11.
+For S12 read the [execution format](docs/EXECUTION.md),
+[argument](docs/ARGUMENT.md) and [security analysis](docs/SECURITY.md).
+Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
@@ -29,7 +32,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 
 | Command | Expected result |
 |---|---|
-| `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
+| `make build` | TinyCC builds `build/langc`, `build/fronttool` and `build/execution`. |
 | `build/langc check test/cube/ticket.lang` | The ticket transport laws check. |
 | `build/langc check formers/cells.lang` | The cell and dual laws, finite contexts and report quotient check. |
 | `make check-terminal` | Check the simulator and its clients, including refusals through files and SQLite. |
@@ -43,6 +46,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-run` | Check the provider and its laws. Compare the evaluator and the Wasm draft on synthetic inputs. |
 | `make check-c11` | Check generated C with TinyCC, strict Clang and sanitizers. Compare scalar and draft results with Wasm and evaluator controls. |
 | `make check-component` | Validate the WIT world and the embedded core. Compare the component in Wasmtime with the evaluator, core Wasm and C11. |
+| `make check-execution` | Check private synthetic recordings against the three targets. Prove completed calls and reject altered proofs and openings. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc --db build/prices.db add examples/entries.lang` | A fresh store accepts 12 definitions. |
@@ -74,7 +78,7 @@ that do not exist yet.
 | S9 | [Run a simulated draft](docs/RUN.md) with checked provider code and two explicit imports in core Wasm. |
 | S10 | [Emit hosted C11](docs/NATIVE.md) for scalars and the same simulated draft. |
 | S11 | Wrap the same executable in a [WASI 0.2 component](docs/COMPONENT.md). |
-| S12 | Prove executions with a hash-based STARK and WHIR. |
+| S12 | [Prove recorded executions](docs/EXECUTION.md) with a hash-based STARK and WHIR. Keep traces and openings private. |
 | S13 | Add `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp` and a token comparison with Python and Rust. |
 | S14 | Prepare discovery, pricing and funding files. Offer one paid endpoint and measure usage. |
 

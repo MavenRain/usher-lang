@@ -1,0 +1,4 @@
+def repeatJournal : Proof ((a : Result FirstAnswer) -> (b : LastAnswer) -> Path MachineLog
+  (recordOnce flagYes a b)
+  (wireProjection (nil MachineRead) (some (quietStart changed)))) :=
+  fun a b => refl (recordOnce flagYes a b)

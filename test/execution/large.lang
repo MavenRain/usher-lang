@@ -1,0 +1,19 @@
+-- A balanced admitted expression with 1022 divisions. The final
+-- entry forces the next power of two in the proof.
+def crushOne : Nat -> Nat := fun n => natSub (natDiv n 3) (natDiv n 5)
+def crushTwo : Nat -> Nat := fun n =>
+  natSub (natDiv (crushOne n) 3) (natDiv (crushOne n) 5)
+def crushThree : Nat -> Nat := fun n =>
+  natSub (natDiv (crushTwo n) 3) (natDiv (crushTwo n) 5)
+def crushFour : Nat -> Nat := fun n =>
+  natSub (natDiv (crushThree n) 3) (natDiv (crushThree n) 5)
+def crushFive : Nat -> Nat := fun n =>
+  natSub (natDiv (crushFour n) 3) (natDiv (crushFour n) 5)
+def crushSix : Nat -> Nat := fun n =>
+  natSub (natDiv (crushFive n) 3) (natDiv (crushFive n) 5)
+def crushSeven : Nat -> Nat := fun n =>
+  natSub (natDiv (crushSix n) 3) (natDiv (crushSix n) 5)
+def crushEight : Nat -> Nat := fun n =>
+  natSub (natDiv (crushSeven n) 3) (natDiv (crushSeven n) 5)
+def crushNine : Nat -> Nat := fun n =>
+  natSub (natDiv (crushEight n) 3) (natDiv (crushEight n) 5)

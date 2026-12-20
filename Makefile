@@ -28,11 +28,20 @@ COMPONENT_TESTS = build/component-host build/component-checked
 GATE_LINK = $(filter %.o,$(SQLITE_LIBS)) $(GATE) $(filter-out %.o,$(SQLITE_LIBS))
 FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$(FRONT)) $(CUBE)
 HEADERS = $(wildcard src/*.h src/front/*.h src/cube/*.h src/store/*.h)
+PROOF = $(filter-out src/proof/main.c,$(wildcard src/proof/*.c))
+PROOF += src/run.c src/run-wasm.c src/component.c $(FRONT) $(CUBE) $(TARGET) src/store/hash.c
+PROOF += build/domain.c build/provider.c build/adapter.c build/world.c
+PROOF_HEADERS = $(HEADERS) $(wildcard src/proof/*.h)
+PROOF_TESTS = $(wildcard test/execution/*.c)
+PROOF_DEPS = $(PROOF_TESTS) test/execution/fixtures.h test/component/edges.h $(PROOF) $(PROOF_HEADERS)
+PROOF_BINS = build/execution build/execution-test build/execution-crosscheck
 
 .PHONY: build check check-terminal check-search check-embedding check-authority check-delivery
 .PHONY: check-reader check-worked check-protocol check-run check-c11 check-component check-clang clean force-sqlite-flags
 
-build: build/langc build/fronttool
+.PHONY: check-execution
+
+build: build/langc build/fronttool build/execution
 
 build/sqlite.flags: force-sqlite-flags
 	@mkdir -p build
@@ -69,6 +78,15 @@ build/world.c: component/world.wit gen/embed.c
 
 build/langc: $(SRC) $(HEADERS) $(EMBEDDED) build/sqlite.flags $(SQLITE_DEPS)
 	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o build/langc $(SRC) $(EMBEDDED) $(SQLITE_LIBS)
+
+build/execution: src/proof/main.c $(PROOF) $(PROOF_HEADERS)
+	$(TCC) $(CFLAGS) -o $@ $(filter %.c,$^)
+
+build/execution-test: $(PROOF_DEPS)
+	$(TCC) $(CFLAGS) -o $@ $(filter %.c,$^)
+
+build/execution-crosscheck: $(PROOF_DEPS)
+	$(CC) $(CFLAGS) -Wextra -Wswitch-enum -O3 -o $@ $(filter %.c,$^)
 
 build/hash: test/hash.c src/store/hash.c src/store/hash.h
 	mkdir -p build
@@ -120,6 +138,7 @@ check-clang: $(EMBEDDED)
 	$(CC) $(CLANG_FLAGS) $(FRONT_TOOL)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(GATE) test/hash.c test/interval.c test/ir-check.c test/lower.c test/score.c
 	$(CC) $(CLANG_FLAGS) test/run/cases.c test/native/bounds.c test/component/fault.c
+	$(CC) $(CLANG_FLAGS) -Wvla -Wconversion -pedantic-errors src/proof/*.c $(PROOF_TESTS)
 
 check-terminal: build/langc build/gate
 	mkdir -p build/check
@@ -167,7 +186,21 @@ check-component: check-c11 $(COMPONENT_TESTS)
 	mkdir -p build/check/component
 	build/gate --component
 
-check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases $(COMPONENT_TESTS) check-clang
+# Reuse the exact recordings checked by the three backends. Also run
+# the C11 host on the extra packed controls from the component gate.
+define execution_checks
+mkdir -p build/check/execution
+$(TCC) -std=c11 -Wall -Werror -o build/check/execution/edges build/check/native/anyDraft.c test/native/host.c
+build/check/execution/edges batch < build/check/component/edges.in > build/check/execution/edges.out
+cmp build/check/component/edges.answers build/check/execution/edges.out
+build/execution-test
+build/execution-crosscheck proofs
+endef
+
+check-execution: check-component $(PROOF_BINS)
+	$(execution_checks)
+
+check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases $(COMPONENT_TESTS) check-clang $(PROOF_BINS)
 	rm -rf build/check
 	mkdir -p build/check
 	build/hash
@@ -182,6 +215,7 @@ check: build/langc build/fronttool build/gate build/hash build/interval build/sc
 	build/gate --c11
 	mkdir -p build/check/component
 	build/gate --component
+	$(execution_checks)
 
 clean:
 	rm -rf build

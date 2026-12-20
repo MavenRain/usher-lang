@@ -1,0 +1,88 @@
+-- A repeat or reentrant call makes no read and leaves no new journal.
+def closedSession : Proof ((a : Result FirstAnswer) -> (b : LastAnswer) ->
+  Path MachineLog (recordOnce flagYes a b)
+    (pair (nil MachineRead)
+      (pair (budget 0 0) (some (fun t p b l => pair (refused t changed) none))))) :=
+  fun a b => refl (recordOnce flagYes a b)
+
+-- A local refusal has an empty journal with the spent book unchanged.
+def blockedBeforeRead : Proof ((f : Failure) -> (b : LastAnswer) ->
+  Path MachineLog (recordOnce flagNo (failure FirstAnswer f) b)
+    (pair (nil MachineRead)
+      (pair (budget 0 0)
+        (some (fun t p b l => pair (refused t f) (some (pair (nil TraceItem) (snd b)))))))) :=
+  fun f b => refl (recordOnce flagNo (failure FirstAnswer f) b)
+
+-- A supplied later value cannot complete a missing earlier callback.
+def waitingReads : Proof ((i : ReadFacts) -> (b : LastAnswer) ->
+  Path (Prod MachineLog MachineLog)
+    (pair (recordOnce flagNo (beginRead none) b)
+      (recordOnce flagNo (beginRead (chosenRead i)) none))
+    (pair
+      (pair (cons (takeCurrent none) (nil MachineRead)) (pair (budget 0 0) none))
+      (pair (cons (takeCurrent (chosenRead i)) (cons (takeEvents i none) (nil MachineRead)))
+        (pair (budget 0 0) none)))) :=
+  fun i b => refl (pair (recordOnce flagNo (beginRead none) b)
+    (recordOnce flagNo (beginRead (chosenRead i)) none))
+
+-- Only a failure at events spends the use and records a dispatch.
+def failureBooks : Proof ((i : ReadFacts) -> (f : Failure) -> (b : LastAnswer) ->
+  Path (Prod MachineLog MachineLog)
+    (pair (recordOnce flagNo (beginRead (some (failure ReadFacts f))) b)
+      (recordOnce flagNo (beginRead (chosenRead i)) (some (failure DecisionFacts f))))
+    (pair
+      (pair (cons (takeCurrent (some (failure ReadFacts f))) (nil MachineRead))
+        (pair (budget 0 0)
+          (some (fun t p b l => pair (refused t f) (some (pair (nil TraceItem) (snd b)))))))
+      (pair (cons (takeCurrent (chosenRead i))
+          (cons (takeEvents i (some (failure DecisionFacts f))) (nil MachineRead)))
+        (pair (budget 0 0) (some (viewOf (deniedEffect f))))))) :=
+  fun i f b => refl (pair (recordOnce flagNo (beginRead (some (failure ReadFacts f))) b)
+    (recordOnce flagNo (beginRead (chosenRead i)) (some (failure DecisionFacts f))))
+
+-- The caller has one uncertain outcome. The host retains the original
+-- request argument, both replies, the entire dispatch and the debit.
+def lostDispatch : Proof ((i e : ReadFacts) -> Path (Prod MachineLog MachineLog)
+  (pair (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostBefore))
+    (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostAfter)))
+  (pair
+    (pair (cons (takeCurrent (chosenRead i))
+        (cons (takeEvents i (seenCut e flagYes flagNo lostBefore)) (nil MachineRead)))
+      (pair (budget 0 0) (some (viewOf (lostEffect flagNo)))))
+    (pair (cons (takeCurrent (chosenRead i))
+        (cons (takeEvents i (seenCut e flagYes flagNo lostAfter)) (nil MachineRead)))
+      (pair (budget 0 0) (some (viewOf (lostEffect flagYes))))))) :=
+  fun i e => refl (pair
+    (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostBefore))
+    (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo lostAfter)))
+
+def checkedDecision : Proof ((i e : ReadFacts) ->
+  Path (List MachineLog)
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo nonAtomic))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo acknowledged))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagNo flagNo acknowledged))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagYes acknowledged))
+      (nil MachineLog)))))
+    (cons
+      (pair (cons (takeCurrent (chosenRead i))
+          (cons (takeEvents i (seenCut e flagYes flagNo nonAtomic)) (nil MachineRead)))
+        (pair (budget 0 0) (some (viewOf (deniedEffect unsupported)))))
+    (cons
+      (pair (cons (takeCurrent (chosenRead i))
+          (cons (takeEvents i (seenCut e flagYes flagNo acknowledged)) (nil MachineRead)))
+        (pair (budget 0 0) (some (viewOf acceptedEffect))))
+    (cons
+      (pair (cons (takeCurrent (chosenRead i))
+          (cons (takeEvents i (seenCut e flagNo flagNo acknowledged)) (nil MachineRead)))
+        (pair (budget 0 0) (some (viewOf (deniedEffect changed)))))
+    (cons
+      (pair (cons (takeCurrent (chosenRead i))
+          (cons (takeEvents i (seenCut e flagYes flagYes acknowledged)) (nil MachineRead)))
+        (pair (budget 0 0) (some (viewOf (deniedEffect changed)))))
+      (nil MachineLog)))))) :=
+  fun i e => refl
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo nonAtomic))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagNo acknowledged))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagNo flagNo acknowledged))
+    (cons (recordOnce flagNo (beginRead (chosenRead i)) (seenCut e flagYes flagYes acknowledged))
+      (nil MachineLog)))))

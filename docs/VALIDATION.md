@@ -9,7 +9,8 @@ diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
 inputs and expected answers beside that file. The separate S9
 pass writes `build/check/run.txt`. The native and component
 passes keep separate files and command logs in `build/check/native/`
-and `build/check/component/`. Use only private synthetic inputs.
+and `build/check/component/`. Execution proofs use
+`build/check/execution/`. Use only private synthetic inputs.
 
 | Check | Current result |
 |---|---|
@@ -46,6 +47,9 @@ and `build/check/component/`. Use only private synthetic inputs.
 | Native draft | 3 policies, 2015 results and traces |
 | WASI 0.2 draft | 3 identical nested cores, 2015 results and traces plus 24 boundary cases, 0 mismatches, 0 traps |
 | Component laws | 7 named refusals in the checked model |
+| Execution laws | 6 laws, empty proof ABI and 7 named refusals |
+| Machine records | 12305 checks across the applicable targets |
+| Execution arguments | 124 scalar and 81 draft proofs from the comparison inputs, plus focused controls |
 | Direct writer limits | 3 boundary calls and 3 refusals |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
@@ -344,6 +348,52 @@ adapter storage. Compare the whole reconstructed record, both
 callback positions, the exact observation sent to `events`,
 attempts at reentry, the first result and the repeat. Missing
 or extra rows, traps and unexpected diagnostics fail the gate.
+
+## Execution proofs
+
+Run `make check-execution`. It runs the component and both
+earlier targets first. Use the resulting
+[recording](EXECUTION.md#try-it) to try the offline commands.
+There are no live readers. The execution driver records checker
+and CLI calls in `build/check/execution/commands.txt`. Its fresh
+session directory contains private synthetic proof products.
+
+Check the [six laws](../test/execution/laws.lang) over the
+recorded views and require an empty ABI. The seven false claims
+must fail with `CUBE_TYPE` at the named declaration. Include
+both pending reads, both failed reads, the two private outcomes
+of a lost reply, refusal on a closed session and zero model
+budget. A wait gives no completed proof.
+
+The TinyCC tests check hash vectors, field operations, direct
+polynomial evaluations, folds, repeated queries, authenticated
+paths, word operations and binding to dependencies. Compare the
+public circuit to the one with private inputs. On the receipt
+case there are 627503 rows including the two SHA3-384 commitments.
+Check 15 complete recordings and 60 changes. Exercise a complete proof
+and two wrong trace lengths through the command line. Reopen both
+commitments and check rejection under a different entry. Protect
+existing files.
+
+Read the [comparison inputs and answers](../test/execution/grid.c)
+from the preceding gates. Compare hosted C11 on the extra 24
+component boundaries too. Build the machine constraints for
+both scalar targets on 3091 cases and three direct controls.
+For the direct writer boundary use the checked `deepLimit` source
+reference. The separate S10 test checks the hand-built IR itself.
+For drafts use all three targets on the 2015 cases and 24 extra
+ones. Check the original typed and raw inputs, ordered callbacks,
+journal and result. Require every row and exact end of input.
+
+The optimized C cross-check proves one case for each scalar entry
+and target. For drafts take one per batch, target, stopping point,
+insertion bit and caller outcome present in these inputs. This gives
+205 proof checks, each with both openings. Separately prove the
+15 focused recordings, repeat the receipt with fresh secrets and
+prove the large division example on a larger domain. Change public
+fields, proof messages, Merkle paths, openings and lengths. Require
+the unmodified proof to pass again. These tests complement the
+[argument](ARGUMENT.md) and [security analysis](SECURITY.md).
 
 ## Checked storage
 

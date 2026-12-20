@@ -1,0 +1,5 @@
+def paidCurrent : Proof ((f : Failure) -> Path MachineLog
+  (recordOnce flagNo (beginRead (some (failure ReadFacts f))) none)
+  (wireProjection (cons (takeCurrent (some (failure ReadFacts f))) (nil MachineRead))
+    (some (viewOf (deniedEffect f))))) :=
+  fun f => refl (recordOnce flagNo (beginRead (some (failure ReadFacts f))) none)
