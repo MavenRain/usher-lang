@@ -14,9 +14,15 @@ CUBE += src/cube/embed.c src/cube/score.c src/cube/authority.c
 STORE = src/store/store.c src/store/db.c src/store/graph.c src/store/query.c src/store/export.c src/store/encode.c src/store/decode.c src/store/hash.c
 NATIVE = src/c11.c src/c11-sample.c src/c11-gate.c
 EMBEDDED = build/domain.c build/provider.c build/driver.c build/host.c build/bridge.c
+EMBEDDED += build/adapter.c build/world.c
 WRITERS = $(TARGET) src/run-wasm.c src/c11.c build/driver.c
-SRC = src/main.c src/run.c src/run-wasm.c $(NATIVE) $(FRONT) $(CUBE) $(TARGET) $(STORE)
-GATE = test/gate.c test/store.c test/run/check.c test/native/check.c
+SRC = src/main.c src/run.c src/run-wasm.c src/component.c $(NATIVE) $(FRONT) $(CUBE) $(TARGET) $(STORE)
+GATE = test/gate.c test/store.c test/run/check.c test/native/check.c test/component/check.c
+WASMTIME_PREFIX ?= /opt/homebrew/opt/wasmtime
+COMPONENT_HOST = test/component/host.c test/component/values.c
+COMPONENT_DEPS = $(COMPONENT_HOST) test/component/values.h test/component/edges.h
+COMPONENT_LIBS = -L$(WASMTIME_PREFIX)/lib -lwasmtime
+COMPONENT_TESTS = build/component-host build/component-checked
 # The pinned TinyCC needs SQLite objects first to bind stat once.
 # Keep libraries after the sources that use them.
 GATE_LINK = $(filter %.o,$(SQLITE_LIBS)) $(GATE) $(filter-out %.o,$(SQLITE_LIBS))
@@ -24,7 +30,7 @@ FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$
 HEADERS = $(wildcard src/*.h src/front/*.h src/cube/*.h src/store/*.h)
 
 .PHONY: build check check-terminal check-search check-embedding check-authority check-delivery
-.PHONY: check-reader check-worked check-protocol check-run check-c11 check-clang clean force-sqlite-flags
+.PHONY: check-reader check-worked check-protocol check-run check-c11 check-component check-clang clean force-sqlite-flags
 
 build: build/langc build/fronttool
 
@@ -53,6 +59,14 @@ build/bridge.c: test/run-wasm.mjs gen/embed.c
 	mkdir -p build
 	$(TCC) -run gen/embed.c $< $@ bridge
 
+build/adapter.c: component/session.wat gen/embed.c
+	mkdir -p build
+	$(TCC) -run gen/embed.c $< $@ adapter
+
+build/world.c: component/world.wit gen/embed.c
+	mkdir -p build
+	$(TCC) -run gen/embed.c $< $@ world
+
 build/langc: $(SRC) $(HEADERS) $(EMBEDDED) build/sqlite.flags $(SQLITE_DEPS)
 	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o build/langc $(SRC) $(EMBEDDED) $(SQLITE_LIBS)
 
@@ -68,8 +82,18 @@ build/gate: $(GATE) test/commands.h build/sqlite.flags $(SQLITE_DEPS)
 	mkdir -p build
 	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o $@ $(strip $(GATE_LINK))
 
-build/run-cases: test/run/cases.c $(FRONT) $(CUBE) $(WRITERS) build/domain.c $(HEADERS)
+build/run-cases: test/run/cases.c test/component/edges.h $(FRONT) $(CUBE) $(WRITERS) build/domain.c $(HEADERS)
 	$(TCC) $(CFLAGS) -o $@ $(filter %.c,$^)
+
+build/component-host: $(COMPONENT_DEPS)
+	mkdir -p build
+	$(TCC) -std=c11 -Wall -Werror -I$(WASMTIME_PREFIX)/include -o $@ $(COMPONENT_HOST) $(COMPONENT_LIBS)
+
+build/component-checked: $(COMPONENT_DEPS)
+	mkdir -p build
+	$(CC) -std=c11 -Wall -Wextra -Werror -pedantic-errors -Wconversion -Wvla -Wswitch-enum \
+	  -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -isystem $(WASMTIME_PREFIX)/include \
+	  -o $@ $(COMPONENT_HOST) $(COMPONENT_LIBS)
 
 build/interval: test/interval.c src/cube/interval.c src/front/base.c $(HEADERS)
 	mkdir -p build
@@ -95,7 +119,7 @@ check-clang: $(EMBEDDED)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(SRC) $(EMBEDDED)
 	$(CC) $(CLANG_FLAGS) $(FRONT_TOOL)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(GATE) test/hash.c test/interval.c test/ir-check.c test/lower.c test/score.c
-	$(CC) $(CLANG_FLAGS) test/run/cases.c test/native/bounds.c
+	$(CC) $(CLANG_FLAGS) test/run/cases.c test/native/bounds.c test/component/fault.c
 
 check-terminal: build/langc build/gate
 	mkdir -p build/check
@@ -139,7 +163,11 @@ check-c11: check-run build/ir-check build/native-bounds
 	mkdir -p build/check/native
 	build/gate --c11
 
-check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases check-clang
+check-component: check-c11 $(COMPONENT_TESTS)
+	mkdir -p build/check/component
+	build/gate --component
+
+check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases $(COMPONENT_TESTS) check-clang
 	rm -rf build/check
 	mkdir -p build/check
 	build/hash
@@ -152,6 +180,8 @@ check: build/langc build/fronttool build/gate build/hash build/interval build/sc
 	build/gate --run
 	mkdir -p build/check/native
 	build/gate --c11
+	mkdir -p build/check/component
+	build/gate --component
 
 clean:
 	rm -rf build

@@ -1,0 +1,4 @@
+def injectTimeout : Proof (Path ReadViews
+  (atBothReads (badWord (errorWord timeout)))
+  (pair timeout (viewOf (deniedEffect timeout)))) :=
+  refl (pair timeout (viewOf (deniedEffect timeout)))

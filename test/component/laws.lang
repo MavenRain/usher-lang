@@ -1,0 +1,76 @@
+-- Keep an explicit zero distinct from an omitted pin. Reject a high
+-- part in any field before narrowing. Keep both inclusive page ends.
+def addressCases : Proof (List (Result DraftAddress)) :=
+  cons (tryAddress maximumPane (some (runId 255)) (some (promptId 255)) 65504 32)
+    (cons (tryAddress minimumPane none none 65536 0)
+    (cons (tryAddress minimumPane (some (runId 1)) none 0 32)
+    (cons (tryAddress minimumPane (some (runId 0)) none 0 1)
+    (cons (tryAddress minimumPane (some (runId 1)) (some (promptId 0)) 0 1)
+    (cons (tryAddress minimumPane none (some (promptId 1)) 0 1)
+    (cons (tryAddress (target (provider 256) (endpoint 0) (incarnation 0)) none none 0 1)
+    (cons (tryAddress (target (provider 0) (endpoint 256) (incarnation 0)) none none 0 1)
+    (cons (tryAddress (target (provider 0) (endpoint 0) (incarnation 256)) none none 0 1)
+    (cons (tryAddress minimumPane (some (runId 18446744073709551615)) none 0 1)
+    (cons (tryAddress minimumPane (some (runId 1)) (some (promptId 256)) 0 1)
+    (cons (tryAddress minimumPane none none 65505 32)
+    (cons (tryAddress minimumPane none none 0 33)
+    (cons (tryAddress minimumPane none none 18446744073709551615 0)
+      (nil (Result DraftAddress)))))))))))))))
+def addressEdges : Proof (Path (List (Result DraftAddress)) addressCases
+  (cons (success DraftAddress (pair maximumPane (some (inr (pair (runId 255) (promptId 255))))))
+    (cons (success DraftAddress (pair minimumPane none))
+    (cons (success DraftAddress (pair minimumPane (some (inl (runId 1)))))
+    (cons badAddress (cons badAddress (cons badAddress
+    (cons badAddress (cons badAddress (cons badAddress
+    (cons badAddress (cons badAddress (cons badAddress
+    (cons badAddress (cons badAddress (nil (Result DraftAddress))))))))))))))))) :=
+  refl addressCases
+
+-- Current fails before an attempt. An events failure also debits.
+def liftedFailures : Proof ((f : Failure) -> Path ReadViews
+  (atBothReads (errorWord f)) (pair f (viewOf (deniedEffect f)))) := fun f =>
+  fold (fun x => Path ReadViews (atBothReads (errorWord x)) (pair x (viewOf (deniedEffect x))))
+    (refl (atBothReads (errorWord gone))) (refl (atBothReads (errorWord denied)))
+    (refl (atBothReads (errorWord unsupported))) (refl (atBothReads (errorWord hidden)))
+    (refl (atBothReads (errorWord unbound))) (refl (atBothReads (errorWord changed)))
+    (refl (atBothReads (errorWord timeout))) f
+def badReplies : Proof (List ReadViews) :=
+  cons (atBothReads (badWord 432347763334906369))
+    (cons (atBothReads (badWord 9223372036854775808))
+    (cons (atBothReads (badWord (errorWord timeout)))
+    (cons (atBothReads (badWord 9223372036854775816))
+    (cons (atBothReads (badWord 18446744073709551615)) (nil ReadViews)))))
+def malformedReplies : Proof (Path (List ReadViews) badReplies
+  (cons badViews (cons badViews (cons badViews (cons badViews
+    (cons badViews (nil ReadViews))))))) := refl badReplies
+
+-- Keep gate, exact outcome, complete tape and spent list. The host
+-- can tell the two lost replies apart. The caller cannot.
+def componentCuts : Proof ((shared detached : Flag) -> Path HostCut
+  (viewsAt 197121 5 9 2 shared detached)
+  (flagIf shared closedCut (flagIf detached detachedCut openCut))) :=
+  fun shared detached => flagIf shared
+    (fun s => Path HostCut (viewsAt 197121 5 9 2 s detached)
+      (flagIf s closedCut (flagIf detached detachedCut openCut)))
+    (flagIf detached (fun d => Path HostCut (viewsAt 197121 5 9 2 flagYes d) closedCut)
+      (refl closedCut) (refl closedCut))
+    (flagIf detached (fun d => Path HostCut (viewsAt 197121 5 9 2 flagNo d)
+      (flagIf d detachedCut openCut)) (refl detachedCut) (refl openCut))
+def changedFields : Proof (List HostCut) :=
+  cons (viewsAt 197120 5 9 2 flagNo flagNo)
+    (cons (viewsAt 196865 5 9 2 flagNo flagNo)
+    (cons (viewsAt 262657 5 9 2 flagNo flagNo)
+    (cons (viewsAt 197121 4 9 2 flagNo flagNo)
+    (cons (viewsAt 197121 5 8 2 flagNo flagNo)
+    (cons (viewsAt 197121 5 9 3 flagNo flagNo) (nil HostCut))))))
+def fullGuard : Proof (Path (List HostCut) changedFields
+  (cons closedCut (cons closedCut (cons closedCut
+    (cons closedCut (cons closedCut (cons closedCut (nil HostCut)))))))) :=
+  refl changedFields
+
+-- A waiting call has no final report. A nested or later call
+-- yields changed and no second journal, whatever the first reply.
+def noReplay : Proof ((reply : Option HostView) ->
+  Path (Prod (Option HostView) (Option HostView))
+    (pair (sessionView flagNo reply) (sessionView flagYes reply))
+    (pair reply (some noJournal))) := fun reply => refl (pair reply (found HostView noJournal))

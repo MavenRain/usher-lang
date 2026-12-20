@@ -205,5 +205,6 @@ cannot tell that an otherwise valid report lied. See the
 [lowering argument](LOWERING.md) and [gate](VALIDATION.md).
 
 This is a bounded simulator. It gives no guarantee of physical
-delivery. The core ABI is a choice for this executable. The WIT
-interface and whether, where and when to bind macOS remain open.
+delivery. The [component](COMPONENT.md) wraps this executable
+with a typed WIT interface. Whether, where and when to bind
+macOS remain open.

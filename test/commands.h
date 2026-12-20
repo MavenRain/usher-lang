@@ -17,6 +17,9 @@ int assemble(const char *path, const char *const *parts);
 int run_sources(void);
 void run_modules(void);
 void native_checks(void);
+void component_checks(void);
+int compare_rows(const char *file, const char *input, const char *answers, unsigned n,
+                 const char *actual);
 void native_scalar(const char *source, const char *abi, const char *calls,
                    const char *answers, unsigned count);
 void store_tests(void);

@@ -8,6 +8,7 @@
 #include "front/lower.h"
 #include "c11.h"
 #include "run.h"
+#include "../component/edges.h"
 
 typedef uint64_t Word;
 enum { PANEL = 197121, REPLACEMENT = 262657, MAX_TEXT = 32 };
@@ -386,21 +387,44 @@ static int word_cases(Suite *s) {
   return 1;
 }
 
+/* Independent core projections for the typed boundary tests. */
+static int component_edges(Suite *s) {
+  for (size_t i = 0; i < EDGE_COUNT; i++) {
+    const Edge *e = &edges[i];
+    Case c = normal();
+    switch (e->field) {
+      case PROVIDER: case ENDPOINT: case INCARNATION: c.t = e->core; break;
+      case RUN_PIN: c.r = e->core; break;
+      case PROMPT_PIN: c.p = e->core; break;
+      case BAD_CURRENT: c.first = e->core; break;
+      case BAD_EVENTS: c.last = e->core; break;
+      case OFFSET: c.off = e->core; break;
+    }
+    if (!trial(s, c, e->result, e->calls, e->issued, e->gate, e->wrote)) return 0;
+  }
+  return 1;
+}
+
 int main(int argc, char **argv) {
   Suite s = {0};
   Arena a;
   Diag d;
   IrProgram provider, policy;
-  if (argc != 2 && !(argc == 3 && !strcmp(argv[2], "--c11"))) return 2;
+  int extra = argc == 3 && !strcmp(argv[2], "--edges");
+  int component = extra || (argc == 3 && !strcmp(argv[2], "--component"));
+  if (argc != 2 && !component && !(argc == 3 && !strcmp(argv[2], "--c11"))) return 2;
   s.entry = argv[1];
   int words = !strcmp(s.entry, "wordPolicy");
   arena_init(&a, (size_t)1 << 30);
   diag_init(&d);
-  s.inputs = fopen(argc == 3 ? "build/check/native/run.in" : "build/check/run.in", "w");
-  s.answers = fopen(argc == 3 ? "build/check/native/run.answers" : "build/check/run.answers", "w");
+  s.inputs = fopen(component ? "build/check/component/run.in" :
+                   argc == 3 ? "build/check/native/run.in" : "build/check/run.in", "w");
+  s.answers = fopen(component ? "build/check/component/run.answers" :
+                    argc == 3 ? "build/check/native/run.answers" : "build/check/run.answers", "w");
   int ok = s.inputs && s.answers && load(&a, &d, &s.provider, "provider/simulator.lang", &provider) &&
            load(&a, &d, &s.policy, words ? "test/run/word.lang" : "provider/draft.lang", &policy);
-  if (ok && !strcmp(s.entry, "anyDraft"))
+  if (ok && extra) ok = !strcmp(s.entry, "anyDraft") && component_edges(&s);
+  else if (ok && !strcmp(s.entry, "anyDraft"))
     ok = link_refusal(&a, policy, provider) && input_cases(&s) && observations(&s) && decisions(&s);
   else if (ok && !strcmp(s.entry, "reviewThis")) ok = policy_cases(&s);
   else if (ok && words) ok = word_cases(&s);

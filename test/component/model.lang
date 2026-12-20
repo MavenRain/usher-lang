@@ -1,0 +1,73 @@
+-- Test model only. The entry keeps three distinct kinds of ID.
+-- In the core slot zero means absent. A present zero must fail.
+def DraftAddress : Proof (Type 0) := Prod Target (Option Pin)
+def minimumPane : Proof Target := target (provider 0) (endpoint 0) (incarnation 0)
+def maximumPane : Proof Target := target (provider 255) (endpoint 255) (incarnation 255)
+def badAddress : Proof (Result DraftAddress) := failure DraftAddress changed
+def witPin : Proof (Nat -> Nat) := fun n => flagIf (natEq n 0) 256 n
+def witPins : Proof (Option RunId -> Option PromptId -> Option Pin) := fun r p =>
+  onOption RunId (Option Pin) none (fun i =>
+    found Pin (onOption PromptId Pin (inl i) (fun j => inr (pair i j)) p)) r
+def tryAddress : Proof (Target -> Option RunId -> Option PromptId ->
+  Nat -> Nat -> Result DraftAddress) := fun t r p off len =>
+  flagIf (natLe (snd (fst t)) 255)
+    (flagIf (natLe (snd (fst (snd t))) 255)
+      (flagIf (natLe (snd (snd (snd t))) 255)
+        (flagIf (simRange 0
+          (onOption RunId Nat 0 (fun i => witPin (snd i)) r)
+          (onOption PromptId Nat 0 (fun i => witPin (snd i)) p) off len)
+          (success DraftAddress (pair t (witPins r p))) badAddress)
+        badAddress) badAddress) badAddress
+
+-- Interpret the status separately from the private record. A journal
+-- for a completed attempt includes the tape and the new spent list.
+def HostJournal : Proof (Type 0) := Prod (List TraceItem) (List UseId)
+def HostView : Proof (Type 0) :=
+  (t : Target) -> DeliverySpan -> BasisAt t -> Literal -> Prod (Outcome t) (Option HostJournal)
+def viewOf : Proof (RunEffect -> HostView) := fun effect t p b l =>
+  pair (fst (fst (effect t p b l)))
+    (found HostJournal (pair (snd (fst (effect t p b l))) (snd (effect t p b l))))
+def noJournal : Proof HostView := fun t p b l => pair (refused t changed) none
+def sessionView : Proof (Flag -> Option HostView -> Option HostView) :=
+  fun entered pending => flagIf entered (found HostView noJournal) pending
+def liftStatus : Proof (Nat -> (t : Target) -> DeliverySpan -> BasisAt t -> Literal -> Outcome t) :=
+  fun code t p b l => flagIf (natLe code 7) (refused t (readFailure code))
+    (flagIf (natEq code 8) (queued t (receiptFor t p b l)) (uncertain t (attemptNumber t b)))
+def liftEvent : Proof (Nat -> HostView) := fun event t p b l =>
+  pair (liftStatus (simCaller event) t p b l)
+    (found HostJournal (pair
+      (tape p (attemptNumber t b) (fst (fst b))
+        (flagIf (simWrote event) (found Write (pair t (insert l))) none))
+      (flagIf (simSpent event) (cons (fst (fst b)) (snd b)) (snd b))))
+
+-- Only unassigned high-bit error words may pass through malformed.
+def badWord : Proof (Nat -> Nat) := fun raw =>
+  flagIf (natLe 9223372036854775816 raw) raw 9223372036854775808
+def ReadViews : Proof (Type 0) := Prod Failure HostView
+def atBothReads : Proof (Nat -> ReadViews) := fun raw =>
+  pair (readFailure (simCurrent raw 197121 5 0 2 flagYes))
+    (liftEvent (simDecide (simPoint raw 197121 5 0 2 flagYes) 1 flagNo flagYes))
+def badViews : Proof ReadViews := pair changed (viewOf (deniedEffect changed))
+
+def disposition : Proof (Primitive -> Nat) := fun mode =>
+  either (fun missing => 0) (fun m => either (fun ok => 1)
+    (fun sent => flagIf sent 3 2) m) mode
+def decisionView : Proof (Primitive -> Flag -> Flag -> HostView) := fun m d g =>
+  liftEvent (simDecide 0 (disposition m) d g)
+def HostCut : Proof (Type 0) :=
+  Prod Flag (Prod HostView (Prod HostView (Prod HostView HostView)))
+def atGate : Proof (Flag -> Flag -> HostCut) := fun d g => pair g
+  (pair (decisionView nonAtomic d g) (pair (decisionView acknowledged d g)
+    (pair (decisionView lostBefore d g) (decisionView lostAfter d g))))
+def viewsAt : Proof (Nat -> Nat -> Nat -> Nat -> Flag -> Flag -> HostCut) :=
+  fun t r p e shared detached => atGate detached
+    (simGate 0 197121 5 9 2 t r p e 2 flagYes shared)
+def hostRefusals : Proof (Flag -> HostCut) := fun gate =>
+  pair gate (pair (viewOf (deniedEffect unsupported))
+    (pair (viewOf (deniedEffect changed))
+      (pair (viewOf (deniedEffect changed)) (viewOf (deniedEffect changed)))))
+def closedCut : Proof HostCut := hostRefusals flagNo
+def detachedCut : Proof HostCut := hostRefusals flagYes
+def openCut : Proof HostCut :=
+  pair flagYes (pair (viewOf (deniedEffect unsupported))
+    (pair (viewOf acceptedEffect) (pair (viewOf (lostEffect flagNo)) (viewOf (lostEffect flagYes)))))

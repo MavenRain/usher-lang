@@ -3,6 +3,9 @@ cc --version: Apple clang version 21.0.0 (clang-2100.0.123.102)
 node --version: v23.10.0
 wasm-validate --version: 1.0.39
 wasm-objdump --version: 1.0.39
+wasm-tools --version: wasm-tools 1.258.0
+wasmtime --version: wasmtime 48.0.1 (7bac2c277 2026-08-24)
+Wasmtime C headers and library 48.0.1 with the component model
 SQLite library and headers: 3.51.0 (system), 3.54.1 (TinyCC amalgamation check)
 Use the tools on PATH. See docs/VALIDATION.md for the checks.
 S0 gate date: 2026-12-15

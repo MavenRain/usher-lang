@@ -12,6 +12,7 @@ S8 checks [tickets and literal input](AUTHORITY.md),
 the [worked request](WORKED.md) and [finite observations](OBSERVATIONS.md).
 S9 builds a [simulated draft](RUN.md) as a core Wasm executable.
 S10 emits [hosted C11](NATIVE.md) for the scalar entries and draft.
+S11 wraps the same draft module in a [WASI 0.2 component](COMPONENT.md).
 Try the [sample](../README.md#try-the-sample).
 
 ## What runs
@@ -105,6 +106,12 @@ image. The compiler checks the actual source with TinyCC, strict
 Clang, ASan and UBSan before releasing it. See the [C safety
 argument](NATIVE.md#why-the-translation-is-safe) and [comparisons](VALIDATION.md#native-c11).
 
+The component imports two typed readers and exports one entry.
+It gives the simulator host the outcome and a private journal.
+The [component tests](VALIDATION.md#wasi-02-component) check
+the WIT surface and the nested module. They run all three policies
+in Wasmtime, including refusals and lost replies.
+
 The store keeps resolved syntax, types and checked core terms.
 Use `--db` to add or replace definitions, rename a binding, query
 the graph, evaluate by name or SHA-256 hash and export one portable
@@ -149,6 +156,5 @@ The simulated decision gives no host guarantee.
 
 The first executable covers one simulated draft. Search, ranking
 and the other proof clients have no general executable lowering.
-A WASI 0.2 component remains open. Execution proofs
-with a hash-based STARK and WHIR remain unimplemented. Prices,
+Execution proofs with a hash-based STARK and WHIR remain unimplemented. Prices,
 endpoints and registry publication wait for S14 and fresh approval.

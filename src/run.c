@@ -73,14 +73,16 @@ static int publish(FILE *module, const char *path, Diag *diag) {
 }
 
 int build_run(Arena *arena, const IrProgram *user, const char *entry,
-              const char *path, Diag *diag) {
+              const char *path, RunFormat format, Diag *diag) {
   IrProgram provider;
   if (!provider_program(arena, &provider, diag)) return 1;
   FILE *module = tmpfile();
   if (!module) return diag_fail(diag, "IO", NULL, "cannot buffer module") + 2;
   int status = 0;
   if (!write_run(user, entry, &provider, module, diag)) status = ferror(module) ? 2 : 1;
-  else if (!validate_module(module, diag) || !publish(module, path, diag)) status = 2;
+  else if (!validate_module(module, diag)) status = 2;
+  else if (format == RUN_COMPONENT) return publish_component(module, path, diag) ? 0 : 2;
+  else if (!publish(module, path, diag)) status = 2;
   if (fclose(module) && !status)
     return diag_fail(diag, "IO", NULL, "cannot close module") + 2;
   return status;

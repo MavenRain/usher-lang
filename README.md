@@ -10,6 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S11 WASI 0.2.** [Run the draft as a component](docs/COMPONENT.md).
+Supply the two readers in the [WIT world](component/world.wit).
+The component runs the same core Wasm bytes. Only the simulator
+host sees the journal that distinguishes the two lost replies.
+
 **S10 hosted C11.** [Build the draft in C](docs/NATIVE.md).
 The generated program needs two readers. Try a lost reply
 and compare the private record with Wasm. You can also emit
@@ -85,6 +90,7 @@ without lattice assumptions.
 | Compare what a caller and an auditor can see | `make check-protocol` | [Inspect the finite proofs](docs/OBSERVATIONS.md). |
 | Run a draft in Wasm | `make check-run` | [Try the checked policy and provider](docs/RUN.md#try-it). |
 | Compare native C11, Wasm and the evaluator | `make check-c11` | [Try the same draft in C](docs/NATIVE.md#try-it). |
+| Embed a draft with typed readers | `make check-component` | [Run the component in Wasmtime](docs/COMPONENT.md#try-it). |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

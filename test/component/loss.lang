@@ -1,0 +1,3 @@
+def hideWrite : Proof (Path HostView
+  (decisionView lostAfter flagNo flagYes) (viewOf (lostEffect flagNo))) :=
+  refl (viewOf (lostEffect flagNo))

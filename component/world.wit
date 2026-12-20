@@ -1,0 +1,74 @@
+package usher:draft@0.2.0;
+
+world session {
+    enum failure { gone, denied, unsupported, hidden, unbound, changed, timeout }
+    enum route { none, other, single, broadcast }
+    enum disposition { no-primitive, acknowledged, lost-before, lost-after }
+
+    record observation {
+        provider: u8,
+        endpoint: u8,
+        incarnation: u8,
+        run-id: u8,
+        prompt-id: u8,
+        epoch: u16,
+        routing: route,
+        live: bool,
+        spent: bool,
+        detached: bool,
+        mode: disposition,
+    }
+
+    variant reply {
+        observed(observation),
+        failed(failure),
+        malformed(u64),
+    }
+
+    import current: func() -> reply;
+    import events: func(initial: observation) -> reply;
+
+    record destination {
+        provider: u64,
+        endpoint: u64,
+        incarnation: u64,
+        run-id: option<u64>,
+        prompt-id: option<u64>,
+    }
+
+    record octets {
+        first: u64,
+        second: u64,
+        third: u64,
+        fourth: u64,
+    }
+
+    record draft {
+        offset: u64,
+        length: u64,
+        bytes: octets,
+    }
+
+    variant outcome { refused(failure), queued, uncertain }
+
+    record journal {
+        called: bool,
+        raw-current: u64,
+        use-id: u64,
+        request-id: u64,
+        raw-events: u64,
+        gate: bool,
+        debit: bool,
+        inserted: bool,
+        target: u64,
+        length: u64,
+        payload: octets,
+    }
+
+    record report {
+        status: outcome,
+        audit: option<journal>,
+    }
+
+    export run: func(to: destination, input: draft) -> report;
+}

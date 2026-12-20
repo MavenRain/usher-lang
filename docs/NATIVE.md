@@ -82,7 +82,8 @@ Return failures as words. An interrupted or pending call has no
 completed result. The [history assumptions](RUN.md#assumptions)
 are required to interpret a report as facts about delivery.
 Readers report a simulated cut. They do no delivery themselves.
-No ABI for a component or choice of macOS binding follows.
+The [component](COMPONENT.md) has a separate WIT contract.
+All choices about macOS bindings remain open.
 
 ## Before output
 

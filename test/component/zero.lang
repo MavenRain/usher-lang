@@ -1,0 +1,4 @@
+def losePrompt : Proof (Path (Result DraftAddress)
+  (tryAddress minimumPane (some (runId 1)) (some (promptId 0)) 0 1)
+  (success DraftAddress (pair minimumPane (some (inl (runId 1)))))) :=
+  refl (success DraftAddress (pair minimumPane (some (inl (runId 1)))))

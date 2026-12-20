@@ -30,6 +30,7 @@ typedef struct {
   const char *out_path;
   int runtime;
   int c11;
+  RunFormat format;
 } Options;
 
 static const struct {
@@ -51,6 +52,7 @@ static int usage(FILE *err) {
         "       langc build PROG -o OUT [--runtime]\n"
         "       langc build PROG -o OUT --run POLICY\n"
         "       langc build PROG -o OUT --c11 [--run POLICY]\n"
+        "       langc build PROG -o OUT --component --run POLICY\n"
         "       langc --db FILE [--namespace NAME] COMMAND\n", err);
   return 2;
 }
@@ -67,13 +69,20 @@ static int find_command(const char *word, Command *out) {
 
 static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) {
   for (int i = 3; i < argc; i++) {
+    if (strcmp(argv[i], "--component") == 0) {
+      if (opt->format == RUN_COMPONENT)
+        return diag_fail(diag, "USAGE", NULL, "expected one --component");
+      opt->format = RUN_COMPONENT;
+      continue;
+    }
     if (strcmp(argv[i], "--c11") == 0) {
       if (opt->c11) return diag_fail(diag, "USAGE", NULL, "expected one --c11");
       opt->c11 = 1;
       continue;
     }
     if (strcmp(argv[i], "--run") == 0) {
-      if (opt->entry || i + 1 == argc)
+      if (opt->entry || i + 1 == argc || !strcmp(argv[i + 1], "--component") ||
+          (opt->format == RUN_COMPONENT && argv[i + 1][0] == '-'))
         return diag_fail(diag, "USAGE", NULL, "expected one --run POLICY");
       opt->entry = argv[++i];
       continue;
@@ -85,6 +94,8 @@ static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) 
     opt->runtime |= is_runtime;
     i += is_out;
   }
+  if (opt->format == RUN_COMPONENT && (!opt->entry || opt->c11 || opt->runtime))
+    return diag_fail(diag, "USAGE", NULL, "--component requires --run alone");
   if (opt->c11 && opt->runtime)
     return diag_fail(diag, "USAGE", NULL, "--c11 cannot take --runtime");
   if (opt->entry && opt->runtime)
@@ -160,7 +171,7 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
   if (!check_program(arena, &decls, &machine, diag)) return 1;
   if (!lower_program(&machine, &prog)) return 1;
   if (opt->command == CMD_BUILD && opt->entry && !opt->c11)
-    return build_run(arena, &prog, opt->entry, opt->out_path, diag);
+    return build_run(arena, &prog, opt->entry, opt->out_path, opt->format, diag);
   if (arena->limit_bytes - arena->used_bytes < ((size_t)16 << 20))
     return diag_fail(diag, "SAFETY_BOUND", NULL, "insufficient evaluation space") + 1;
   if (opt->c11)

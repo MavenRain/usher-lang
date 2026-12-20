@@ -1,0 +1,7 @@
+wide.lang CUBE_TYPE truncateEndpoint
+zero.lang CUBE_TYPE losePrompt
+bad.lang CUBE_TYPE injectTimeout
+repeat.lang CUBE_TYPE replayLoss
+spend.lang CUBE_TYPE refundTimeout
+loss.lang CUBE_TYPE hideWrite
+cut.lang CUBE_TYPE skipShared

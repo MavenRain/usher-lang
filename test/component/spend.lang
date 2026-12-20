@@ -1,0 +1,4 @@
+def noBookChange : Proof RunEffect := fun t p b l =>
+  pair (pair (refused t timeout) (quietTape t p b)) (snd b)
+def refundTimeout : Proof (Path HostView
+  (snd (atBothReads (errorWord timeout))) (viewOf noBookChange)) := refl (viewOf noBookChange)

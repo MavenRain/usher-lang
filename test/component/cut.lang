@@ -1,0 +1,2 @@
+def skipShared : Proof (Path HostCut
+  (viewsAt 197121 5 9 2 flagYes flagNo) openCut) := refl openCut

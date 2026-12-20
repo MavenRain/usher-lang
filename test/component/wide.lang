@@ -1,0 +1,3 @@
+def truncateEndpoint : Proof (Path (Result DraftAddress)
+  (tryAddress (target (provider 0) (endpoint 256) (incarnation 0)) none none 0 1)
+  (success DraftAddress (pair minimumPane none))) := refl (success DraftAddress (pair minimumPane none))

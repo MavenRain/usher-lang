@@ -18,8 +18,9 @@ FILE *trace;
 char out[524288], err[524288];
 unsigned failures;
 static unsigned compared, mismatches, evals, lowered, modules, entries;
-static int run_only, native_only;
+static int run_only, native_only, component_only;
 #define NATIVE "build/check/native/"
+#define COMPONENT "build/check/component/"
 static const char *scratch = "build/check/";
 
 int fail(const char *format, ...) {
@@ -57,12 +58,13 @@ int run(const char *input, const char **args, int status, const char *code) {
   posix_spawn_file_actions_t files;
   pid_t child;
   int rc, w;
-  /* One row for each mode: full, --run, --c11. */
+  /* Keep the four sets of command captures independent. */
   static const char *const captures[][2] = {
     {"build/check/stdout.txt", "build/check/stderr.txt"},
     {"build/check/run-stdout.txt", "build/check/run-stderr.txt"},
-    {NATIVE "stdout", NATIVE "stderr"}};
-  const char *const *capture = captures[native_only ? 2 : run_only ? 1 : 0];
+    {NATIVE "stdout", NATIVE "stderr"},
+    {COMPONENT "stdout", COMPONENT "stderr"}};
+  const char *const *capture = captures[component_only ? 3 : native_only ? 2 : run_only ? 1 : 0];
   const char *output = capture[0], *errors = capture[1];
   if (posix_spawn_file_actions_init(&files)) return fail("spawn init");
   rc = posix_spawn_file_actions_addopen(&files, 0, input ? input : "/dev/null", O_RDONLY, 0);
@@ -1149,9 +1151,10 @@ int main(int argc, char **argv) {
   int protocol_only = argc >= 2 && !strcmp(argv[1], "--protocol");
   run_only = argc >= 2 && !strcmp(argv[1], "--run");
   native_only = argc >= 2 && !strcmp(argv[1], "--c11");
+  component_only = argc >= 2 && !strcmp(argv[1], "--component");
   int focused = cell_only || terminal_only || search_only || embedding_only || authority_only ||
                 delivery_only || reader_only || worked_only || protocol_only || run_only || native_only ||
-                (argc >= 2 && !strcmp(argv[1], "--store"));
+                component_only || (argc >= 2 && !strcmp(argv[1], "--store"));
   if (argc == 2 + focused) compiler = argv[1 + focused];
   if (argc > 2 + focused) return 2;
   trace = fopen(cell_only ? "build/check/cells.txt" :
@@ -1165,6 +1168,7 @@ int main(int argc, char **argv) {
                 protocol_only ? "build/check/protocol.txt" :
                 run_only ? "build/check/run.txt" :
                 native_only ? NATIVE "commands.txt" :
+                component_only ? COMPONENT "commands.txt" :
                 focused ? "build/check/storage.txt" : "build/check/commands.txt", "w");
   if (!trace) return 2;
   if (focused) {
@@ -1179,6 +1183,7 @@ int main(int argc, char **argv) {
     else if (protocol_only) protocol();
     else if (run_only) executable();
     else if (native_only) native();
+    else if (component_only) component_checks();
     else store_tests();
     if (ferror(trace)) fail("write trace");
     if (fclose(trace)) fail("close trace");

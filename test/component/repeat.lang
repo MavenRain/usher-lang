@@ -1,0 +1,3 @@
+def replayLoss : Proof (Path (Option HostView)
+  (sessionView flagYes (some (viewOf (lostEffect flagYes))))
+  (some (viewOf (lostEffect flagYes)))) := refl (found HostView (viewOf (lostEffect flagYes)))

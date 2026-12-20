@@ -19,12 +19,12 @@ static int embed(const char *name, const char *id, FILE *in, FILE *out) {
 }
 
 int main(int argc, char **argv) {
-  static const char *const ids[] = {"provider", "driver", "host", "bridge"};
+  static const char *const ids[] = {"provider", "driver", "host", "bridge", "adapter", "world"};
   int known = argc == 3;
   for (size_t i = 0; argc == 4 && !known && i < sizeof ids / sizeof ids[0]; i++)
     known = !strcmp(argv[3], ids[i]);
   if (!known) {
-    fputs("usage: embed IN OUT [provider|driver|host|bridge]\n", stderr);
+    fputs("usage: embed IN OUT [provider|driver|host|bridge|adapter|world]\n", stderr);
     return 2;
   }
   FILE *in = fopen(argv[1], "rb");

@@ -44,8 +44,8 @@ static int surface(const char *file, unsigned entries, int is_draft) {
   return 1;
 }
 
-static int compare(const char *file, const char *input, const char *answers, unsigned n,
-                   const char *actual) {
+int compare_rows(const char *file, const char *input, const char *answers, unsigned n,
+                 const char *actual) {
   static char cases[sizeof out], wants[sizeof out];
   if (!read_file(input, cases, sizeof cases) || !read_file(answers, wants, sizeof wants)) return 0;
   char *row = cases, *want = wants;
@@ -83,7 +83,8 @@ static int exercise(const char *file, const char *host, const char *input, const
       if (!strstr(out, "__asan_init") || !strstr(out, "__ubsan_handle_"))
         return fail("missing sanitizer instrumentation for %s", file);
     }
-    if (!run(is_draft ? input : NULL, args, 0, NULL) || !compare(file, input, answers, n, out)) return 0;
+    if (!run(is_draft ? input : NULL, args, 0, NULL) ||
+        !compare_rows(file, input, answers, n, out)) return 0;
   }
   return 1;
 }
@@ -180,7 +181,7 @@ static int bounds(void) {
       !write_file(answers, "32\n18446744073709551615\n0\n") || !OK("build/native-bounds") ||
       !OK("wasm-validate", ROOT "deep.wasm") ||
       !run(input, (const char *[]){"node", "test/run-wasm.mjs", ROOT "deep.wasm", "-", NULL}, 0, NULL) ||
-      !compare("boundary Wasm", input, answers, 3, out) ||
+      !compare_rows("boundary Wasm", input, answers, 3, out) ||
       !check_scalar(ROOT "deep.c", "deepLimit\n", input, answers, 3)) return 0;
   puts("C11 direct IR: 3 boundary calls and 3 limit refusals passed");
   return 1;
@@ -285,7 +286,7 @@ static int check_draft(const char *source, const char *entry, const char *wasm, 
       !run(input, (const char *[]){"node", "test/run-wasm.mjs", wasm, "--sim", NULL}, 0, NULL))
     return 0;
   if (strncmp(out, header, strlen(header))) return fail("unexpected interface for %s", entry);
-  if (!compare(wasm, input, answers, n, out + strlen(header)) ||
+  if (!compare_rows(wasm, input, answers, n, out + strlen(header)) ||
       !exercise(path, DRIVER, input, answers, n, 0, 1)) return 0;
   printf("C11 %s: %u results, effects and traces agree\n", entry, n);
   return 1;

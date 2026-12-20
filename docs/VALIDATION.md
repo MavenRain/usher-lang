@@ -7,8 +7,9 @@ TinyCC builds the compiler and the C tests. Clang checks the sources
 with warnings as errors. The C driver records calls, results and
 diagnostics in `build/check/commands.txt`. It keeps the Wasm modules,
 inputs and expected answers beside that file. The separate S9
-pass writes `build/check/run.txt`. S10 keeps its own files
-and command log in `build/check/native/`.
+pass writes `build/check/run.txt`. The native and component
+passes keep separate files and command logs in `build/check/native/`
+and `build/check/component/`. Use only private synthetic inputs.
 
 | Check | Current result |
 |---|---|
@@ -43,6 +44,8 @@ and command log in `build/check/native/`.
 | Provider laws | 8 named refusals through files and SQLite |
 | Native scalar calls | 3091 comparisons across 17 modules and 61 entries |
 | Native draft | 3 policies, 2015 results and traces |
+| WASI 0.2 draft | 3 identical nested cores, 2015 results and traces plus 24 boundary cases, 0 mismatches, 0 traps |
+| Component laws | 7 named refusals in the checked model |
 | Direct writer limits | 3 boundary calls and 3 refusals |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
@@ -294,6 +297,53 @@ program. It checks zero initialization, fills the page, replaces
 it during callbacks and tests reentry and repeat calls. Compare
 the complete traces and records, including both losses and all
 refusal paths above. See the [safety and preservation proof](NATIVE.md#why-the-translation-is-safe).
+
+## WASI 0.2 component
+
+Run `make check-component` to run the core and C11 checks and
+then the [component gate](../test/component/check.c). The tools
+and C library are in [PIN](../PIN). The [contract and proof](COMPONENT.md)
+give the host assumptions and local bounds.
+
+Check the [model](../test/component/model.lang) and [laws](../test/component/laws.lang)
+with the worked S9 declarations, including the provider read
+in proof mode. Require no exported proof and all seven
+[false claims](../test/component/expect.txt) to fail at the named
+declarations. Check all three policies and compare the entire
+component before and after adding a checked proof to `anyDraft`.
+The old output must survive bad policy types, a proof operand,
+overflow, invalid options, I/O errors and four tool faults.
+Also check an existing `.tmp` sibling on successful publication.
+
+Use `wasm-tools` to validate the binary and check the
+[world](../component/world.wit). Compare the extracted WIT with
+the parsed source. Only the package and world labels change to
+`root:component` and `root`. Reject a bare core and a world that
+changes only the return type. Decode the first section length
+and compare its complete body with the S9 module. Match the
+rest of the envelope with the separately parsed adapter.
+
+Run the actual component twice per input with a fresh instance
+each time. Use the Wasmtime C API from both TinyCC and a strict
+Clang build of the [host](../test/component/host.c). The latter
+enables ASan and UBSan for the test code. The installed engine
+is a separate library. Require both readers at link time.
+During callbacks replace the caller's original buffer and try
+a nested call at the busy guard. Check the pending prefix of
+each reader before it returns. Call the actual export again
+after completion and require `changed` with no second journal.
+
+Use the checked [evaluator controls](../test/run/cases.c),
+the standalone core and native C11 on the same private rows.
+Check all 4 `reviewThis`, 1188 `wordPolicy` and 823 `anyDraft`
+cases. The [24 extra cases](../test/component/edges.h) give
+separate WIT and core inputs and explicit decisions. They test
+high identifier bits, present zero pins, malformed words that
+could otherwise impersonate valid replies, and overlap with
+adapter storage. Compare the whole reconstructed record, both
+callback positions, the exact observation sent to `events`,
+attempts at reentry, the first result and the repeat. Missing
+or extra rows, traps and unexpected diagnostics fail the gate.
 
 ## Checked storage
 
