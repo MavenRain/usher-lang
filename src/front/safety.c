@@ -261,10 +261,16 @@ int admit_one(Machine *m, uint32_t i, unsigned *exports) {
   return 1;
 }
 
-int admit_program(Machine *m) {
+int admit_counted(Machine *m, uint32_t *admitted) {
   unsigned exports = 0;
-  for (uint32_t i = 0; i < m->def_count; i++)
-    if (!admit_one(m, i, &exports)) return 0;
+  *admitted = 0;
+  for (; *admitted < m->def_count; (*admitted)++)
+    if (!admit_one(m, *admitted, &exports)) return 0;
   m->def = NULL;
   return 1;
+}
+
+int admit_program(Machine *m) {
+  uint32_t admitted;
+  return admit_counted(m, &admitted);
 }

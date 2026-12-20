@@ -1,0 +1,4 @@
+>>> def fits(size):
+...     return size <= 29
+>>> fits(29), fits(30)
+(True, False)

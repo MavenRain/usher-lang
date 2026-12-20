@@ -313,6 +313,10 @@ inference is not in the trace.
 
 ## 9. Agent adoption, discovery and funding (R9)
 
+S13 supplies the [local tools](TOOLS.md), [four checked
+examples](../SKILL.md) and a [token comparison](TOKENS.md).
+The table records the original plan.
+
 | Item | State at S0 |
 |---|---|
 | One canonical form per operation and `langc fmt` | Planned, S13 |

@@ -1,5 +1,6 @@
 /* The langc command line. SHARED by the tcc kits.
    Exit 0: ok. Exit 1: the program is refused. Exit 2: usage or IO. */
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,8 +11,7 @@
 #include "run.h"
 #include "target.h"
 #include "store/store.h"
-
-#define ARENA_LIMIT_BYTES ((size_t)1 << 30)
+#include "tools/tools.h"
 
 typedef enum {
   CMD_CHECK,
@@ -44,8 +44,11 @@ static const struct {
   {"build", CMD_BUILD},
 };
 
-static int usage(FILE *err) {
+static int usage(FILE *out) {
   fputs("usage: langc check PROG\n"
+        "       langc check --json FILE\n"
+        "       langc fmt [--check] FILE\n"
+        "       langc mcp\n"
         "       langc eval PROG NAME [ARGS...]\n"
         "       langc ir PROG\n"
         "       langc abi PROG\n"
@@ -53,7 +56,8 @@ static int usage(FILE *err) {
         "       langc build PROG -o OUT --run POLICY\n"
         "       langc build PROG -o OUT --c11 [--run POLICY]\n"
         "       langc build PROG -o OUT --component --run POLICY\n"
-        "       langc --db FILE [--namespace NAME] COMMAND\n", err);
+        "       langc --db FILE [--namespace NAME] COMMAND\n"
+        "       langc --help\n", out);
   return 2;
 }
 
@@ -164,16 +168,12 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
   char *text = NULL;
   size_t len = 0;
   if (!read_source(arena, opt->prog_path, &text, &len, diag)) return 2;
-  DeclList decls;
-  if (!front_load(arena, opt->prog_path, text, len, &decls, diag)) return 1;
   Machine machine;
   IrProgram prog;
-  if (!check_program(arena, &decls, &machine, diag)) return 1;
-  if (!lower_program(&machine, &prog)) return 1;
+  if (!prepare_program(arena, opt->prog_path, text, len, &machine, &prog, NULL, diag)) return 1;
   if (opt->command == CMD_BUILD && opt->entry && !opt->c11)
     return build_run(arena, &prog, opt->entry, opt->out_path, opt->format, diag);
-  if (arena->limit_bytes - arena->used_bytes < ((size_t)16 << 20))
-    return diag_fail(diag, "SAFETY_BOUND", NULL, "insufficient evaluation space") + 1;
+  if (!evaluation_room(arena, diag)) return 1;
   if (opt->c11)
     return build_c11(&machine, &prog, opt->entry, opt->out_path);
   switch (opt->command) {
@@ -191,6 +191,24 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
 }
 
 int main(int argc, char **argv) {
+  int fmt = argc >= 2 && !strcmp(argv[1], "fmt");
+  int json = argc >= 3 && !strcmp(argv[1], "check") && !strcmp(argv[2], "--json");
+  int mcp = argc >= 2 && !strcmp(argv[1], "mcp");
+  int help = argc == 2 && !strcmp(argv[1], "--help");
+  if (fmt || json || mcp || help) {
+#ifdef SIGPIPE
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) return 2;
+#endif
+    if (fmt) return format_command(argc - 2, argv + 2);
+    if (json) return json_command(argc == 4 ? argv[3] : NULL);
+    if (help) {
+      usage(stdout);
+      return fflush(stdout) || ferror(stdout) ? 2 : 0;
+    }
+    if (argc == 2) return mcp_command();
+    fputs("usage: langc mcp\n", stderr);
+    return 2;
+  }
   Diag diag;
   diag_init(&diag);
   if (argc > 1 && !strcmp(argv[1], "--db")) {

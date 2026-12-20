@@ -1,0 +1,8 @@
+fn choose_slot(i: u64) -> Option<u64> {
+    (i < 3).then_some(i)
+}
+
+#[test]
+fn last_slot() {
+    assert_eq!((choose_slot(2), choose_slot(3)), (Some(2), None));
+}

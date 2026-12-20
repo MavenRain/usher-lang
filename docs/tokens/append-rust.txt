@@ -1,0 +1,11 @@
+fn fits_after(used: u64, extra: u64) -> bool {
+    used.checked_add(extra).is_some_and(|n| n <= 29)
+}
+
+#[test]
+fn near_end() {
+    assert_eq!(
+        (fits_after(28, 1), fits_after(29, 1), fits_after(u64::MAX, 1)),
+        (true, false, false)
+    );
+}

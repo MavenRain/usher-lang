@@ -1,0 +1,3 @@
+def fits : Nat -> Flag := fun bytes => natLe bytes 29
+
+def atLimit : Eq (Prod Flag Flag) (pair (fits 29) (fits 30)) (pair flagYes flagNo) := refl

@@ -1,0 +1,12 @@
+-- A choice
+def applyTo : (Nat -> Nat) -> Nat -> Nat := fun f n => f n
+
+-- Keep the first.
+def choose : (a b : Nat) -> Nat := fun (a b : Nat) => a
+
+def quote : (n : Nat) * Eq Nat n 9 := pack 9 refl
+
+def written : Eq (Prod Nat Nat) (pair (applyTo (choose 4) 7) (witness quote)) (pair 4 9) :=
+  refl
+
+-- Finished.

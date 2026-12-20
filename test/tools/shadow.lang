@@ -1,0 +1,6 @@
+def Depth : Proof Type 1 := Type 0
+def atType : Proof ((Depth : Depth) -> (x : Depth) -> Depth) :=
+  fun (Depth : Depth) => fun (x : Depth) => x
+def seven : Proof Type 0 := Path Nat 7 7
+def stillChecked : Proof seven := refl 7
+def recovers : Proof (Path Nat (atType Nat 7) 7) := refl 7

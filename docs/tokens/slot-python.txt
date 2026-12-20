@@ -1,0 +1,4 @@
+>>> def choose_slot(i):
+...     return i if i < 3 else None
+>>> choose_slot(2), choose_slot(3)
+(2, None)

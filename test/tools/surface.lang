@@ -1,0 +1,6 @@
+ -- A choice
+def applyTo:((Nat)->Nat)->(Nat->Nat):=fun f=>fun n=>f(n)
+def choose:(a:Nat)->(b:Nat)->Nat:=fun(a:Nat)(b:Nat)=>a -- Keep the first.
+def quote: Sigma (n:Nat)(Eq Nat n 0009):=pack (009) refl
+def written:Eq (Prod Nat Nat)(pair (applyTo (choose 04) 7)(witness quote))(pair 4 9):=refl
+-- Finished.

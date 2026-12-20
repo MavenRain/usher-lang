@@ -1,0 +1,4 @@
+>>> def fits_after(used, extra):
+...     return used + extra <= 29
+>>> fits_after(28, 1), fits_after(29, 1), fits_after(18446744073709551615, 1)
+(True, False, False)

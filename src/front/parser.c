@@ -420,6 +420,7 @@ static int parse_family(Parser *p, Decl *d) {
 
 static int parse_decl(Parser *p, Decl *d) {
   const Token *tok = cur(p);
+  memset(d, 0, sizeof *d);
   p->def = NULL;
   d->origin = p->origin;
   d->line = tok->line;
@@ -453,16 +454,13 @@ int parse_source(Arena *arena, const char *source, Origin origin, const TokenLis
     .toks = toks->items, .count = toks->count, .pos = 0, .arena = arena, .diag = diag,
     .source = source, .def = NULL, .origin = origin, .depth = 0,
   };
-  Decl *items = list->items;
-  size_t count = list->count;
-  size_t cap = list->cap;
   while (!at(&p, TOK_EOF)) {
-    items = grow(&p, items, count, &cap, sizeof *items);
-    if (items == NULL || !parse_decl(&p, &items[count])) return 0;
-    count++;
+    Decl *items = grow(&p, list->items, list->count, &list->cap, sizeof *items);
+    if (items == NULL) return 0;
+    list->items = items;
+    /* On failure the count covers just the complete prefix. */
+    if (!parse_decl(&p, &items[list->count])) return 0;
+    list->count++;
   }
-  list->items = items;
-  list->count = count;
-  list->cap = cap;
   return 1;
 }

@@ -1,0 +1,9 @@
+def fits : Nat -> Flag := fun bytes => natLe bytes 29
+def atLimit : Eq (Prod Flag Flag)
+  (pair (fits 29) (fits 30)) (pair flagYes flagNo) := refl
+def backAt : Proof (Nat -> Nat) := fun x => x
+def lineAt : Proof ((x : Nat) -> PathP (fun i => Nat) (backAt x) x) :=
+  fun x => refl x
+def helper : Proof ((x : Nat) -> Nat) := fun x => x
+def underPair : Proof (Prod (Path Nat 2 2) (Path Nat 3 3)) := pair (refl 2) (refl 3)
+def quantified : Proof ((a b : Flag) -> Path Flag a a) := fun a b => refl a

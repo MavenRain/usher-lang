@@ -1,0 +1,2 @@
+def seven : Proof Type 0 := Path Nat 7 7
+def stillChecked : Proof seven := refl 8

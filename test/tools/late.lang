@@ -1,0 +1,8 @@
+def fits : Nat -> Flag := fun bytes => natLe bytes 29
+def atLimit : Eq (Prod Flag Flag)
+  (pair (fits 29) (fits 30)) (pair flagYes flagNo) := refl
+def chooseSlot : Proof (Nat -> Option (Fin 3)) := fun i => checkedFin 3 0
+def lastSlot : Proof (Path (Prod (Option (Fin 3)) (Option (Fin 3)))
+  (pair (chooseSlot 2) (chooseSlot 3)) (pair (some (fin 3 2)) none)) :=
+  refl (pair (chooseSlot 2) (chooseSlot 3))
+def neverChecked : Nat := missing

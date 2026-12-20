@@ -1,0 +1,6 @@
+def fitsAfter : Nat -> Nat -> Flag :=
+  fun used extra => option flagNo (fun (n : Nat) => natLe n 29) (checkedAdd used extra)
+
+def nearEnd : Eq (Prod Flag (Prod Flag Flag))
+  (pair (fitsAfter 28 1) (pair (fitsAfter 29 1) (fitsAfter 18446744073709551615 1)))
+  (pair flagYes (pair flagNo flagNo)) := refl

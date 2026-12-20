@@ -10,6 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S13 local tools.** Start with [four checked examples](SKILL.md).
+[Format a file or get a JSON diagnostic](docs/TOOLS.md). A local
+MCP client can send source over standard input. Compare
+[token counts for three tasks](docs/TOKENS.md).
+
 **S12 execution proofs.** [Prove a recorded call](docs/EXECUTION.md).
 The verifier checks the program, recording and result without
 calling a reader. Even a lost reply has a proof. The caller still
@@ -85,6 +90,9 @@ without lattice assumptions.
 | Task | Use | Example |
 |---|---|---|
 | Try the checker today | This checkout | Check univalence or compare `addPrice` in the evaluator and Wasm. |
+| Write and check a law | `build/langc check --json FILE` | [Check both sides of a limit](examples/skill/1-limit.lang). |
+| Format a source file | `build/langc fmt FILE` | [Print canonical source](docs/TOOLS.md#format-a-file) to stdout. |
+| Check a buffer from an editor or agent | `build/langc mcp` | [Call check or fmt over local pipes](docs/TOOLS.md#use-local-mcp). |
 | Check a simulated read | `make check-terminal` | [Select a hidden tab and read it again](test/terminal/reread.lang). |
 | Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
 | Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |

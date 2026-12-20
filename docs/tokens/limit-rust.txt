@@ -1,0 +1,8 @@
+fn fits(size: u64) -> bool {
+    size <= 29
+}
+
+#[test]
+fn at_limit() {
+    assert_eq!((fits(29), fits(30)), (true, false));
+}

@@ -21,6 +21,9 @@ typedef struct Entry {
 /* Checks the domain declarations, then the program, into M. Returns 1, or 0
    after a diagnostic. */
 int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag);
+/* TYPED includes the domain. ADMITTED counts definitions accepted by admission. */
+int check_counted(Arena *arena, const DeclList *decls, Machine *m, Diag *diag,
+                  size_t *typed, uint32_t *admitted);
 /* A transaction schedules the same checks one declaration at a time. */
 int check_start(Arena *arena, const DeclList *decls, Machine *m, Diag *diag);
 int check_one(Machine *m, const DeclList *decls, size_t index);
@@ -30,6 +33,7 @@ int check_new_name(Machine *m, const char *name);
 int entry_of(Machine *m, const Value *type, Entry *out);
 /* Check the user vocabulary and prove the bounds on each entry. */
 int admit_program(Machine *m);
+int admit_counted(Machine *m, uint32_t *admitted);
 int has_type_family(Machine *m, const Value *type, uint32_t level, unsigned depth);
 int scalar_bounds(Machine *m, const Core *term);
 int core_builtin(const char *name);

@@ -1609,11 +1609,20 @@ int check_one(Machine *m, const DeclList *decls, size_t index) {
 }
 
 int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
+  size_t typed;
+  uint32_t admitted;
+  return check_counted(arena, decls, m, diag, &typed, &admitted);
+}
+
+int check_counted(Arena *arena, const DeclList *decls, Machine *m, Diag *diag,
+                  size_t *typed, uint32_t *admitted) {
+  *typed = 0;
+  *admitted = 0;
   if (!check_start(arena, decls, m, diag)) return 0;
-  for (size_t i = 0; i < decls->count; i++)
-    if (!check_one(m, decls, i)) return 0;
+  for (; *typed < decls->count; (*typed)++)
+    if (!check_one(m, decls, *typed)) return 0;
   m->def = NULL;
-  return admit_program(m);
+  return admit_counted(m, admitted);
 }
 
 int entry_of(Machine *m, const Value *type, Entry *out) {

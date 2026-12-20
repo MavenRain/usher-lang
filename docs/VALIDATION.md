@@ -10,7 +10,8 @@ inputs and expected answers beside that file. The separate S9
 pass writes `build/check/run.txt`. The native and component
 passes keep separate files and command logs in `build/check/native/`
 and `build/check/component/`. Execution proofs use
-`build/check/execution/`. Use only private synthetic inputs.
+`build/check/execution/`. The local tools keep inputs and replies
+under `build/check/tools/`. Use only private synthetic inputs.
 
 | Check | Current result |
 |---|---|
@@ -50,6 +51,7 @@ and `build/check/component/`. Execution proofs use
 | Execution laws | 6 laws, empty proof ABI and 7 named refusals |
 | Machine records | 12305 checks across the applicable targets |
 | Execution arguments | 124 scalar and 81 draft proofs from the comparison inputs, plus focused controls |
+| Local tools | 93 command calls, 4 graded examples, 64 MCP replies and 9 measured source files |
 | Direct writer limits | 3 boundary calls and 3 refusals |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
@@ -394,6 +396,32 @@ prove the large division example on a larger domain. Change public
 fields, proof messages, Merkle paths, openings and lengths. Require
 the unmodified proof to pass again. These tests complement the
 [argument](ARGUMENT.md) and [security analysis](SECURITY.md).
+
+## Local tools
+
+Run `make check-tools` for the [file and pipe interfaces](TOOLS.md).
+The TinyCC client runs the actual compiler. Check every
+[example](../SKILL.md) for canonical bytes, types, counts and
+exports. Evaluate the scalar boundary cases. Compare both spellings
+of the surface example, including its comments, applied result and
+all four stored hashes. Check scope when two binders use the same
+spelling for different types. Require a false proof behind a type
+alias to fail even though the alias hides the law from the count.
+
+Use an independent SQLite JSON reader to inspect the reports.
+Check integer counts, the failing declaration, code, message,
+hint and exit status. Cover a lexical error, a partial parse,
+a late proof failure, unsafe entries and file errors. Exercise
+the source bound, the nesting limit, a long application spine
+and a large group of binders.
+
+Keep two real pipes open during the MCP exchange. Wait for each
+reply. Check initialization, tools, notifications, escaped text,
+malformed requests and recovery after a long line. Test both sides
+of the size, depth and value limits. Check a full-size formatted
+reply, EOF and a closed reader. The normal gate verifies the
+measured files. See [the separate recount](TOKENS.md) for the
+local rank file and token IDs.
 
 ## Checked storage
 

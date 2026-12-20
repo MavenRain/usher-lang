@@ -17,6 +17,7 @@ EMBEDDED = build/domain.c build/provider.c build/driver.c build/host.c build/bri
 EMBEDDED += build/adapter.c build/world.c
 WRITERS = $(TARGET) src/run-wasm.c src/c11.c build/driver.c
 SRC = src/main.c src/run.c src/run-wasm.c src/component.c $(NATIVE) $(FRONT) $(CUBE) $(TARGET) $(STORE)
+SRC += src/tools/check.c src/tools/output.c src/tools/format.c src/tools/json.c src/tools/mcp.c
 GATE = test/gate.c test/store.c test/run/check.c test/native/check.c test/component/check.c
 WASMTIME_PREFIX ?= /opt/homebrew/opt/wasmtime
 COMPONENT_HOST = test/component/host.c test/component/values.c
@@ -28,6 +29,10 @@ COMPONENT_TESTS = build/component-host build/component-checked
 GATE_LINK = $(filter %.o,$(SQLITE_LIBS)) $(GATE) $(filter-out %.o,$(SQLITE_LIBS))
 FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$(FRONT)) $(CUBE)
 HEADERS = $(wildcard src/*.h src/front/*.h src/cube/*.h src/store/*.h)
+TOOL_HEADERS = $(wildcard src/tools/*.h)
+TOOL_TESTS = test/tools/command.c test/tools/wire.c
+# The pipe client and SQLite both use close. Bind it once as for GATE_LINK.
+TOOL_LINK = $(filter %.o,$(SQLITE_LIBS)) $(TOOL_TESTS) $(filter-out %.o,$(SQLITE_LIBS))
 PROOF = $(filter-out src/proof/main.c,$(wildcard src/proof/*.c))
 PROOF += src/run.c src/run-wasm.c src/component.c $(FRONT) $(CUBE) $(TARGET) src/store/hash.c
 PROOF += build/domain.c build/provider.c build/adapter.c build/world.c
@@ -39,7 +44,7 @@ PROOF_BINS = build/execution build/execution-test build/execution-crosscheck
 .PHONY: build check check-terminal check-search check-embedding check-authority check-delivery
 .PHONY: check-reader check-worked check-protocol check-run check-c11 check-component check-clang clean force-sqlite-flags
 
-.PHONY: check-execution
+.PHONY: check-execution check-tools check-tokens
 
 build: build/langc build/fronttool build/execution
 
@@ -76,7 +81,7 @@ build/world.c: component/world.wit gen/embed.c
 	mkdir -p build
 	$(TCC) -run gen/embed.c $< $@ world
 
-build/langc: $(SRC) $(HEADERS) $(EMBEDDED) build/sqlite.flags $(SQLITE_DEPS)
+build/langc: $(SRC) $(HEADERS) $(TOOL_HEADERS) $(EMBEDDED) build/sqlite.flags $(SQLITE_DEPS)
 	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o build/langc $(SRC) $(EMBEDDED) $(SQLITE_LIBS)
 
 build/execution: src/proof/main.c $(PROOF) $(PROOF_HEADERS)
@@ -99,6 +104,17 @@ build/fronttool: $(FRONT_TOOL) $(HEADERS)
 build/gate: $(GATE) test/commands.h build/sqlite.flags $(SQLITE_DEPS)
 	mkdir -p build
 	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o $@ $(strip $(GATE_LINK))
+
+build/tools-test: $(TOOL_TESTS) test/tools/test.h build/sqlite.flags $(SQLITE_DEPS)
+	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o $@ $(strip $(TOOL_LINK))
+
+build/token-count: test/tools/tokens.c src/store/hash.c src/store/hash.h
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/tools/tokens.c src/store/hash.c
+
+check-tokens: build/token-count
+	build/token-count "$(RANKS)" > build/tokens.tsv
+	cmp docs/tokens/counts.tsv build/tokens.tsv
 
 build/run-cases: test/run/cases.c test/component/edges.h $(FRONT) $(CUBE) $(WRITERS) build/domain.c $(HEADERS)
 	$(TCC) $(CFLAGS) -o $@ $(filter %.c,$^)
@@ -139,6 +155,7 @@ check-clang: $(EMBEDDED)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(GATE) test/hash.c test/interval.c test/ir-check.c test/lower.c test/score.c
 	$(CC) $(CLANG_FLAGS) test/run/cases.c test/native/bounds.c test/component/fault.c
 	$(CC) $(CLANG_FLAGS) -Wvla -Wconversion -pedantic-errors src/proof/*.c $(PROOF_TESTS)
+	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) -Wvla -Wconversion -pedantic-errors src/tools/*.c test/tools/*.c
 
 check-terminal: build/langc build/gate
 	mkdir -p build/check
@@ -200,7 +217,16 @@ endef
 check-execution: check-component $(PROOF_BINS)
 	$(execution_checks)
 
-check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases $(COMPONENT_TESTS) check-clang $(PROOF_BINS)
+define tool_checks
+mkdir -p build/check/tools
+build/tools-test
+build/token-count
+endef
+
+check-tools: build/langc build/tools-test build/token-count
+	$(tool_checks)
+
+check: build/langc build/fronttool build/gate build/hash build/interval build/score build/ir-check build/native-bounds build/lower-test build/run-cases $(COMPONENT_TESTS) check-clang $(PROOF_BINS) build/tools-test build/token-count
 	rm -rf build/check
 	mkdir -p build/check
 	build/hash
@@ -216,6 +242,7 @@ check: build/langc build/fronttool build/gate build/hash build/interval build/sc
 	mkdir -p build/check/component
 	build/gate --component
 	$(execution_checks)
+	$(tool_checks)
 
 clean:
 	rm -rf build

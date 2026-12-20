@@ -1,0 +1,19 @@
+def Identifier : Proof (Nat -> Type 0) := fun k => Prod (Fin k -> Unit) Nat
+def RunId : Proof (Type 0) := Identifier 7
+def PromptId : Proof (Type 0) := Identifier 23
+def Pin : Proof (Type 0) := Sum RunId (Prod RunId PromptId)
+def retarget : Proof ((s t : Target) -> Path Target s t -> Ticket s -> Ticket t) :=
+  fun s t p w => transport (fun i => Ticket (at p i)) w
+def guardedMove : Proof ((s t : Target) -> Path Target s t ->
+  Guard t -> Ticket s -> Ticket t) :=
+  fun s t p g w => retarget s t p w
+def keepsData : Proof ((s t : Target) -> (p : Path Target s t) ->
+  (w : Ticket s) -> Path (Prod UseId TicketData)
+  (pair (useId (retarget s t p w)) (ticketData (retarget s t p w)))
+  (pair (useId w) (ticketData w))) :=
+  fun s t p w => refl (pair (useId w) (ticketData w))
+def addsPin : Proof ((s t : Target) -> (p : Path Target s t) ->
+  (g : Guard t) -> (w : Ticket s) -> Path (Prod UseId (List Pin))
+  (pair (useId (guardedMove s t p g w)) (ticketPins? (guardedMove s t p g w)))
+  (pair (useId w) (cons (pinOf? g) (ticketPins? w)))) :=
+  fun s t p g w => refl (pair (useId w) (cons (pinOf? g) (ticketPins? w)))
