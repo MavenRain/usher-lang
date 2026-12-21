@@ -1,0 +1,270 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Usher guard check, local proposal",
+    "version": "0.0.0-s14",
+    "description": "In-process x402 v2 simulation only. No service, approved price or payment network. Do not send requests to the placeholder address."
+  },
+  "servers": [{"url": "https://example.invalid", "description": "Reserved placeholder. Use the local fixtures."}],
+  "paths": {
+    "/v1/check-guard": {
+      "post": {
+        "operationId": "checkGuard",
+        "summary": "Check one candidate expression against the fixed addsPin law",
+        "description": "Use the binders s, t, p, g, w of guardedMove in examples/skill/4-pins.lang. Only the expression is replaced. A completed positive or negative verdict costs five synthetic cents in this example. No execution, delivery or storage. Approval applies to exactly the same bytes and terms once, for less than 60 seconds.",
+        "x-synthetic-payment": {
+          "version": 2,
+          "currency": "USD",
+          "exampleCents": 5,
+          "rangeCents": [1, 20],
+          "committed": false,
+          "realPayments": false
+        },
+        "parameters": [
+          {
+            "name": "PAYMENT-SIGNATURE",
+            "in": "header",
+            "required": false,
+            "description": "Omit for a quote. Only one canonical Base64 field from a matching local mock approval is accepted. The example is inert without that approval.",
+            "schema": {"type": "string", "maxLength": 767, "contentEncoding": "base64"},
+            "example": "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvdjEvY2hlY2stZ3VhcmQiLCJkZXNjcmlwdGlvbiI6IkxvY2FsIG1vY2suIE9uZSBhZGRzUGluIHZlcmRpY3QsIHBhc3Mgb3IgcmVmdXNhbC4iLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24ifSwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZml4dHVyZTpsb2NhbCIsImFtb3VudCI6IjUiLCJhc3NldCI6Im1vY2stdXNkLWNlbnQiLCJwYXlUbyI6ImZpeHR1cmUtb25seSIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsicHJpY2UiOiJVU0QgMC4wNSIsInNpbXVsYXRlZCI6dHJ1ZX19LCJwYXlsb2FkIjp7ImZpeHR1cmUiOiIxIn19"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "description": "One ASCII expression. Whitespace counts toward the limit. No declarations, comments or quoted strings.",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[A-Za-z0-9_?()=> \\t\\r\\n]+$",
+                "not": {"pattern": "^[ \\t\\r\\n]*$"}
+              },
+              "examples": {
+                "guarded": {"value": "require g (retarget s t p w)"},
+                "missing": {"value": "retarget s t p w"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One settled synthetic check. Read ok to distinguish a passing law from its refusal.",
+            "headers": {
+              "Cache-Control": {"$ref": "#/components/headers/NoStore"},
+              "PAYMENT-RESPONSE": {
+                "description": "Base64 mock settlement receipt. No real value.",
+                "required": true,
+                "schema": {"type": "string", "contentEncoding": "base64"},
+                "example": "eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6Im1vY2stMSIsIm5ldHdvcmsiOiJmaXh0dXJlOmxvY2FsIn0="
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Verdict"},
+                "examples": {
+                  "guarded": {"value": {"ok":true,"counts":{"parsed":8,"typed":8,"laws_discharged":2},"diagnostic":null}},
+                  "missing": {"value": {"ok":false,"counts":{"parsed":8,"typed":7,"laws_discharged":1},"diagnostic":{"code":"CUBE_TYPE","definition":"addsPin","message":"the inferred type differs from the expected type","hint":"Check binder types and the expected result. For a path check both endpoints."}}}
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required. The price is in accepts[0].extra.price. Check the terms with the principal. Never authorize an automatic retry.",
+            "headers": {
+              "Cache-Control": {"$ref": "#/components/headers/NoStore"},
+              "PAYMENT-REQUIRED": {
+                "description": "The compact UTF-8 JSON body in standard Base64.",
+                "required": true,
+                "schema": {"type": "string", "contentEncoding": "base64"},
+                "example": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJQYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvdjEvY2hlY2stZ3VhcmQiLCJkZXNjcmlwdGlvbiI6IkxvY2FsIG1vY2suIE9uZSBhZGRzUGluIHZlcmRpY3QsIHBhc3Mgb3IgcmVmdXNhbC4iLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24ifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZml4dHVyZTpsb2NhbCIsImFtb3VudCI6IjUiLCJhc3NldCI6Im1vY2stdXNkLWNlbnQiLCJwYXlUbyI6ImZpeHR1cmUtb25seSIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsicHJpY2UiOiJVU0QgMC4wNSIsInNpbXVsYXRlZCI6dHJ1ZX19XX0="
+              },
+              "PAYMENT-RESPONSE": {
+                "description": "Only on an explicit synthetic settlement decline.",
+                "schema": {"type": "string", "contentEncoding": "base64"},
+                "example": "eyJzdWNjZXNzIjpmYWxzZSwiZXJyb3JSZWFzb24iOiJmaXh0dXJlX2RlY2xpbmVkIiwidHJhbnNhY3Rpb24iOiIiLCJuZXR3b3JrIjoiZml4dHVyZTpsb2NhbCJ9"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Challenge"},
+                "example": {
+                    "x402Version": 2,
+                    "error": "Payment required",
+                    "resource": {
+                      "url": "https://example.invalid/v1/check-guard",
+                      "description": "Local mock. One addsPin verdict, pass or refusal.",
+                      "mimeType": "application/json"
+                    },
+                    "accepts": [
+                      {
+                        "scheme": "exact",
+                        "network": "fixture:local",
+                        "amount": "5",
+                        "asset": "mock-usd-cent",
+                        "payTo": "fixture-only",
+                        "maxTimeoutSeconds": 60,
+                        "extra": {
+                          "price": "USD 0.05",
+                          "simulated": true
+                        }
+                      }
+                    ]
+                  }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body or header shape. Supply a single ASCII expression.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "input"}}}
+          },
+          "404": {
+            "description": "Unknown path.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "route"}}}
+          },
+          "405": {
+            "description": "The operation accepts only POST.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}, "Allow": {"required": true, "schema": {"const": "POST"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "method"}}}
+          },
+          "409": {
+            "description": "The grant is closed. Do not replay.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "closed"}}}
+          },
+          "413": {
+            "description": "More than 512 input bytes.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "size"}}}
+          },
+          "415": {
+            "description": "Use text/plain without parameters.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "media"}}}
+          },
+          "422": {
+            "description": "The expression did not reach a checkable guard law. No settlement.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "candidate"}}}
+          },
+          "500": {
+            "description": "Invalid service configuration or checker failure. No settlement.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": "unavailable"}}}
+          },
+          "503": {
+            "description": "Unresolved settlement (error: unresolved; stop and reconcile) or exhausted local counter capacity before settlement (error: unavailable; no settlement). No automatic retry.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "unresolved": {"value": {"error": "unresolved"}},
+                  "unavailable": {"value": {"error": "unavailable"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "NoStore": {"required": true, "schema": {"type": "string", "const": "no-store"}}
+    },
+    "schemas": {
+      "Challenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x402Version", "error", "resource", "accepts"],
+        "properties": {
+          "x402Version": {"const": 2},
+          "error": {"const": "Payment required"},
+          "resource": {
+            "type": "object",
+            "required": ["url", "description", "mimeType"],
+            "properties": {
+              "url": {"const": "https://example.invalid/v1/check-guard"},
+              "description": {"type": "string"},
+              "mimeType": {"const": "application/json"}
+            }
+          },
+          "accepts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["scheme", "network", "amount", "asset", "payTo", "maxTimeoutSeconds", "extra"],
+              "properties": {
+                "scheme": {"const": "exact"},
+                "network": {"const": "fixture:local"},
+                "amount": {"type": "string", "pattern": "^([1-9]|1[0-9]|20)$"},
+                "asset": {"const": "mock-usd-cent"},
+                "payTo": {"const": "fixture-only"},
+                "maxTimeoutSeconds": {"const": 60},
+                "extra": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["price", "simulated"],
+                  "properties": {
+                    "price": {"type": "string", "pattern": "^USD 0\\.(0[1-9]|1[0-9]|20)$"},
+                    "simulated": {"const": true}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Verdict": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ok", "counts", "diagnostic"],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "counts": {"type": "object"},
+          "diagnostic": {"type": ["object", "null"]}
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "ok": {"const": true},
+              "counts": {"const": {"parsed": 8, "typed": 8, "laws_discharged": 2}},
+              "diagnostic": {"type": "null"}
+            }
+          },
+          {
+            "properties": {
+              "ok": {"const": false},
+              "counts": {"const": {"parsed": 8, "typed": 7, "laws_discharged": 1}},
+              "diagnostic": {
+                "type": "object",
+                "required": ["code", "definition", "message", "hint"],
+                "properties": {
+                  "code": {"const": "CUBE_TYPE"},
+                  "definition": {"const": "addsPin"},
+                  "message": {"type": "string"},
+                  "hint": {"type": "string"}
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {"enum": ["input", "route", "method", "closed", "size", "media", "candidate", "unavailable", "unresolved"]}
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,8 @@ S10 emits [hosted C11](NATIVE.md) for the scalar entries and draft.
 S11 wraps the same draft module in a [WASI 0.2 component](COMPONENT.md).
 S12 adds [execution proofs](EXECUTION.md) for all three targets.
 S13 adds [formatting, JSON diagnostics and a local MCP server](TOOLS.md).
+S14 prepares [discovery and funding files](../llms.txt). It tests
+[one priced check](DISCOVERY.md) locally with synthetic requests.
 Start with the [sample](../README.md#try-the-sample) or one of the
 [four checked examples](../SKILL.md). You can also reproduce the
 [token comparison](TOKENS.md).
@@ -173,5 +175,7 @@ The first executable covers one simulated draft. Search, ranking
 and the other proof clients have no general executable lowering.
 Independent review of the execution argument and implementation
 remains open. No security level for the real hashes is certified.
-The MCP tools take source only. Prices, endpoints and registry
-publication wait for S14 and fresh approval.
+The MCP tools take source only and remain free. The registry entry,
+OpenAPI description and price are proposals. The guard demo has no
+listener. It measures no real traffic or payments. Any public action
+needs fresh explicit approval.

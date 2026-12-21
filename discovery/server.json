@@ -1,0 +1,25 @@
+{
+  "name": "io.github.mavenrain/usher-lang",
+  "description": "Check and format Usher source locally over stdio. Inspect proof counts and the first diagnostic.",
+  "version": "0.0.0-s14",
+  "repository": {
+    "url": "https://github.com/MavenRain/usher-lang",
+    "source": "github"
+  },
+  "_meta": {
+    "local": {
+      "status": "review-only",
+      "pending": "Confirm the namespace, distribution, registry schema and release version before submission.",
+      "workingDirectory": "repository root",
+      "build": "make build",
+      "transport": "stdio",
+      "command": "build/langc",
+      "args": ["mcp"],
+      "serverInfo": {"name": "usher-lang", "version": "S13"},
+      "protocolVersions": ["2025-11-25", "2025-06-18"],
+      "tools": ["check", "fmt"],
+      "input": {"name": "source", "type": "string", "maxUtf8Bytes": 1048576},
+      "paymentRequired": false
+    }
+  }
+}

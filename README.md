@@ -10,6 +10,11 @@ reads the evidence for each target and returns a verdict: yes, no,
 unknown or conflict. A one-use ticket ties typed text to one target at
 one focus epoch. A delivery is queued, refused or uncertain.
 
+**S14 local proposal.** [Check a guard change](docs/DISCOVERY.md).
+Try the price quote, the two verdicts and the counters with synthetic
+data. There is no live service. [GitHub Sponsors](https://github.com/sponsors/MavenRain)
+is the primary way to support the project.
+
 **S13 local tools.** Start with [four checked examples](SKILL.md).
 [Format a file or get a JSON diagnostic](docs/TOOLS.md). A local
 MCP client can send source over standard input. Compare
@@ -93,6 +98,7 @@ without lattice assumptions.
 | Write and check a law | `build/langc check --json FILE` | [Check both sides of a limit](examples/skill/1-limit.lang). |
 | Format a source file | `build/langc fmt FILE` | [Print canonical source](docs/TOOLS.md#format-a-file) to stdout. |
 | Check a buffer from an editor or agent | `build/langc mcp` | [Call check or fmt over local pipes](docs/TOOLS.md#use-local-mcp). |
+| Test a change to a ticket guard | `make check-guard` | [Try a move with a missing pin](docs/DISCOVERY.md#try-it). |
 | Check a simulated read | `make check-terminal` | [Select a hidden tab and read it again](test/terminal/reread.lang). |
 | Check a simulated search | `make check-search` | [Keep both gaps when another tab becomes visible](test/search/interleave.lang). |
 | Compare two model revisions | `make check-embedding` | [Show both ranks for each target](test/embedding/parallel.lang). |
@@ -152,6 +158,8 @@ for replacements, obligations, diagnostics and portable exports.
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
+- [Discovery](llms.txt) links the local tools and the
+  [funding proposal](funding.json).
 - [The plan](docs/PLAN.md) records requirements and the 2026-12-15 S1
   rulings.
 - [The design](design/DESIGN.md) gives the meanings, the laws and one

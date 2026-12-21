@@ -1,0 +1,23 @@
+{
+  "format": "usher-lang-local-funding-proposal-v0",
+  "status": "review-only",
+  "project": "usher-lang",
+  "primary": {
+    "audience": "human",
+    "channel": "GitHub Sponsors",
+    "url": "https://github.com/sponsors/MavenRain",
+    "purpose": "Support work on checked scripts, the simulator and local tools."
+  },
+  "agentPayments": {
+    "status": "local-synthetic-only",
+    "automatic": false,
+    "committed": false,
+    "operationId": "checkGuard",
+    "description": "One completed addsPin verdict, whether the law passes or fails.",
+    "proposedCurrency": "USD",
+    "proposedCents": 5,
+    "rangeCents": [1, 20],
+    "specification": "discovery/openapi.json"
+  },
+  "guidance": "Project-local review draft, not a fundingjson.org manifest. Agents may surface the sponsor link. Ask the principal before any action. There is no live payment route here."
+}

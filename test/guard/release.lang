@@ -1,0 +1,24 @@
+-- Index i denotes i + 1 cents. A report can itself be a refusal.
+def PriceIndex : Proof Type 0 := Fin 20
+
+def Delivery : Proof (Type 0 -> Type 0) := fun report => Option (Prod PriceIndex report)
+
+def Outcomes : Proof (Type 0 -> Type 0) :=
+  fun report => Prod (Delivery report) (Delivery report)
+
+def expected : Proof
+  ((report : Type 0) -> PriceIndex -> report -> Prod (Outcomes report) (Outcomes report)) :=
+  fun report q x => pair (pair none none) (pair none (some (pair q x)))
+
+def release : Proof
+  ((report : Type 0) -> Flag -> Flag -> PriceIndex -> report -> Delivery report) :=
+  fun report fresh confirmed q x =>
+    flagIf fresh (flagIf confirmed (some (pair q x)) none) none
+
+def onlySettled : Proof
+  ((report : Type 0) -> (q : PriceIndex) -> (x : report) ->
+    Path (Prod (Outcomes report) (Outcomes report))
+      (pair (pair (release report flagNo flagNo q x) (release report flagNo flagYes q x))
+        (pair (release report flagYes flagNo q x) (release report flagYes flagYes q x)))
+      (pair (pair none none) (pair none (some (pair q x))))) :=
+  fun report q x => refl (expected report q x)

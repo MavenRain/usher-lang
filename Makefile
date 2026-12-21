@@ -40,6 +40,11 @@ PROOF_HEADERS = $(HEADERS) $(wildcard src/proof/*.h)
 PROOF_TESTS = $(wildcard test/execution/*.c)
 PROOF_DEPS = $(PROOF_TESTS) test/execution/fixtures.h test/component/edges.h $(PROOF) $(PROOF_HEADERS)
 PROOF_BINS = build/execution build/execution-test build/execution-crosscheck
+# The local guard demo keeps the S13 checker and stdio server independent.
+GUARD = src/guard/guard.c src/guard/wire.c src/tools/check.c src/tools/output.c
+GUARD += $(FRONT) $(CUBE) src/verify.c build/domain.c build/pins.c
+GUARD_HEADERS = $(HEADERS) src/tools/tools.h src/guard/guard.h src/guard/wire.h
+GUARD_TESTS = test/guard/guard.c test/guard/discovery.c
 
 .PHONY: build check check-terminal check-search check-embedding check-authority check-delivery
 .PHONY: check-reader check-worked check-protocol check-run check-c11 check-component check-clang clean force-sqlite-flags
@@ -149,13 +154,14 @@ build/score: test/score.c src/cube/score.c src/cube/score.h
 	mkdir -p build
 	$(TCC) $(CFLAGS) -o $@ test/score.c src/cube/score.c
 
-check-clang: $(EMBEDDED)
+check-clang: $(EMBEDDED) build/pins.c
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(SRC) $(EMBEDDED)
 	$(CC) $(CLANG_FLAGS) $(FRONT_TOOL)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) $(GATE) test/hash.c test/interval.c test/ir-check.c test/lower.c test/score.c
 	$(CC) $(CLANG_FLAGS) test/run/cases.c test/native/bounds.c test/component/fault.c
 	$(CC) $(CLANG_FLAGS) -Wvla -Wconversion -pedantic-errors src/proof/*.c $(PROOF_TESTS)
 	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) -Wvla -Wconversion -pedantic-errors src/tools/*.c test/tools/*.c
+	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) -Wvla -Wconversion -pedantic-errors src/guard/*.c $(GUARD_TESTS) build/pins.c
 
 check-terminal: build/langc build/gate
 	mkdir -p build/check
@@ -243,6 +249,31 @@ check: build/langc build/fronttool build/gate build/hash build/interval build/sc
 	build/gate --component
 	$(execution_checks)
 	$(tool_checks)
+	$(MAKE) --no-print-directory check-guard
+
+build/pins.c: examples/skill/4-pins.lang gen/embed.c
+	mkdir -p build
+	$(TCC) -run gen/embed.c $< $@ pins
+
+build/guard-demo: src/guard/demo.c $(GUARD) $(GUARD_HEADERS)
+	$(TCC) $(CFLAGS) -o $@ src/guard/demo.c $(GUARD)
+
+build/guard-test: $(GUARD_TESTS) test/guard/test.h $(GUARD) $(GUARD_HEADERS) build/sqlite.flags $(SQLITE_DEPS)
+	$(TCC) $(CFLAGS) $(SQLITE_CFLAGS) -o $@ $(filter %.o,$(SQLITE_LIBS)) $(GUARD_TESTS) $(GUARD) $(filter-out %.o,$(SQLITE_LIBS))
+
+.PHONY: check-guard
+check-guard: build/langc build/guard-test build/guard-demo
+	$(CC) $(CLANG_FLAGS) $(SQLITE_CFLAGS) -Wvla -Wconversion -pedantic-errors src/guard/*.c $(GUARD_TESTS) build/pins.c
+	mkdir -p build/check/guard
+	build/langc check --json test/guard/release.lang > build/check/guard/release.json
+	build/langc fmt --check test/guard/release.lang
+	build/langc mcp < test/guard/newer.jsonl > build/check/guard/newer.out
+	build/langc mcp < test/guard/older.jsonl > build/check/guard/older.out
+	build/guard-demo quote > build/check/guard/quote.http
+	build/guard-demo mock < test/guard/valid.txt > build/check/guard/valid.http
+	build/guard-demo mock < test/guard/missing.txt > build/check/guard/missing.http
+	build/guard-demo measure > build/check/guard/totals.out
+	build/guard-test
 
 clean:
 	rm -rf build

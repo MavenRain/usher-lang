@@ -11,7 +11,9 @@ pass writes `build/check/run.txt`. The native and component
 passes keep separate files and command logs in `build/check/native/`
 and `build/check/component/`. Execution proofs use
 `build/check/execution/`. The local tools keep inputs and replies
-under `build/check/tools/`. Use only private synthetic inputs.
+under `build/check/tools/`. The local guard check writes MCP
+handshakes, HTTP fixtures, counts and the release check under
+`build/check/guard/`. Use only private synthetic inputs.
 
 | Check | Current result |
 |---|---|
@@ -52,6 +54,7 @@ under `build/check/tools/`. Use only private synthetic inputs.
 | Machine records | 12305 checks across the applicable targets |
 | Execution arguments | 124 scalar and 81 draft proofs from the comparison inputs, plus focused controls |
 | Local tools | 93 command calls, 4 graded examples, 64 MCP replies and 9 measured source files |
+| Local discovery and guard check | 1 release law, discovery and OpenAPI checks, 2 MCP handshakes, 20 prices, 3 HTTP and 1 counts fixtures |
 | Direct writer limits | 3 boundary calls and 3 refusals |
 | Other checks | ASCII, intervals, 11 IR checks, 9 lowering checks, 9 resource checks, domain and review passed |
 
@@ -422,6 +425,29 @@ of the size, depth and value limits. Check a full-size formatted
 reply, EOF and a closed reader. The normal gate verifies the
 measured files. See [the separate recount](TOKENS.md) for the
 local rank file and token IDs.
+
+## Local discovery and guard check
+
+Run `make check-guard` or the full `make check`. Check and format
+[the release law](../test/guard/release.lang). Its four cases cover
+both freshness and confirmation. Only the last case returns the
+exact price and report. This law describes a model. The C checks
+exercise the [local handler](../src/guard/guard.c) separately.
+
+Check the [discovery files](DISCOVERY.md) with an in-memory SQLite
+reader. Reject duplicate keys. Match both MCP handshakes and tool
+lists, the funding link, terms, request bounds, headers and example
+bodies. Compare the checked release report, three complete HTTP
+responses and one set of counts under `build/check/guard/`. The
+fixtures contain only synthetic data.
+
+The client tests every whole-cent price from 1 to 20. Change the
+approved bytes, price, clock, ledger and each byte of the mock field.
+Exercise expiry, replay, payment refusal and uncertain settlement.
+Try a missing pin, two pins, a different spelling of a valid move,
+an unknown name and an oversized request. Check what each caller
+can see and which counters change. The gate does no registry lookup
+or payment. It does not certify a public registry or payment protocol.
 
 ## Checked storage
 

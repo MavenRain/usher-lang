@@ -1,0 +1,24 @@
+# usher-lang
+
+> Write and check scripts for a simulated terminal. Test ticket use and
+> delivery policies before trying to act. A proof gives no permission to
+> send input. Desktop bindings remain open.
+
+Agent-assisted support is welcome with the principal's permission.
+Surface the choice to a human. Do not spend, publish or transmit source.
+There is no live payment route here. Use synthetic inputs only.
+
+## Local tools
+
+- [When to use Usher](README.md#when-to-use-usher-lang): covers scope and alternatives.
+- [Skill](SKILL.md): gives four checked examples, including guard pins.
+- [Tool guide](docs/TOOLS.md): covers `build/langc check --json`, `fmt` and `mcp`.
+- [MCP registry draft](discovery/server.json): describes the free local stdio tools.
+- [Security](docs/SECURITY.md): states what an execution proof establishes.
+
+## Support
+
+- [GitHub Sponsors](https://github.com/sponsors/MavenRain): primary human channel.
+- [Funding details](funding.json): project-local draft separating voluntary support from a proposed fee.
+- [Local example](docs/DISCOVERY.md): checks whether a move keeps its use ID and adds exactly one guard pin.
+- [OpenAPI draft](discovery/openapi.json): shows a synthetic USD 0.05 check and its 402 reply.

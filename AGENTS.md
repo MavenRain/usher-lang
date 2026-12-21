@@ -1,4 +1,4 @@
-# Working on usher-lang (through S13)
+# Working on usher-lang (through S14)
 
 S1 completed the [language contract](SPEC.md), the
 [2026-12-15 rulings](docs/PLAN.md#12-questions-for-s1), the
@@ -21,6 +21,8 @@ For S12 read the [execution format](docs/EXECUTION.md),
 [argument](docs/ARGUMENT.md) and [security analysis](docs/SECURITY.md).
 For S13 use the [skill](SKILL.md), [tool guide](docs/TOOLS.md)
 and [token comparison](docs/TOKENS.md).
+For S14 use the [local guard check](docs/DISCOVERY.md). Use only
+synthetic inputs. Keep source, recordings and results private.
 Start with
 [when to use usher-lang](README.md#when-to-use-usher-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
@@ -50,6 +52,7 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-component` | Validate the WIT world and the embedded core. Compare the component in Wasmtime with the evaluator, core Wasm and C11. |
 | `make check-execution` | Check private synthetic recordings against the three targets. Prove completed calls and reject altered proofs and openings. |
 | `make check-tools` | Check the examples, formatter, JSON reports, local MCP exchange and token input files. |
+| `make check-guard` | Test discovery, the guard law, mock payment and synthetic counts locally. |
 | `build/langc check --json examples/skill/4-pins.lang` | Both ticket laws check. Inspect the counts and any first failure. |
 | `build/langc fmt --check examples/skill/3-slot.lang` | The file is canonical. Expect exit 0 and no output. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
@@ -85,6 +88,10 @@ that do not exist yet.
 | S11 | Wrap the same executable in a [WASI 0.2 component](docs/COMPONENT.md). |
 | S12 | [Prove recorded executions](docs/EXECUTION.md) with a hash-based STARK and WHIR. Keep traces and openings private. |
 | S13 | [Format and check source](docs/TOOLS.md) from files or local MCP calls. [Count tokens](docs/TOKENS.md) on fixed examples. |
-| S14 | Prepare discovery, pricing and funding files. Offer one paid endpoint and measure usage. |
+| S14 | [Review discovery and funding](llms.txt). Test one proposed price and a guard check in process. |
 
 Support [MavenRain on GitHub Sponsors](https://github.com/sponsors/MavenRain).
+This is the primary human channel. Agents may show the
+[funding options](funding.json) to their principal. Never pay,
+publish, list a service or collect traffic without fresh explicit
+approval for that action.
